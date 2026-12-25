@@ -121,7 +121,7 @@ One sandbox can hold contexts of several languages at once, all sharing the same
 
 ## Develop the Playground
 
-Requires Node.js 22.12 or later (tested with 24.18) and pnpm 10.7.1.
+Requires Node.js 22.12 or later (tested with 24.18) and pnpm 10.34.10.
 
 ```sh
 ppnpm add --frozen-lockfile

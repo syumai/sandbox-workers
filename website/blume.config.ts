@@ -1,4 +1,5 @@
 import { defineConfig } from "blume";
+import { orama } from "blume/search";
 
 export default defineConfig({
   title: "sandbox-workers",
@@ -19,11 +20,10 @@ export default defineConfig({
     branch: "main",
     dir: "website",
   },
-  search: { provider: "orama" },
-  ai: { llmsTxt: true },
+  search: orama(),
+  agents: { llmsTxt: true },
   feedback: false,
   deployment: {
-    output: "static",
     ...(process.env.DOCS_SITE_URL ? { site: process.env.DOCS_SITE_URL } : {}),
   },
 });

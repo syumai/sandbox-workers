@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "packageManager": "pnpm@10.7.1",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "build": "node build.mjs",
     "dev": "wrangler dev",
@@ -11,7 +11,7 @@
     "dry-run": "wrangler deploy --dry-run"
   },
   "devDependencies": {
-    "wrangler": "4.129.0"
+    "wrangler": "4.177.0"
   },
   "engines": {
     "node": ">=22.12"
