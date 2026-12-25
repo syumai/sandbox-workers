@@ -4,12 +4,12 @@ This package includes SpiderMonkey (Firefox 147), a WebAssembly embedding bridge
 Unicode data, browser_wasi_shim (MIT OR Apache-2.0), and fflate (MIT). See `licenses/`
 for their license texts. The adapter code is MIT (`LICENSE`).
 
-- Acorn 8.18.0: MIT. Used by the host-side `transformForAsyncExecution` helper
+- Acorn 8.19.2: MIT. Used by the host-side `transformForAsyncExecution` helper
   (src/transform.mjs) to rewrite a script's last expression into a `return`;
   esbuild bundles it into dist/worker.js, so it ships in this package's code,
   not as a separate npm dependency.
   Full license: licenses/ACORN.txt.
-  Source: https://github.com/acornjs/acorn (npm package acorn@8.18.0).
+  Source: https://github.com/acornjs/acorn (npm package acorn@8.19.2).
 - Sucrase 3.35.1: MIT. Used by the same host-side `transformForAsyncExecution`
   helper (src/transform.mjs) to strip TypeScript-only syntax (types, `enum`,
   `namespace`, parameter properties, `as`/`satisfies`) before handing the

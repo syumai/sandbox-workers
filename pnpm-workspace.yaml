@@ -6,3 +6,11 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - workerd
+
+overrides:
+  # Keep Blume's Markdown and React tooling within their peers' supported ranges.
+  'blume@2.3.2>@astrojs/mdx': '~8.1.6'
+  'blume@2.3.2>oxc-transform-react': '0.155.0'
+  'blume@2.3.2>@vitejs/plugin-react': '6.4.0'
+  '@tailwindcss/typography>postcss-selector-parser': '^6.1.6'
+  '@vercel/routing-utils>path-to-regexp@6.1.0': '6.3.0'

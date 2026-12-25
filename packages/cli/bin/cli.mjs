@@ -235,7 +235,7 @@ files["package.json"] =
       dependencies: Object.fromEntries(
         runtimeList.map((r) => [`@sandbox-workers/${r}`, version]),
       ),
-      devDependencies: { wrangler: "^4.129.0" },
+      devDependencies: { wrangler: "^4.177.0" },
     },
     null,
     2,

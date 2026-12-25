@@ -9,6 +9,6 @@
     "validate": "blume validate"
   },
   "devDependencies": {
-    "blume": "1.6.0"
+    "blume": "2.3.2"
   }
 }
