@@ -30,10 +30,11 @@ Use this entrypoint in a dedicated Worker:
 export { default, Interpreter } from "@sandbox-workers/javascript";
 ```
 
-Disable `workers_dev` and `preview_urls`, deploy the runtime, and add a Service Binding to the calling application's configuration:
+Disable `workersDev` and `previewUrls`, deploy the runtime, and add a Service Binding to the calling application's configuration:
 
-```json
-{ "services": [{ "binding": "JAVASCRIPT", "service": "sandbox-javascript" }] }
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
 ```
 
 The service name must match the deployed Worker. Install `@sandbox-workers/core` in the calling application for stateless, one-shot execution:
@@ -51,8 +52,7 @@ Or use `env.JAVASCRIPT.fetch(new Request('https://sandbox.internal/execute', ...
 with a JSON POST body `{ "code": "42" }`.
 Both Workers must be deployed in your own Cloudflare account. A Service Binding
 is to a deployed Worker name; installing this npm package alone does not create it.
-For local development run both Wrangler projects, or pass both `-c` configs to
-one `wrangler dev` command.
+For local development configure the runtime as an auxiliary Worker in the Cloudflare Vite plugin.
 
 This package's `INTERPRETER` Durable Object binding (`Interpreter`, already
 in this Worker's `javascript.config.ts`) is what backs durable, stateful **code
@@ -61,13 +61,25 @@ this one) hosts a `Sandbox` Durable Object from `@sandbox-workers/core` and
 opens contexts bound to this Worker by name, instead of the stateless
 `runCode` above:
 
-```jsonc
-// your wrangler.jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-  "services": [{ "binding": "JAVASCRIPT", "service": "sandbox-javascript" }]
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 ```js

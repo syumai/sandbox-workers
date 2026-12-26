@@ -16,4 +16,4 @@ This section documents the `@sandbox-workers/core` typed client and the JSON HTT
 - [Stateless mode](/stateless) — task-oriented how-tos for one-shot execution with the free `runCode`
 - [Stateful mode](/stateful) — task-oriented how-tos for code contexts and the shared workspace
 - [Concepts](/concepts) — architecture, sandbox lifecycle, code contexts, runtimes, and the security model
-- [Configuration](/configuration) — the caller's and runtime Worker's `wrangler.jsonc`, bindings, and environment variables
+- [Configuration](/configuration) — the caller's and runtime Worker's `cloudflare.config.ts`, bindings, and environment variables

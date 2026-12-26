@@ -17,15 +17,15 @@ Deploy the complete isolated `templates/<language>` directory. Do not point a bu
 
 ## The runtime has no public URL
 
-This is expected. Public and preview URLs are disabled. Call it through a Service Binding in another Worker — see [Wrangler configuration](/configuration/wrangler).
+This is expected. Public and preview URLs are disabled. Call it through a Service Binding in another Worker — see [Cloudflare configuration](/configuration/cloudflare).
 
 ## Binding unavailable or wrong language
 
-Check the deployed Worker name and account against your [Wrangler configuration](/configuration/wrangler). In local development, ensure the engine's Wrangler process is running. A Service Binding always targets exactly one runtime Worker — there is no `language` field in the request to route it elsewhere. If you need another language, bind to that runtime's Worker (or, on the Playground gateway, call `/execute/<language>`).
+Check the deployed Worker name and account against your [Cloudflare configuration](/configuration/cloudflare). In local development, check that the engine is configured as an auxiliary Worker in the Vite plugin. A Service Binding always targets exactly one runtime Worker — there is no `language` field in the request to route it elsewhere. If you need another language, bind to that runtime's Worker (or, on the Playground gateway, call `/execute/<language>`).
 
 ## `Unknown binding 'X'`
 
-`createCodeContext({ binding })` (or `runCode({ binding })`) named a binding that either doesn't exist in your `env` or doesn't match `/^[A-Za-z_][A-Za-z0-9_]*$/`. Check the `binding` name against the `services` entries in your own `wrangler.jsonc` (see [Bindings](/configuration/bindings)) — it must match exactly, including case. This validation is specific to stateful mode's `createCodeContext`/binding-based `runCode`; the free, stateless `runCode(env.X, code)` does not probe `env.X` upfront the same way, so an unusable target there fails as a plain JavaScript error instead of this `ValidationFailedError`.
+`createCodeContext({ binding })` (or `runCode({ binding })`) named a binding that either doesn't exist in your `env` or doesn't match `/^[A-Za-z_][A-Za-z0-9_]*$/`. Check the `binding` name against the `bindings.worker()` entries in your own `cloudflare.config.ts` (see [Bindings](/configuration/bindings)) — it must match exactly, including case. This validation is specific to stateful mode's `createCodeContext`/binding-based `runCode`; the free, stateless `runCode(env.X, code)` does not probe `env.X` upfront the same way, so an unusable target there fails as a plain JavaScript error instead of this `ValidationFailedError`.
 
 ## `Binding 'X' is not a sandbox-workers runtime Worker`
 
@@ -49,7 +49,7 @@ If `decimal`, `fractions`, or `statistics` fails to load, check that the deploye
 
 ## `NotSupportedError`: "The File API is disabled for this sandbox"
 
-The caller Worker handling this sandbox has `"SANDBOX_FILE_API": "disabled"` in its `vars`. Every file method throws `NotSupportedError` (`code: "NOT_SUPPORTED"`, HTTP 403), and guest code gets `EACCES` on `/workspace`. Unset the var, or set it to anything other than `"disabled"`, to turn the File API back on — see [Environment variables](/configuration/environment-variables#sandbox_file_api--your-own-worker).
+The caller Worker handling this sandbox has `"SANDBOX_FILE_API": "disabled"` in its `worker.env`. Every file method throws `NotSupportedError` (`code: "NOT_SUPPORTED"`, HTTP 403), and guest code gets `EACCES` on `/workspace`. Unset the var, or set it to anything other than `"disabled"`, to turn the File API back on — see [Environment variables](/configuration/environment-variables#sandbox_file_api--your-own-worker).
 
 ## Ruby JavaScript bridge is disabled
 

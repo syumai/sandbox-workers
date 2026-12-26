@@ -7,5 +7,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["engine.ts", "*/cloudflare.config.ts", "*/wrangler.config.ts"]
+  "include": ["engine.ts", "*/cloudflare.config.ts", "*/vite.config.ts", "../tests/fixtures/*/*.config.ts"]
 }

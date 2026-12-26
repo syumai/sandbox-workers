@@ -65,18 +65,15 @@ Only the key/value pairs passed in `envVars` are visible to the script; nothing 
 
 Bind one Service Binding per runtime Worker. `runCode(binding, id)` takes the binding directly — the runtime is whichever Worker that binding targets, not something the client selects.
 
-```jsonc
-{
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "RUBY", "service": "sandbox-ruby" },
-  ],
-}
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+PYTHON: bindings.worker({ worker: "sandbox-python" }),
+RUBY: bindings.worker({ worker: "sandbox-ruby" }),
 ```
 
 Deploy each target first, and use its actual name. A Service Binding targets a Worker in the same account. A package installation alone does not create a Worker or binding.
 
-In local development, run the target Workers too. The repository's `pnpm dev` starts all five Workers together. Separate projects can run separate Wrangler dev processes.
+In local development, run the target Workers too. The repository's `pnpm dev` starts all five Workers together. Use the Vite plugin’s `auxiliaryWorkers` option to run a caller and its runtimes together.
 
 ## Public callers
 

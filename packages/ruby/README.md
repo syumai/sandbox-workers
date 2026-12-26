@@ -28,10 +28,11 @@ Use this entrypoint in a dedicated Worker:
 export { default } from "@sandbox-workers/ruby";
 ```
 
-Disable `workers_dev` and `preview_urls`, deploy the runtime, and add a Service Binding to the calling application's configuration:
+Disable `workersDev` and `previewUrls`, deploy the runtime, and add a Service Binding to the calling application's configuration:
 
-```json
-{ "services": [{ "binding": "RUBY", "service": "sandbox-ruby" }] }
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+RUBY: bindings.worker({ worker: "sandbox-ruby" }),
 ```
 
 The service name must match the deployed Worker. Install `@sandbox-workers/core` in the calling application:

@@ -265,7 +265,7 @@ languages. Live instances stay in memory until the Durable Object hibernates.
 ## Deployment
 
 The JavaScript, Python, and Perl packages export `SandboxSession`. Templates,
-the CLI initializer, and `engine/wrangler-*.jsonc` gain:
+the CLI initializer, and the original engine configurations gain:
 
 ```jsonc
 "durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "SandboxSession" }] },
@@ -280,8 +280,8 @@ and the entrypoint becomes
 1. `@sandbox-workers/core`'s `Workspace`; the session Durable Object with `/workspace`,
    `cwd`, the files API, and REPL execution kept alive in memory (no snapshot
    yet); JavaScript `fs`/`process` host functions and the module loader;
-   typed client; gateway forwarding; wrangler, template, and CLI wiring;
-   tests under `wrangler dev`.
+   typed client; gateway forwarding; Worker, template, and CLI wiring;
+   tests under the local development server.
 2. Memory snapshots for JavaScript, Python, Perl: page hashing, deflate,
    transactional writes, restore, `reset`, the build guard, and the
    top-level-await hoisting transform for JavaScript.

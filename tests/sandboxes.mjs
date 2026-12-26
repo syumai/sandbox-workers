@@ -113,14 +113,7 @@ function uniqueId(prefix) {
 
 const fileApi = (await info("javascript", uniqueId("probe"))).fileApi !== false;
 console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
-// The Playground's own wrangler.jsonc now sets SANDBOX_FILE_API=disabled, so
-// this probe determines which branch below to run. To exercise the enabled
-// branch, start a second dev server without that var and point this file at
-// it:
-//
-//   pnpm exec wrangler dev -c wrangler.jsonc -c engine/wrangler.jsonc -c engine/wrangler-python.jsonc \
-//     -c engine/wrangler-perl.jsonc -c engine/wrangler-ruby.jsonc --var SANDBOX_FILE_API:enabled --port 8797
-//   SANDBOX_URL=http://localhost:8797 node tests/sandboxes.mjs
+// Run pnpm run dev:workspace to exercise the File API locally.
 
 // ---- JavaScript: default context REPL semantics ------------------------
 
@@ -1075,7 +1068,7 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     code: "var snapped = 1; snapped",
   });
   assert.deepEqual(r1.results, [{ text: "1" }]);
-  // The runtime under test is a live `wrangler dev` process, so the very
+  // The runtime under test is a live `Vite dev` process, so the very
   // first execute() in a context takes the first snapshot synchronously
   // (canSnapshot() is true right after an ordinary top-level call) -- no
   // need to wait for anything async here.
@@ -1243,7 +1236,7 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("js-expiry");
   const before = Date.now();
   const r = await execute("javascript", id, { code: "1 + 1" });
-  // The Playground's own engine/wrangler*.jsonc set a finite
+  // The Playground's deploy/engine.ts sets a finite
   // SANDBOX_IDLE_TTL_MS, but a caller could disable expiry (`"0"`), in which
   // case expiresAt is omitted/null -- only assert the shape when present.
   if (r.context.expiresAt !== undefined) {
@@ -1295,13 +1288,11 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 
 // The "does move" half of decision 3 needs to wait past TTL/10, which is too
 // slow to do against this deployment's real TTL (SANDBOX_IDLE_TTL_MS is
-// 3600000 in engine/wrangler*.jsonc, so TTL/10 is 6 minutes). Run this case
+// 3600000 in deploy/gateway/cloudflare.config.ts, so TTL/10 is 6 minutes). Run this case
 // against a second dev server with a short TTL and point this file at it:
 //
-//   pnpm exec wrangler dev -c wrangler.jsonc -c engine/wrangler.jsonc \
-//     -c engine/wrangler-python.jsonc -c engine/wrangler-perl.jsonc \
-//     -c engine/wrangler-ruby.jsonc --var SANDBOX_IDLE_TTL_MS:20000 --port 8797
-//   SANDBOX_URL=http://localhost:8797 TEST_IDLE_TTL_MS=20000 node tests/sandboxes.mjs
+//   TEST_IDLE_TTL_MS=20000 pnpm run dev:cf
+//   TEST_IDLE_TTL_MS=20000 node tests/sandboxes.mjs
 if (process.env.TEST_IDLE_TTL_MS) {
   const ttl = Number(process.env.TEST_IDLE_TTL_MS);
   const id = uniqueId("js-throttle-moves");
@@ -1320,7 +1311,7 @@ if (process.env.TEST_IDLE_TTL_MS) {
 } else {
   console.log(
     "javascript: skipping the expiresAt-moves-after-TTL/10 check -- set TEST_IDLE_TTL_MS " +
-      "(and point SANDBOX_URL at a dev server started with a matching --var SANDBOX_IDLE_TTL_MS) to run it",
+      "(and point SANDBOX_URL at a dev server started with a matching TEST_IDLE_TTL_MS) to run it",
   );
 }
 

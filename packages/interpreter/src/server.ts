@@ -63,7 +63,7 @@ import {
 /** Env `InterpreterServer` reads from directly (every other binding belongs to the Engine). */
 export interface InterpreterEnv {
   /**
-   * Idle expiry TTL in milliseconds, as a string (Wrangler `vars` are
+   * Idle expiry TTL in milliseconds, as a string (Text bindings are
    * strings). Unset/invalid falls back to 24 hours; `"0"` disables expiry
    * entirely. Per docs/sandbox-1-0-design.md, this should be set to at
    * least the caller's own `SANDBOX_IDLE_TTL_MS`, or a context's globals can

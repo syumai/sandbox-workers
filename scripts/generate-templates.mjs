@@ -3,7 +3,7 @@ import {
   pnpmConfig,
   tools,
   cloudflareConfig,
-  wranglerConfig,
+  viteConfig,
 } from "../packages/cli/bin/config.mjs";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 // The pin (commit + sha256 of its tarball) lives in template-pin.json so
@@ -42,7 +42,7 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
     "cloudflare.config.ts",
     cloudflareConfig(language, contextsSupported, true),
   );
-  await write("wrangler.config.ts", wranglerConfig(true));
+  await write("vite.config.ts", viteConfig());
   await write("runtime-source.json", {
     language,
     commit,
@@ -51,7 +51,7 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
   });
   await write(
     ".gitignore",
-    "node_modules/\n.runtime-build/\nruntime/\n.cloudflare/\n.wrangler/\n.dev.vars\n",
+    "node_modules/\n.runtime-build/\nruntime/\n.cloudflare/\n.dev.vars\n",
   );
   await write(".node-version", "24\n");
   await copyFile("scripts/template-build.mjs", `${directory}/build.mjs`);

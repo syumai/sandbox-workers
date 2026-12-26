@@ -14,8 +14,8 @@ import {
   type LanguageEngine,
 } from "@sandbox-workers/core";
 // The gateway is an ordinary caller of @sandbox-workers/core: it re-exports
-// the Sandbox Durable Object class below (see wrangler.jsonc's
-// durable_objects binding and v1 migration) and forwards
+// the Sandbox Durable Object class below (see deploy/gateway/cloudflare.config.ts
+// binding and SQLite export) and forwards
 // /languages/:language/sandboxes/:id[/...] to its own Sandbox, one per
 // (language, id) pair -- see docs/sandbox-1-0-design.md, "Gateway
 // (Playground) and UI".

@@ -60,12 +60,11 @@ export { default, Interpreter } from "@sandbox-workers/javascript";
 
 Packages include **prebuilt Wasm**, so consumers do not need Binaryen or a C++ compiler. The default Worker name is `sandbox-javascript`; choose a unique name in your account before deploying. Public and preview URLs are disabled.
 
-Add a Service Binding to your application's `wrangler.jsonc`:
+Add a Service Binding to your application's `cloudflare.config.ts`:
 
-```jsonc
-{
-  "services": [{ "binding": "JAVASCRIPT", "service": "sandbox-javascript" }],
-}
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
 ```
 
 Install `@sandbox-workers/core` in the calling application:
@@ -89,19 +88,31 @@ A Service Binding targets a **Worker deployed in your account**. Deploy the runt
 
 ### Python, Perl, and Ruby
 
-Replace `javascript` in the installation commands with `python`, `perl`, or `ruby`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, including Data module rules for the Python and Perl standard libraries.
+Replace `javascript` in the installation commands with `python`, `perl`, or `ruby`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, and the Vite plugin packages the Python and Perl standard libraries as Data modules.
 
 ### Sandboxes and code contexts
 
 `runCode` above is stateless: every call boots a fresh Wasm instance, with no persistence between calls. For a durable, stateful alternative, **your own Worker** — not the runtime Worker — hosts a `Sandbox` Durable Object (from `@sandbox-workers/core`) with a shared `/workspace` and one or more **code contexts**, each bound to a runtime Worker by the **name of a Service Binding** — there is no `language` option. Top-level variables persist across calls in the same context, surviving Durable Object eviction, hibernation, and redeploys via a memory snapshot taken after each execution. Code contexts are supported for JavaScript, Python, and Perl; Ruby does not support them, and neither does a runtime Worker generated with the CLI's `--stateless` flag — both report `contexts: false`.
 
-```jsonc
-// your wrangler.jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-  "services": [{ "binding": "JAVASCRIPT", "service": "sandbox-javascript" }],
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 ```ts
@@ -146,15 +157,15 @@ pnpm run dry-run        # Rebuild and inspect all five Workers without deploying
 
 Use `vp run build` for the complete build, including Wasm and docs. `vp build` builds just the UI. Use `vp run test` to compile the shared packages before running Vitest. After building, use `vp test` for watch mode.
 
-The Playground uses the [Cloudflare CLI](https://developers.cloudflare.com/cf/) from each workspace under `deploy/`. Each Worker has its own `cloudflare.config.ts`. Wrangler handles bundling, including the gateway assets and the engines' binary modules. Keep the development ports 8787–8791 and inspector ports 19230–19234 free. Wait for all four services to connect before running the HTTP tests.
+The Playground uses [Cloudflare Vite plugin v2](https://developers.cloudflare.com/workers/vite-plugin/) and the [Cloudflare CLI](https://developers.cloudflare.com/cf/). Each Worker under `deploy/` has its own `cloudflare.config.ts` and `vite.config.ts`. The gateway loads the four engines as auxiliary Workers during development. Production builds keep them separate. The Worker projects install the Vite executable directly for cf, while Vite+ runs workspace tasks.
 
-After the first build, `pnpm run dev:cf` starts the servers without rebuilding the packages. The previous single-process setup remains available via `pnpm run dev:wrangler` for local overrides and test fixtures. Each setup uses its own local state. The CLI initializer and standalone templates also use cf with Wrangler for bundling.
+After building, run `pnpm run dev:cf` on port 8787 or `pnpm run dev:workspace` to enable the local File API. The default configuration disables the File API. Local state lives under `deploy/gateway/.cloudflare/`.
 
 Python and Perl release downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
 
 Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), or `ENV["NAME"]` (Ruby). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
 
-The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. Ruby has no REPL mode, since code contexts aren't supported for Ruby. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:wrangler --var SANDBOX_FILE_API:enabled` to try the file features locally.
+The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. Ruby has no REPL mode, since code contexts aren't supported for Ruby. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:workspace` to try the file features locally.
 
 The JavaScript runtime also accepts TypeScript automatically: no `language` option, no separate mode — code is parsed as JavaScript first, and only code that fails to parse falls back to stripping TypeScript-only syntax (types, `interface`, generics, `as`/`satisfies`, `enum`) before running. Types are stripped, not checked, so a type error still runs like any other JavaScript mistake. `import`/`export` remain unsupported.
 

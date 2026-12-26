@@ -1,4 +1,4 @@
-import { checkWorker } from "./worker-output.mjs";
+import { checkWorker, checkDevWorker } from "./worker-output.mjs";
 import { mkdtemp, readFile, writeFile, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -76,6 +76,7 @@ try {
   );
   run("npm", ["run", "dry-run"], worker);
   await checkWorker(worker, "javascript");
+  checkDevWorker(worker, "javascript");
   // Use only exports from the installed client tarball, not workspace sources.
   const clientTest = `import { getSandbox, SandboxError, FileNotFoundError, ContextNotFoundError } from '@sandbox-workers/core';
 import assert from 'node:assert/strict';

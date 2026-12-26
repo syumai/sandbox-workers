@@ -9,20 +9,33 @@ Get and manage the sandbox itself: the `Sandbox` Durable Object, hosted by **you
 
 ## Export the Durable Object class
 
-`Sandbox` is a class exported by `@sandbox-workers/core`. Re-export it from your Worker's entry point and bind it with `durable_objects`:
+`Sandbox` is a class exported by `@sandbox-workers/core`. Re-export it from your Worker's entry point and bind it with `bindings.durableObject()`:
 
 ```ts
 export { Sandbox } from "@sandbox-workers/core";
 ```
 
-```jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
-See [Configuration: wrangler.jsonc](/configuration/wrangler) for the complete caller configuration, including the Service Bindings to runtime Workers that `createCodeContext({ binding })` resolves by name.
+See [Configuration: cloudflare.config.ts](/configuration/cloudflare) for the complete caller configuration, including the Service Bindings to runtime Workers that `createCodeContext({ binding })` resolves by name.
 
 ## Methods
 

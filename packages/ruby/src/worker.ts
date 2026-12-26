@@ -10,7 +10,7 @@ import { runRuby } from "./engine.mjs";
 // No `sessions`: code contexts are not supported for ruby (see
 // engine.mjs). `defineInterpreterRuntime` still returns an
 // `Interpreter` class, but it's not exported here -- an engine with no
-// `sessions` never gets its Durable Object bound in wrangler config, and
+// `sessions` never gets its Durable Object bound in cloudflare.config.ts, and
 // `InterpreterWorker`/`InterpreterServer` already answer 400 for every
 // `/interpreters/*` route and the `executeInContext` RPC call when
 // `engine.sessions` is undefined.

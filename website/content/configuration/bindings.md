@@ -9,13 +9,10 @@ There are two kinds of binding in this system, on two different Workers: the run
 
 Each runtime Worker is bound by the **name of a Service Binding** in your own environment — there is no `language` option anywhere:
 
-```jsonc
-{
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "JAVASCRIPT", "service": "sandbox-javascript" },
-  ],
-}
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+PYTHON: bindings.worker({ worker: "sandbox-python" }),
+JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
 ```
 
 ```ts
@@ -24,19 +21,32 @@ import { runCode } from "@sandbox-workers/core";
 const result = await runCode(env.PYTHON, code);
 ```
 
-You choose the binding names — `PYTHON` and `JAVASCRIPT` above are just names in your own `env`, not fixed identifiers. This requires only the `services` entry above; no `durable_objects`/`migrations` block on your side.
+You choose the binding names — `PYTHON` and `JAVASCRIPT` above are just names in your own `env`, not fixed identifiers. This requires only the `bindings.worker()` entry above; no Durable Object binding and SQLite export block on your side.
 
 ## Stateful mode: the `Sandbox` binding plus runtime Service Bindings
 
 ### The `Sandbox` Durable Object binding
 
-Your own Worker hosts the `Sandbox` class (from `@sandbox-workers/core`) and binds it with `durable_objects`:
+Your own Worker hosts the `Sandbox` class (from `@sandbox-workers/core`) and binds it with `bindings.durableObject()`:
 
-```jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 ```ts
@@ -49,13 +59,10 @@ export { Sandbox } from "@sandbox-workers/core";
 
 Each code context is bound to a runtime Worker by the same kind of Service Binding name used in stateless mode:
 
-```jsonc
-{
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "JAVASCRIPT", "service": "sandbox-javascript" },
-  ],
-}
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+PYTHON: bindings.worker({ worker: "sandbox-python" }),
+JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
 ```
 
 ```ts
@@ -76,6 +83,6 @@ This probe runs only on `createCodeContext` and default-context creation, never 
 
 ## Related resources
 
-- [Wrangler configuration](/configuration/wrangler) — full caller and runtime Worker configuration.
+- [Cloudflare configuration](/configuration/cloudflare) — full caller and runtime Worker configuration.
 - [Lifecycle](/api/lifecycle) — `getSandbox()` and sandbox id rules.
 - [Code interpreter](/api/interpreter) — `createCodeContext()` and the free `runCode()`.

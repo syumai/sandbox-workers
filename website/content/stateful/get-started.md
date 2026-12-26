@@ -27,26 +27,34 @@ Your own Worker — not the runtime Worker — hosts the `Sandbox` Durable Objec
 export { Sandbox } from "@sandbox-workers/core";
 ```
 
-## 4. Configure your `wrangler.jsonc`
+## 4. Configure your `cloudflare.config.ts`
 
-Add the `Sandbox` Durable Object binding and its migration, plus one Service Binding per runtime Worker you deployed:
+Add the `Sandbox` Durable Object binding and its SQLite export, plus one Service Binding per runtime Worker you deployed:
 
-```jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "JAVASCRIPT", "service": "sandbox-javascript" },
-  ],
-  "vars": {
-    "SANDBOX_IDLE_TTL_MS": "86400000", // optional; "0" disables expiry
-    // "SANDBOX_FILE_API": "disabled", // optional; turns the File API off (see Environment variables)
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      PYTHON: bindings.worker({ worker: "sandbox-python" }),
+      JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
+      SANDBOX_IDLE_TTL_MS: bindings.text("86400000"),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
   },
-}
+});
 ```
 
-The `service` value must exactly match the name you selected when deploying, and both Workers must belong to the same Cloudflare account. The binding names (`PYTHON`, `JAVASCRIPT`) are yours to choose. Each runtime Worker needs exactly one `services` entry; adding a language later is one more deploy plus one more entry here, with no change to the `Sandbox` configuration above it.
+The `worker` value must exactly match the name you selected when deploying, and both Workers must belong to the same Cloudflare account. The binding names (`PYTHON`, `JAVASCRIPT`) are yours to choose. Each runtime Worker needs exactly one `bindings.worker()` entry; adding a language later is one more deploy plus one more entry here, with no change to the `Sandbox` configuration above it.
 
 ## 5. Run code in two languages that share one workspace
 
@@ -91,7 +99,7 @@ Each context keeps its own language's globals — `py`'s `squared` variable isn'
 
 ## Add another language
 
-Adding a third language is the same two steps again: deploy another runtime Worker from [Deploy a runtime Worker](/deploy), add one more `services` entry for it, and create a code context against that binding — it joins the same sandbox and the same `/workspace` as `py` and `js` above. Ruby and other stateless-only runtime Workers can't hold code contexts (see [Languages](/stateful#languages)), but you can still bind one in the same caller and call it with the free `runCode` alongside your stateful contexts.
+Adding a third language is the same two steps again: deploy another runtime Worker from [Deploy a runtime Worker](/deploy), add one more `bindings.worker()` entry for it, and create a code context against that binding — it joins the same sandbox and the same `/workspace` as `py` and `js` above. Ruby and other stateless-only runtime Workers can't hold code contexts (see [Languages](/stateful#languages)), but you can still bind one in the same caller and call it with the free `runCode` alongside your stateful contexts.
 
 ## Next steps
 

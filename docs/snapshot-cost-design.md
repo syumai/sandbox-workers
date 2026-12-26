@@ -1,7 +1,7 @@
 # Snapshot storage cost reduction: design
 
 Status: design accepted and phase 1 implemented 2026-09-06 (branch `snapshot-cost-reduction`), measurements verified the same day
-(workerd 4.129.0 via `wrangler dev`, Node 24 for the engine measurements).
+(workerd 4.129.0, Node 24 for the engine measurements).
 Amends the storage layout in `docs/sessions-design.md` (still the reference
 for the snapshot mechanism itself) and the `Sandbox` Durable Object described
 in `docs/sdk-parity-design.md`. Nothing in the HTTP API or the typed client

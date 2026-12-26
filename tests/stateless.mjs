@@ -1,10 +1,10 @@
 // End-to-end test for a stateless runtime deployment (no INTERPRETER
 // Durable Object binding; see docs/sandbox-1-0-design.md, "Ruby" /
-// stateless deployments) against a real `wrangler dev` process:
+// stateless deployments) against a real `Vite dev` process:
 // tests/fixtures/stateless/worker.ts is the caller Worker, bound via a
 // plain Service Binding (SANDBOX_SERVICE) to a runtime Worker built from
 // the javascript package WITHOUT an INTERPRETER Durable Object binding
-// (tests/fixtures/stateless/engine-entry.ts / engine-wrangler.jsonc).
+// (tests/fixtures/stateless/engine-entry.ts / vite.config.ts).
 //
 // How to run:
 //   pnpm run build:packages

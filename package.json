@@ -12,11 +12,11 @@
     "test:http": "node tests/http.mjs",
     "test:sandboxes": "node tests/sandboxes.mjs",
     "test:caller": "node tests/caller.mjs",
-    "dev:caller": "wrangler dev -c tests/fixtures/caller/wrangler.jsonc -c engine/wrangler.jsonc -c engine/wrangler-python.jsonc --port 8798",
+    "dev:caller": "vp dev tests/fixtures/caller --port 8798 --strictPort",
     "test:stateless": "node tests/stateless.mjs",
-    "dev:stateless": "wrangler dev -c tests/fixtures/stateless/wrangler.jsonc -c tests/fixtures/stateless/engine-wrangler.jsonc --port 8799",
+    "dev:stateless": "vp dev tests/fixtures/stateless --port 8799 --strictPort",
     "test:custom-runtime": "node tests/custom-runtime.mjs",
-    "dev:custom-runtime": "wrangler dev -c tests/fixtures/custom-runtime/wrangler.jsonc -c tests/fixtures/custom-runtime/runtime-wrangler.jsonc --port 8800",
+    "dev:custom-runtime": "vp dev tests/fixtures/custom-runtime --port 8800 --strictPort",
     "deploy:engine": "pnpm --dir deploy/javascript exec cf deploy",
     "deploy:gateway": "pnpm --dir deploy/gateway exec cf deploy",
     "build:packages": "vp run build:shared && node scripts/build-packages.mjs",
@@ -30,11 +30,11 @@
     "templates:generate": "node scripts/generate-templates.mjs",
     "templates:pin": "node scripts/pin-templates.mjs",
     "test:templates": "node scripts/test-templates.mjs",
-    "dev:wrangler": "wrangler dev -c wrangler.jsonc -c engine/wrangler.jsonc -c engine/wrangler-python.jsonc -c engine/wrangler-perl.jsonc -c engine/wrangler-ruby.jsonc",
-    "dev:cf": "vp run --parallel -F \"@sandbox-workers/playground-*\" dev",
+    "dev:cf": "vp run -F @sandbox-workers/playground-gateway dev",
     "build:shared": "vp run -F @sandbox-workers/core build && vp run -F @sandbox-workers/interpreter build",
     "lint": "vp lint",
-    "fmt": "vp fmt"
+    "fmt": "vp fmt",
+    "dev:workspace": "pnpm --dir deploy/gateway exec cf dev --mode workspace -- --port 8787 --strictPort"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
@@ -62,8 +62,8 @@
     "fflate": "^0.8.4",
     "typescript": "^7.1.2",
     "vite": "catalog:",
-    "wrangler": "latest",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "@cloudflare/vite-plugin": "2.2.3"
   },
   "license": "MIT",
   "packageManager": "pnpm@12.31.0",

@@ -19,20 +19,17 @@ Open [Deploy a runtime Worker](/deploy) again and repeat for JavaScript as a sec
 pnpm add @sandbox-workers/core
 ```
 
-## 3. Add a `services` entry per runtime Worker
+## 3. Add a `bindings.worker()` entry per runtime Worker
 
-Stateless mode needs only a Service Binding to each runtime Worker you deployed — no `durable_objects`, no `migrations`, and no `Sandbox` export in your entry point:
+Stateless mode needs only a Service Binding to each runtime Worker you deployed — no `bindings.durableObject()`, no `migrations`, and no `Sandbox` export in your entry point:
 
-```jsonc
-{
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "JAVASCRIPT", "service": "sandbox-javascript" },
-  ],
-}
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+PYTHON: bindings.worker({ worker: "sandbox-python" }),
+JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
 ```
 
-One entry per runtime Worker; the binding names are yours to choose. Each `service` value must exactly match the name you selected when deploying, and every bound Worker must belong to the same Cloudflare account.
+One entry per runtime Worker; the binding names are yours to choose. Each `worker` value must exactly match the name you selected when deploying, and every bound Worker must belong to the same Cloudflare account.
 
 ## 4. Call `runCode`
 

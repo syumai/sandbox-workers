@@ -28,18 +28,13 @@ Use this entrypoint in a dedicated Worker:
 export { default, Interpreter } from "@sandbox-workers/perl";
 ```
 
-Add a Data module rule for the bundled standard library. The initializer includes this configuration automatically:
+The Cloudflare Vite plugin v2 packages the standard library as a Data module automatically.
 
-```jsonc
-{
-  "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
-}
-```
+Disable `workersDev` and `previewUrls`, deploy the runtime, and add a Service Binding to the calling application's configuration:
 
-Disable `workers_dev` and `preview_urls`, deploy the runtime, and add a Service Binding to the calling application's configuration:
-
-```json
-{ "services": [{ "binding": "PERL", "service": "sandbox-perl" }] }
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+PERL: bindings.worker({ worker: "sandbox-perl" }),
 ```
 
 The service name must match the deployed Worker. Install `@sandbox-workers/core` in the calling application for stateless, one-shot execution:
@@ -59,13 +54,25 @@ this one) hosts a `Sandbox` Durable Object from `@sandbox-workers/core` and
 opens contexts bound to this Worker by name, instead of the stateless
 `runCode` above:
 
-```jsonc
-// your wrangler.jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-  "services": [{ "binding": "PERL", "service": "sandbox-perl" }]
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      PERL: bindings.worker({ worker: "sandbox-perl" }),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 ```js

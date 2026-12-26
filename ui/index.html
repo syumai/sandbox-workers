@@ -348,19 +348,14 @@ pnpm run deploy</pre>
               <h3>Connect your application</h3>
               <p>
                 Add this Service Binding to your application's
-                <code>wrangler.jsonc</code>. Both Workers belong to your
+                <code>cloudflare.config.ts</code>. Both Workers belong to your
                 Cloudflare account.
               </p>
-              <pre id="binding-command">
-{
-  "services": [{
-    "binding": "SANDBOX",
-    "service": "sandbox-javascript"
-  }]
-}</pre>
+              <pre id="binding-command">// worker.env
+SANDBOX: bindings.worker({ worker: "sandbox-javascript" }),</pre>
               <p class="step-note">
-                The service name must match the deployed runtime Worker. Keep
-                your application's existing configuration.
+                Replace <code>my-app</code> with the caller name and use the
+                deployed runtime name for the Service Binding.
               </p>
             </article>
             <article>
@@ -371,11 +366,10 @@ pnpm run deploy</pre>
                 client uses your binding directly.
               </p>
               <pre id="client-command">
-import { createSandbox } from
+import { runCode } from
   "@sandbox-workers/core";
 
-const js = createSandbox(env.SANDBOX);
-const output = await js.runCode(
+const output = await runCode(env.SANDBOX,
   "const x = Number(process.env.X);\nx ** 2",
   { envVars: { X: "12" } },
 );
@@ -431,7 +425,7 @@ Content-Type: application/json
               ><strong>Getting started</strong
               ><small>Deploy a runtime and run your first stateless call.</small></a
             >
-            <a class="docs-card" href="/docs/configuration/wrangler/"
+            <a class="docs-card" href="/docs/configuration/cloudflare/"
               ><strong>Configuration</strong
               ><small
                 >Bind a runtime to your Worker without exposing it.</small

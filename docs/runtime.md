@@ -28,10 +28,10 @@ The host denies every Wasm import it does not explicitly implement (randomness, 
 
 ## Run locally
 
-Requires Node.js 22.12 or later (tested with 24.18) and npm.
+Use the Node.js version in `.node-version` and pnpm 12.31.0.
 
 ```sh
-pnpm add --frozen-lockfile
+pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
@@ -78,13 +78,13 @@ The runtime also accepts TypeScript automatically: there is no `language` field 
 
 ## Size and validation
 
-Validated on December 26, 2026 with Wrangler 4.177.0 and workerd 1.20261217.1.
+Validated on December 26, 2026 with workerd 1.20261217.1.
 
 | Component                                          |                        Uncompressed size |
 | --------------------------------------------------- | ----------------------------------------: |
 | SpiderMonkey engine, bridge, and fuel-instrumented Wasm | Approximately 25.04 MiB               |
-| Complete JavaScript Worker, dry-run                |                    Approximately 25.89 MiB |
-| Gateway with all four runtime descriptors          |                       Approximately 100 KiB |
+| Complete JavaScript Worker, dry-run                |                    Approximately 25.76 MiB |
+| Gateway with all four runtime descriptors          |                       Approximately 84 KiB |
 
 UI files are served through Static Assets separately from Worker code. All runtime bundles fit within 64 MiB; see [language runtimes](languages.md) for other engines' sizes. Execution has been verified through local Service Bindings and the browser UI. Production uploads, cold starts, CPU/memory billing, and concurrent workloads have not been validated. Local `durationMs` measurements are not production performance guarantees.
 
@@ -113,12 +113,12 @@ Set `SANDBOX_URL` to change the HTTP test target. JavaScript coverage includes n
 ```sh
 pnpm run build
 pnpm run dry-run
-npx wrangler login
+pnpm exec cf auth login
 pnpm run deploy:engines
 pnpm run deploy:gateway
 ```
 
-Deploy engines first. Their `workers_dev` and `preview_urls` settings are false, and they have no public routes. Applications call them through Service Bindings. If a name conflicts with an existing Worker in your account, update the runtime configuration and its corresponding binding service name together.
+Deploy engines first. Their `workersDev` and `previewUrls` settings are false, and they have no public routes. Applications call them through Service Bindings. If a name conflicts with an existing Worker in your account, update the runtime configuration and its corresponding binding service name together.
 
 ## Other runtimes
 
