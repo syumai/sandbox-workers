@@ -1,6 +1,6 @@
 # Third-party notices
 
-This package includes SpiderMonkey (Firefox 147), a WebAssembly embedding bridge, ICU
+This package includes SpiderMonkey (Firefox 162.0.2), a WebAssembly embedding bridge, ICU
 Unicode data, browser_wasi_shim (MIT OR Apache-2.0), and fflate (MIT). See `licenses/`
 for their license texts. The adapter code is MIT (`LICENSE`).
 
@@ -40,12 +40,12 @@ for their license texts. The adapter code is MIT (`LICENSE`).
   Source: https://github.com/jridgewell/sourcemaps (npm packages
   @jridgewell/gen-mapping@0.3.13 and @jridgewell/sourcemap-codec@1.6.0).
 
-Upstream Wasm source and build instructions: https://github.com/goccy/spidermonkey-wasm/tree/v0.2.6
+Upstream Wasm source and build instructions: https://github.com/goccy/spidermonkey-wasm/tree/v0.3.0
 
 The embedding bridge (`js.h` and the generated glue) is MIT licensed: `licenses/BRIDGE.txt`.
-SpiderMonkey itself is built from a prebuilt distribution provided by
-https://github.com/bytecodealliance/StarlingMonkey (wasm32-wasi, Intl/ICU enabled) and is
-MPL-2.0 licensed: `licenses/MPL-2.0.txt`. The ICU data compiled into the engine for `Intl`
+SpiderMonkey is built from Mozilla source for wasm32-wasi with Intl/ICU enabled.
+The Rust bindings come from https://github.com/bytecodealliance/StarlingMonkey.
+SpiderMonkey is MPL-2.0 licensed: `licenses/MPL-2.0.txt`. The ICU data compiled into the engine for `Intl`
 support is licensed under the Unicode License v3: `licenses/UNICODE.txt`.
 
 The original Wasm is modified by `scripts/instrument.mjs` in the sandbox-workers repository:

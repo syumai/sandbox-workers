@@ -18,8 +18,8 @@ Version 0.1.0 packages are published on npm under the `@sandbox-workers` scope. 
 
 ## Engines
 
-- [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.2.6 — SpiderMonkey 147
-- [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.2.0 — CPython 3.14.6
+- [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 — SpiderMonkey 162
+- [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0 — CPython 3.14.6
 - [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.2.1 — Perl 5.42.2
 - [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 — CRuby 4.0.0
 

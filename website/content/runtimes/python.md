@@ -1,11 +1,11 @@
 ---
 title: Python
-description: Execute code with CPython 3.14.6 (goccy/python-wasm v0.2.0) inside a dedicated Wasm Worker.
+description: Execute code with CPython 3.14.6 (goccy/python-wasm v0.3.0) inside a dedicated Wasm Worker.
 ---
 
-Package: `@sandbox-workers/python`. Includes a read-only standard library. This build cannot use _decimal, decimal, fractions, or statistics because mpdecimal imports are unresolved. pip installations and native extensions are unavailable.
+Package: `@sandbox-workers/python`. Includes a read-only standard library. The bundled standard library supports `decimal`, `fractions`, and `statistics`. pip installations and native extensions are unavailable.
 
-Engine: CPython 3.14.6 compiled to Wasm by [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.2.0.
+Engine: CPython 3.14.6 compiled to Wasm by [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0.
 
 ## Deploy
 

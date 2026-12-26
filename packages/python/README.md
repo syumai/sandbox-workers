@@ -4,7 +4,7 @@
 
 Use the source template as an alternative to the npm package. It creates a private Worker; configure your caller’s Service Binding after deployment. The source repository must be public for the button to work.
 
-A Cloudflare Workers Service Binding runtime containing CPython 3.14.6 compiled to Wasm by [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.2.0.
+A Cloudflare Workers Service Binding runtime containing CPython 3.14.6 compiled to Wasm by [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0.
 
 ## Quick start
 
@@ -93,6 +93,6 @@ for the full client API, the files API, and per-language REPL semantics.
 
 Each execution creates a fresh Wasm instance; no context persists between calls. Host environment variables, networking, and files are unavailable — only the key/value pairs passed in `envVars` are visible. Limits include 64 KiB of code, a 96 KiB request, 32 KiB of combined stdout/stderr, 64 MiB of Wasm linear memory, a 64 KiB serialized result, and a fuel budget. Installing external packages or arbitrary native extensions is unsupported.
 
-This build's `_decimal` module requires unresolved mpdecimal host functions. It and dependent modules such as `decimal`, `fractions`, and `statistics` are unsupported.
+This build includes libmpdec and supports `decimal`, `fractions`, and `statistics`.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licenses and upstream sources.

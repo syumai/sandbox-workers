@@ -53,7 +53,7 @@ except BaseException as __sandbox_error:
         __sandbox_tb.append("  File \\"" + __sandbox_code.co_filename + "\\", line " + str(__sandbox_frame.tb_lineno) + ", in " + __sandbox_code.co_name)
         __sandbox_frame = __sandbox_frame.tb_next
     __sandbox_envelope = {"results": [], "error": {"name": type(__sandbox_error).__name__, "message": str(__sandbox_error), "traceback": __sandbox_tb}}
-__sandbox_result = __sandbox_json.dumps(__sandbox_envelope, allow_nan=False)`;
+__sandbox_json.dumps(__sandbox_envelope, allow_nan=False)`;
 
 // Session variant of the driver above: defined once at boot (so its
 // definitions persist, like every other top-level name in this embedded
@@ -111,58 +111,59 @@ def __sandbox_session_execute(src_hex, cwd_hex, env_hex):
     return __sandbox_json.dumps(__sandbox_envelope, allow_nan=False)
 "booted"`;
 
-// Raw `w_0_2` (Python eval) call: captures stdout/stderr into `host`, throws
-// on an interpreter-level failure, and returns the driver's `repr` string
-// result. Also used directly (not just as `driver.evaluate`) by
-// restorePythonSession's post-restore `random.seed()` call, before any
-// session-level state exists.
+// python-wasm v0.3.0 py_eval (py.h) returns a typed binary envelope.
+// Our driver returns only strings or None. Guest exceptions are caught in
+// Python and serialized into the same JSON result as successful executions.
 function evaluatePythonRaw(instance, handle, host, code) {
-  const out = JSON.parse(
-    decode(
-      invoke(instance, "w_0_2", [
-        [1, handle],
-        [2, code],
-      ])[1],
-    ),
-  );
-  if (out.stdout) host.capture("log", out.stdout);
-  if (out.stderr) host.capture("error", out.stderr);
-  if (!out.ok) throw new Error(out.error || "Python execution failed");
-  return out.repr;
-}
+  const bytes = invoke(instance, "w_0_10", [[1, handle], [2, code]])[1];
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 0;
+  function string() {
+    const length = view.getUint32(offset, true);
+    offset += 4;
+    if (length > bytes.length - offset) throw new Error("Truncated Python response");
+    const value = decode(bytes.subarray(offset, offset + length));
+    offset += length;
+    return value;
+  }
 
-function parseHexEnvelope(encoded) {
-  if (!/^'[0-9a-f]*'$/.test(encoded)) throw new Error("Invalid Python result");
-  return JSON.parse(
-    decode(Uint8Array.from(encoded.slice(1, -1).match(/../g) ?? [], (b) => parseInt(b, 16))),
-  );
+  const status = view.getUint8(offset++);
+  if (status === 1) throw new Error(`${string()}: ${string()}`);
+  if (status === 2) throw new Error(`Python exited with code ${view.getInt32(offset, true)}`);
+  if (status !== 0) throw new Error("Invalid Python response");
+  const tag = view.getUint8(offset++);
+  if (tag !== 0 && tag !== 6) throw new Error("Unexpected Python driver result");
+  const result = tag === 6 ? string() : "";
+  const stdout = string();
+  const stderr = string();
+  if (stdout) host.capture("log", stdout);
+  if (stderr) host.capture("error", stderr);
+  return result;
 }
 
 /** The Python `WasmifyDriver` (see `@sandbox-workers/interpreter/wasmify`). */
 export const pythonDriver = {
-  initMethod: "w_0_5",
+  initMethod: "w_0_20",
   sessionBoot: PYTHON_SESSION_BOOT,
   evaluate(ctx, code) {
     return evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, code);
   },
   sessionExecute(ctx, { code, cwd, envVars }) {
-    evaluatePythonRaw(
+    const result = evaluatePythonRaw(
       ctx.instance,
       ctx.handle,
       ctx.host,
-      `__sandbox_result = __sandbox_session_execute('${hex(code)}', '${hex(cwd)}', '${hex(envVars ?? {})}')`,
+      `__sandbox_session_execute('${hex(code)}', '${hex(cwd)}', '${hex(envVars ?? {})}')`,
     );
-    const encoded = evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, "__sandbox_result.encode('utf-8').hex()");
-    const envelope = parseHexEnvelope(encoded);
+    const envelope = JSON.parse(result);
     return { results: envelope.results, error: envelope.error ?? undefined, cwd: envelope.cwd };
   },
   // envVars is not read here: it's already visible to the guest as
   // os.environ, set up by createWasi() from payload.envVars before this
   // driver ever runs (see runWasmify in @sandbox-workers/interpreter/wasmify).
   runOnce(ctx, { code }) {
-    evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, PYTHON_DRIVER.replace("%SOURCE%", hex(code)));
-    const encoded = evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, "__sandbox_result.encode('utf-8').hex()");
-    const envelope = parseHexEnvelope(encoded);
+    const result = evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, PYTHON_DRIVER.replace("%SOURCE%", hex(code)));
+    const envelope = JSON.parse(result);
     return { results: envelope.results, error: envelope.error ?? undefined };
   },
   // Python's `random` module seeds itself from OS entropy read once, at
@@ -191,7 +192,7 @@ export const pythonDriver = {
       ctx.instance,
       ctx.handle,
       ctx.host,
-      "import random; random.seed()\nimport sys; sys.path_importer_cache.pop('/workspace', None)",
+      "import random; random.seed()\nimport sys; sys.path_importer_cache.pop('/workspace', None)\nNone",
     );
   },
 };

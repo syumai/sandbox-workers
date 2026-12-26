@@ -59,6 +59,16 @@ for (const [language, samples] of Object.entries(cases)) {
     assert.deepEqual(r.logs.stderr, []);
     assert.equal(r.error, undefined);
   });
+  if (language === "python") {
+    test("python: decimal, fractions and statistics work with bundled libmpdec", async () => {
+      const r = await run(`from decimal import Decimal
+from fractions import Fraction
+from statistics import mean
+[str(Decimal("0.1") + Decimal("0.2")), str(Fraction(2, 4)), mean([2, 4])]`);
+      assert.equal(r.error, undefined);
+      assert.deepEqual(r.results, [{ json: ["0.3", "1/2", 3] }]);
+    });
+  }
   if (samples.explicitReturn)
     test(`${language}: explicit top-level return still works`, async () => {
       const r = await run(samples.explicitReturn);
