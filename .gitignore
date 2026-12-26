@@ -13,3 +13,4 @@ templates/*/.runtime-build/
 templates/*/runtime/
 
 .playwright-mcp/
+.cloudflare/

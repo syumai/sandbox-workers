@@ -1,0 +1,12 @@
+{
+  "name": "@sandbox-workers/playground-ruby",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev -- --port 8791 --inspector-port 19234"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "wrangler": "4.177.0"
+  }
+}
