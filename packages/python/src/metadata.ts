@@ -3,7 +3,7 @@ export const pythonRuntime = {
   name: "Python",
   package: "@sandbox-workers/python",
   version: "0.2.0",
-  engine: "CPython 3.14.6 / goccy v0.2.0",
+  engine: "CPython 3.14.6 / goccy v0.3.0",
   enabled: true,
   mode: "script",
   capabilities: [

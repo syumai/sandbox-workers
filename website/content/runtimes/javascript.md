@@ -1,11 +1,11 @@
 ---
 title: JavaScript
-description: Execute code with SpiderMonkey 147 (goccy/spidermonkey-wasm v0.2.6) inside a dedicated Wasm Worker.
+description: Execute code with SpiderMonkey 162 (goccy/spidermonkey-wasm v0.3.0) inside a dedicated Wasm Worker.
 ---
 
 Package: `@sandbox-workers/javascript`. Code is a script: the value of the last expression is the result. Supports `await`, promises, modern JavaScript syntax, and `Intl`. There are no Web builtins (no `fetch`, `URL`, `Response`, timers); ES modules, Node/npm resolution, and networking are also unavailable. BigInt results become strings ending in n.
 
-Engine: SpiderMonkey 147 compiled to Wasm by [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.2.6.
+Engine: SpiderMonkey 162 compiled to Wasm by [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0.
 
 TypeScript is accepted automatically — no `language` option, no separate mode. Code is parsed as JavaScript first, so valid JavaScript never changes meaning; only code that fails to parse as JavaScript falls back to stripping TypeScript-only syntax (types, `interface`, generics, `as`/`satisfies`, `enum`, `namespace`, parameter properties). Types are stripped, not checked — a type error still runs like any other JavaScript mistake. `import`/`export` remain unsupported in both dialects.
 

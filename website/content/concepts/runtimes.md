@@ -34,7 +34,7 @@ Python and Perl's upstream ABI captures stdout until the execution completes, so
 
 ## Language-specific limitations
 
-- **Python** — this build has unresolved `mpdecimal` imports in `_decimal`, so `decimal`, `fractions`, and `statistics` are unsupported.
+- **Python** — only the bundled standard library is available.
 - **JavaScript** — submitted code may be TypeScript: unrecognized syntax is passed through sucrase, which strips TypeScript-only syntax without performing any type checking, so a TypeScript type error still runs like any other JavaScript code rather than being caught ahead of time.
 
 ## The two host ABIs

@@ -127,7 +127,7 @@ export interface SessionInstance {
 export interface Engine {
   /** e.g. `"python"` -- reported as `ExecutionResult.language` and by `GET /interpreter`. */
   language: string;
-  /** e.g. `"CPython 3.14.6 / goccy v0.2.0"` -- reported as `ExecutionResult.engine`. */
+  /** e.g. `"CPython 3.14.6 / goccy v0.3.0"` -- reported as `ExecutionResult.engine`. */
   engineName: string;
   /**
    * Identifies this build of the engine (e.g. the Wasm module's sha256). A

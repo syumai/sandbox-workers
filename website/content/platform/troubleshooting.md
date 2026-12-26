@@ -45,7 +45,7 @@ Reduce computation or imported libraries. Fuel includes interpreter initializati
 
 ## Unsupported Python module
 
-This build cannot initialize `_decimal` because mpdecimal host imports are unresolved. `decimal`, `fractions`, and `statistics` are consequently unsupported. Installing pip packages or arbitrary native extensions is not supported.
+If `decimal`, `fractions`, or `statistics` fails to load, check that the deployed Python Worker uses python-wasm v0.3.0 or later. Installing pip packages or arbitrary native extensions is not supported.
 
 ## `NotSupportedError`: "The File API is disabled for this sandbox"
 

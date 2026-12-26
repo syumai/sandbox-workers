@@ -89,8 +89,8 @@ Every sandbox owns a writable `/workspace` directory, reachable from guest code 
 
 | Runtime                            | Engine                                                                              | Env vars accessed as  |
 | ----------------------------------- | ------------------------------------------------------------------------------------ | ---------------------- |
-| [JavaScript](/runtimes/javascript) | SpiderMonkey 147 via [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.2.6 | `process.env.NAME`    |
-| [Python](/runtimes/python)         | CPython 3.14.6 via [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.2.0   | `os.environ["NAME"]`  |
+| [JavaScript](/runtimes/javascript) | SpiderMonkey 162 via [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 | `process.env.NAME`    |
+| [Python](/runtimes/python)         | CPython 3.14.6 via [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0   | `os.environ["NAME"]`  |
 | [Perl](/runtimes/perl)             | Perl 5.42.2 via [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.2.1          | `$ENV{NAME}`           |
 | [Ruby](/runtimes/ruby)             | CRuby 4.0.0 via [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1                 | `ENV["NAME"]`          |
 

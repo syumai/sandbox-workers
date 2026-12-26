@@ -42,7 +42,7 @@ export interface WasmifyContext {
  * replay) lives here -- that's all in this module, shared.
  */
 export interface WasmifyDriver {
-  /** wasmify method id that creates the interpreter handle (Python "w_0_5", Perl "w_0_16"); called with [[1, "/stdlib"]]. */
+  /** wasmify method id that creates the interpreter handle (Python "w_0_20", Perl "w_0_16"); called with [[1, "/stdlib"]]. */
   initMethod: string;
   /** Script evaluated once after init when booting a session (PYTHON_SESSION_BOOT / the Perl session boot sub). */
   sessionBoot: string;

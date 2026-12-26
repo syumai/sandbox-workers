@@ -161,6 +161,11 @@ test("SharedArrayBuffer and Atomics are removed before guest code runs", () => {
   assert.equal(result.results[0].text, "'undefined,undefined'");
 });
 
+test("Temporal performs calendar arithmetic", () => {
+  const result = run('Temporal.PlainDate.from("2024-02-28").add({ days: 1 }).toString()');
+  assert.deepEqual(result.results, [{ text: "'2024-02-29'" }]);
+});
+
 test("Intl is available and backed by real locale data", () => {
   const result = run(
     'new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" }).format(1234);',

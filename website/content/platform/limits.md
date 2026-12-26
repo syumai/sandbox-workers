@@ -5,12 +5,12 @@ description: Engine budgets, request and workspace limits, and the PHP evaluatio
 
 | Package                     | Engine                         | Uncompressed Worker size (approx.) | Wasm memory cap | Fuel        |
 | --------------------------- | ------------------------------ | ---------------------------------- | ---------------- | ----------- |
-| @sandbox-workers/javascript | SpiderMonkey 147 / goccy spidermonkey-wasm v0.2.6 | 26.70 MiB        | 64 MiB          | 50,000,000  |
-| @sandbox-workers/python     | CPython 3.14.6 / goccy v0.2.0  | 7.80 MiB                           | 64 MiB          | 100,000,000 |
-| @sandbox-workers/perl       | Perl 5.42.2 / goccy v0.2.1     | 14.04 MiB                          | 64 MiB          | 10,000,000  |
-| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.22 MiB                          | 96 MiB          | 30,000,000  |
+| @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.88 MiB        | 64 MiB          | 50,000,000  |
+| @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.04 MiB                           | 64 MiB          | 100,000,000 |
+| @sandbox-workers/perl       | Perl 5.42.2 / goccy v0.2.1     | 14.11 MiB                          | 64 MiB          | 10,000,000  |
+| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.29 MiB                          | 96 MiB          | 30,000,000  |
 
-Sizes were measured with Wrangler dry-run on September 5, 2026. The gateway is approximately 6 KiB; each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
+Sizes were measured with Wrangler dry-run on December 26, 2026. The gateway is approximately 100 KiB; each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
 
 ## Request, output, and result limits
 

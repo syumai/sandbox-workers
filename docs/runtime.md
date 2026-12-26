@@ -22,7 +22,7 @@ sandbox-engine-javascript          engine/index.ts (public URLs disabled)
 
 `engine/index.ts` is a one-line re-export of `packages/javascript`'s public entrypoint (`export { default, Interpreter } from "@sandbox-workers/javascript"`), whose `worker.ts` builds an `Engine` from `packages/javascript/src/engine.mjs` and passes it to `@sandbox-workers/interpreter`'s `defineInterpreterRuntime` -- the same package and pattern the Python, Perl, and Ruby runtime Workers (and any third-party runtime Worker) use. See `packages/interpreter/README.md` for the `Engine` contract and how to build a runtime Worker of your own.
 
-The runtime embeds a prebuilt SpiderMonkey (Firefox 147) Wasm module from `goccy/spidermonkey-wasm` v0.2.6, fuel-instrumented at build time by `scripts/instrument.mjs`, and talks to it through the same wasmify protobuf ABI used by the Python and Perl engines (`@sandbox-workers/interpreter/wasmify`). `packages/javascript/src/engine.mjs` transforms the submitted code on the host into an async IIFE with `transformForAsyncExecution` (acorn-based, `packages/javascript/src/transform.mjs`), creates a fresh JS runtime handle (`js_new`) with a 32 MiB heap cap and a 1 MiB native stack quota, evaluates a small prelude (`packages/javascript/src/prelude.mjs`) that installs `console` and a `__sandbox` helper, then evaluates the transformed IIFE text with `js_eval`. There is no Wizer snapshot step and no persistent guest state between requests: every call boots a fresh Wasm instance.
+The runtime embeds a prebuilt SpiderMonkey (Firefox 162.0.2) Wasm module from `goccy/spidermonkey-wasm` v0.3.0, fuel-instrumented at build time by `scripts/instrument.mjs`, and talks to it through the same wasmify protobuf ABI used by the Python and Perl engines (`@sandbox-workers/interpreter/wasmify`). `packages/javascript/src/engine.mjs` transforms the submitted code on the host into an async IIFE with `transformForAsyncExecution` (acorn-based, `packages/javascript/src/transform.mjs`), creates a fresh JS runtime handle (`js_new`) with a 32 MiB heap cap and a 1 MiB native stack quota, evaluates a small prelude (`packages/javascript/src/prelude.mjs`) that installs `console` and a `__sandbox` helper, then evaluates the transformed IIFE text with `js_eval`. There is no Wizer snapshot step and no persistent guest state between requests: every call boots a fresh Wasm instance.
 
 The host denies every Wasm import it does not explicitly implement (randomness, clocks, and the fuel/interrupt hooks used for metering); unimplemented WASI calls and the never-used `thread-spawn`/`go_host_call` bridges are stubbed out. `SharedArrayBuffer` and `Atomics` are deleted from the guest's `globalThis` before any code runs, even though the engine's linear memory is declared shared (for a thread-spawn path this sandbox never enables).
 
@@ -49,7 +49,7 @@ curl http://localhost:8787/execute \
 {
   "code": "console.log(process.env.X);\nawait Promise.resolve(Number(process.env.X) ** 2);",
   "language": "javascript",
-  "engine": "SpiderMonkey 147 / goccy spidermonkey-wasm v0.2.6",
+  "engine": "SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0",
   "durationMs": 8,
   "logs": { "stdout": ["12"], "stderr": [] },
   "results": [{ "text": "144" }],
@@ -78,13 +78,13 @@ The runtime also accepts TypeScript automatically: there is no `language` field 
 
 ## Size and validation
 
-Validated on September 5, 2026 with Wrangler 4.129.0 and workerd 1.20260903.1.
+Validated on December 26, 2026 with Wrangler 4.177.0 and workerd 1.20261217.1.
 
 | Component                                          |                        Uncompressed size |
 | --------------------------------------------------- | ----------------------------------------: |
-| SpiderMonkey engine, bridge, and fuel-instrumented Wasm | Approximately 26.70 MiB               |
-| Complete JavaScript Worker, dry-run                |                    Approximately 26.70 MiB |
-| Gateway with all four runtime descriptors          |                       Approximately 6 KiB |
+| SpiderMonkey engine, bridge, and fuel-instrumented Wasm | Approximately 25.04 MiB               |
+| Complete JavaScript Worker, dry-run                |                    Approximately 25.88 MiB |
+| Gateway with all four runtime descriptors          |                       Approximately 100 KiB |
 
 UI files are served through Static Assets separately from Worker code. All runtime bundles fit within 64 MiB; see [language runtimes](languages.md) for other engines' sizes. Execution has been verified through local Service Bindings and the browser UI. Production uploads, cold starts, CPU/memory billing, and concurrent workloads have not been validated. Local `durationMs` measurements are not production performance guarantees.
 
@@ -95,7 +95,7 @@ pnpm run test:http    # Requires a running localhost:8787 Playground
 pnpm run dry-run      # Rebuild and inspect all five Workers
 ```
 
-Set `SANDBOX_URL` to change the HTTP test target. JavaScript coverage includes normal and async execution, BigInt/private fields, syntax errors, examples, state isolation, infinite loops, recursion, expensive regular expressions, denied networking, `Intl`, `SharedArrayBuffer`/`Atomics` removal, and console/memory/result limits.
+Set `SANDBOX_URL` to change the HTTP test target. JavaScript coverage includes normal and async execution, BigInt/private fields, syntax errors, examples, state isolation, infinite loops, recursion, expensive regular expressions, denied networking, `Intl`, `Temporal`, `SharedArrayBuffer`/`Atomics` removal, and console/memory/result limits.
 
 ## Limits and boundaries
 

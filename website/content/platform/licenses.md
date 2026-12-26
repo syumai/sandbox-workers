@@ -11,8 +11,8 @@ These projects produce the Wasm binaries this project ships; each package's `THI
 
 | Runtime    | Interpreter    | Wasm build                                                             | Version |
 | ---------- | -------------- | ----------------------------------------------------------------------- | ------- |
-| JavaScript | SpiderMonkey 147 | [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) | v0.2.6  |
-| Python     | CPython 3.14.6 | [goccy/python-wasm](https://github.com/goccy/python-wasm)             | v0.2.0  |
+| JavaScript | SpiderMonkey 162 | [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) | v0.3.0  |
+| Python     | CPython 3.14.6 | [goccy/python-wasm](https://github.com/goccy/python-wasm)             | v0.3.0  |
 | Perl       | Perl 5.42.2    | [goccy/perl-wasm](https://github.com/goccy/perl-wasm)                 | v0.2.1  |
 | Ruby       | CRuby 4.0.0    | [ruby.wasm](https://github.com/ruby/ruby.wasm)                        | 2.10.1  |
 

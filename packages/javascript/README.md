@@ -4,9 +4,9 @@
 
 Use the source template as an alternative to the npm package. It creates a private Worker; configure your caller’s Service Binding after deployment. The source repository must be public for the button to work.
 
-A Cloudflare Workers Service Binding runtime containing SpiderMonkey (Firefox 147)
+A Cloudflare Workers Service Binding runtime containing SpiderMonkey (Firefox 162.0.2)
 compiled to Wasm via [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm)
-v0.2.6.
+v0.3.0.
 
 ## Quick start
 

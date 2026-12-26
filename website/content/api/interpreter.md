@@ -196,7 +196,7 @@ The value every `runCode()` call resolves to:
 {
   "code": "const x = Number(process.env.X);\nx ** 2",
   "language": "javascript",
-  "engine": "SpiderMonkey 147 / goccy spidermonkey-wasm v0.2.6",
+  "engine": "SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0",
   "durationMs": 8,
   "logs": { "stdout": [], "stderr": [] },
   "results": [{ "text": "144" }],

@@ -50,7 +50,7 @@ test("javascript engine passes runEngineConformance", async () => {
   const limits = LIMITS.javascript;
   const engine = {
     language: "javascript",
-    engineName: "SpiderMonkey 147 / goccy spidermonkey-wasm v0.2.6",
+    engineName: "SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0",
     build: loadBuild("javascript"),
     limits,
     run: (payload) => runJavaScript(wasm, payload, limits),
@@ -76,7 +76,7 @@ test("python engine passes runEngineConformance", async () => {
   const limits = LIMITS.python;
   const engine = {
     language: "python",
-    engineName: "CPython 3.14.6 / goccy v0.2.0",
+    engineName: "CPython 3.14.6 / goccy v0.3.0",
     build: loadBuild("python"),
     limits,
     run: (payload) => runWasmify(wasm, archive, pythonDriver, payload, limits),

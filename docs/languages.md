@@ -2,12 +2,12 @@
 
 | Package                     | Engine                         | Uncompressed Worker size (approx.) | Wasm memory cap | Fuel        |
 | --------------------------- | ------------------------------ | ---------------------------------- | --------------- | ----------- |
-| @sandbox-workers/javascript | SpiderMonkey 147 / goccy spidermonkey-wasm v0.2.6 | 26.70 MiB        | 64 MiB          | 50,000,000  |
-| @sandbox-workers/python     | CPython 3.14.6 / goccy v0.2.0  | 7.80 MiB                           | 64 MiB          | 100,000,000 |
-| @sandbox-workers/perl       | Perl 5.42.2 / goccy v0.2.1     | 14.04 MiB                          | 64 MiB          | 10,000,000  |
-| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.22 MiB                          | 96 MiB          | 30,000,000  |
+| @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.88 MiB        | 64 MiB          | 50,000,000  |
+| @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.04 MiB                           | 64 MiB          | 100,000,000 |
+| @sandbox-workers/perl       | Perl 5.42.2 / goccy v0.2.1     | 14.11 MiB                          | 64 MiB          | 10,000,000  |
+| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.29 MiB                          | 96 MiB          | 30,000,000  |
 
-Sizes were measured with Wrangler dry-run on September 5, 2026. The gateway is approximately 6 KiB; each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
+Sizes were measured with Wrangler dry-run on December 26, 2026. The gateway is approximately 100 KiB; each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
 
 ## Execution contract
 
@@ -25,7 +25,7 @@ Each execution creates a fresh Wasm instance and memory. Host environment variab
 
 Binaryen inserts fuel callbacks at function entries and loops and caps Wasm memory pages. This stops synchronous infinite loops that timers alone cannot interrupt. Fuel includes interpreter startup and standard-library loading, so fuel values and execution speeds cannot be compared directly across languages.
 
-Python and Perl use goccy's protobuf ABI; Ruby uses the official RubyVM ABI. This Python build has unresolved mpdecimal imports in `_decimal`, so `decimal`, `fractions`, and `statistics` are also unsupported. Unimplemented host capabilities fail explicitly. Installing pip, CPAN, or gem packages, adding arbitrary native extensions, and accessing network or OS services are unsupported.
+Python and Perl use goccy's protobuf ABI; Ruby uses the official RubyVM ABI. Unimplemented host capabilities fail explicitly. Installing pip, CPAN, or gem packages, adding arbitrary native extensions, and accessing network or OS services are unsupported.
 
 Python and Perl's upstream ABI captures stdout until execution completes. Wasm memory and fuel bound that accumulation, and the host checks output limits afterward. Ruby output is limited as it is written. Result serialization and parsing also have size bounds.
 
