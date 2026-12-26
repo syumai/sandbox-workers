@@ -354,7 +354,7 @@ two files.
 - Each session-capable package exports `Sandbox` (was `SandboxSession`);
   entrypoints become `export { default, Sandbox } from "@sandbox-workers/<language>"`.
   Binding name `SANDBOX` (was `SESSIONS`).
-- `deploy/engine.ts` (already deployed with `SandboxSession` under
+- Original engine configurations (already deployed with `SandboxSession` under
   `v1`): keep `v1` and add `{ "tag": "v2", "renamed_classes": [{ "from": "SandboxSession", "to": "Sandbox" }] }`.
 - Templates, CLI initializer, `scripts/generate-templates.mjs`,
   `scripts/build-packages.mjs` (worker.d.ts): `{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }`.
@@ -408,13 +408,13 @@ added 2026-09-06:
 - **CLI**: `sandbox-workers init <runtime> [directory] [--stateless]`
   (`packages/cli/bin/cli.mjs`) — the flag may appear before or after
   `directory`. With `--stateless`, or always for ruby, the generated
-  `cloudflare.config.ts` has no `durable_objects`/`migrations`, `index.js` exports
+  configuration has no Durable Object binding or migration, `index.js` exports
   only `default`, and the README documents the `runCode(env.SANDBOX, code)`
   caller snippet instead of `getSandbox`. Without the flag, the README's
   code-contexts paragraph now also mentions that stateless
   `runCode(env.SANDBOX, code)` works against the same Worker. (Since
   2026-09-07 the runtime argument is a comma-separated list, generating one
-  `<runtime>.config.ts` + `<runtime>.js` per runtime in one project,
+  Worker configuration + `<runtime>.js` per runtime in one project,
   with a single package.json covering all of them; see
   `packages/cli/bin/cli.mjs`.)
 - **Docs**: `website/content/guides/execute-code.md` now leads with

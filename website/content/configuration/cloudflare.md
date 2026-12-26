@@ -5,6 +5,21 @@ description: Your Sandbox Durable Object binding and its SQLite export, the runt
 
 Configuration is split across two `cloudflare.config.ts` files: **your own Worker** (the caller), configured differently depending on the mode you use, and the private **runtime Worker** that runs guest code (deployed from a [deploy button or the CLI](/deploy)). Deploy the runtime Worker first — your binding needs its Worker name.
 
+## Using Cloudflare Vite plugin v2
+
+The deployment templates and CLI initializer include the plugin. In an existing Vite project, install `cf` and `@cloudflare/vite-plugin@2` as development dependencies, then add the plugin to `vite.config.ts`.
+
+```ts
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [cloudflare()],
+});
+```
+
+Run `pnpm exec cf dev` locally and `pnpm exec cf deploy --dry-run` to inspect the bundle. If you import a prebuilt runtime from npm, exclude it from dependency optimization in the Worker environment. For example, add `environments: { ssr: { optimizeDeps: { exclude: ["@sandbox-workers/python"] } } }` alongside `plugins`. This lets the Cloudflare plugin load the binary standard library.
+
 ## Your own `cloudflare.config.ts`
 
 ### Stateless mode

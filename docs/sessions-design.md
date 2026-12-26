@@ -265,26 +265,11 @@ languages. Live instances stay in memory until the Durable Object hibernates.
 ## Deployment
 
 The JavaScript, Python, and Perl packages export `SandboxSession`. Templates,
-the CLI initializer, and `deploy/engine.ts` gain:
+the CLI initializer, and the original engine configurations gain:
 
-```ts
-// cloudflare.config.ts
-import { bindings, defineConfig, exports } from "cf/config";
-
-const name = "my-app";
-export default defineConfig({
-  worker: {
-    name,
-    entrypoint: "src/index.ts",
-    compatibilityDate: "2026-09-04",
-    env: {
-      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
-    },
-    exports: {
-      Sandbox: exports.durableObject({ storage: "sqlite" }),
-    },
-  },
-});
+```jsonc
+"durable_objects": { "bindings": [{ "name": "SESSIONS", "class_name": "SandboxSession" }] },
+"migrations": [{ "tag": "v1", "new_sqlite_classes": ["SandboxSession"] }]
 ```
 
 and the entrypoint becomes
@@ -296,7 +281,7 @@ and the entrypoint becomes
    `cwd`, the files API, and REPL execution kept alive in memory (no snapshot
    yet); JavaScript `fs`/`process` host functions and the module loader;
    typed client; gateway forwarding; Worker, template, and CLI wiring;
-   tests under `cf dev`.
+   tests under the local development server.
 2. Memory snapshots for JavaScript, Python, Perl: page hashing, deflate,
    transactional writes, restore, `reset`, the build guard, and the
    top-level-await hoisting transform for JavaScript.

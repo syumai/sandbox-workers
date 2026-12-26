@@ -111,10 +111,10 @@ against the same runtime Worker never collide. It owns:
 
 Any stored format other than 4 (a `files` table, a `meta` row under
 `sandbox`/`session`, `format < 4`) is wiped on first access, as every
-previous format change did. `deploy/engine.ts` rename the class in
-place: `{ "tag": "v3", "renamed_classes": [{ "from": "Sandbox", "to": "Interpreter" }] }`;
-templates and the CLI start at `{ "tag": "v1", "new_sqlite_classes": ["Interpreter"] }`
-with binding name `INTERPRETER`.
+previous format change did. `deploy/engine.ts` preserves both historical names
+(`SandboxSession` and `Sandbox`) as renamed exports pointing at `Interpreter`.
+Templates and the CLI declare only the current SQLite class and its
+`INTERPRETER` binding.
 
 **Ruby** and any runtime Worker deployed `--stateless` (no `INTERPRETER`
 binding) report `contexts: false` from `GET /interpreter`. For such a
@@ -516,7 +516,7 @@ export { Sandbox } from "@sandbox-workers/core";
 // cloudflare.config.ts
 import { bindings, defineConfig, exports } from "cf/config";
 
-const name = "sandbox-calc";
+const name = "sandbox-python";
 export default defineConfig({
   worker: {
     name,
@@ -547,8 +547,8 @@ export default defineConfig({
 
 The gateway becomes an ordinary caller: `src/index.ts` re-exports
 `Sandbox` from `@sandbox-workers/core`, and `cloudflare.config.ts` adds the
-`Sandbox` Durable Object binding, its `v1` migration, and
-`vars.SANDBOX_IDLE_TTL_MS: "3600000"`. `/languages/:language/sandboxes/:id[/...]`
+`Sandbox` Durable Object binding, its SQLite export, and
+`SANDBOX_IDLE_TTL_MS: bindings.text("3600000")`. `/languages/:language/sandboxes/:id[/...]`
 (GET, POST, DELETE) now maps to the gateway's **own** sandbox: `:language`
 must be one of the four runtimes, `binding = :language.toUpperCase()`
 (the gateway's existing Service Binding names), and for `POST .../contexts`
@@ -561,7 +561,7 @@ one generated id per language so it never mixes them. `/execute[/lang]`
 and `/languages` are unchanged.
 
 The deployed gateway's `cloudflare.config.ts` also sets
-`vars.SANDBOX_FILE_API: "disabled"`, so nothing written to `/workspace`
+`SANDBOX_FILE_API: bindings.text("disabled")`, so nothing written to `/workspace`
 through the public Playground is ever stored. `ui/main.js` reads `fileApi`
 off `GET /`'s `SandboxInfo` and hides the Workspace tab when it is `false`,
 rather than hard-coding the gateway's own configuration into the UI.
@@ -574,7 +574,7 @@ UI (`ui/main.js`): no protocol change is needed (`GET` info still has
 ## Deployment
 
 - `deploy/engine.ts`: binding `INTERPRETER` / class `Interpreter`,
-  migration `v3` `renamed_classes` `Sandbox` → `Interpreter`, var
+  renamed exports for previous class names, text binding
   `INTERPRETER_IDLE_TTL_MS`.
 - `engine/index.ts`, `engine/{python,perl}.ts`: `export { default, Interpreter } from "@sandbox-workers/<language>"`.
 - Templates (`scripts/generate-templates.mjs`, `scripts/template-readme.md`),
