@@ -1,6 +1,6 @@
 # @sandbox-engines/perl
 
-An experimental, local Perl 5.44 sandbox for Node.js and workerd. The package
+An experimental Perl 5.44 sandbox for Node.js and workerd. The package
 exports the same factory in both environments. Node.js loads the adjacent
 assets from disk. Workers bundlers must load `.wasm` as a compiled module and
 `.bin` as data. The engine requires Wasm memory64.

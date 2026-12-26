@@ -40,5 +40,24 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "prepack": "pnpm run build"
-  }
+  },
+  "description": "Common sandbox interfaces, WASI host and Wasm utilities for sandbox-engines",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syumai/sandbox-workers.git",
+    "directory": "engines/core"
+  },
+  "homepage": "https://github.com/syumai/sandbox-workers/tree/main/engines/core#readme",
+  "bugs": {
+    "url": "https://github.com/syumai/sandbox-workers/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sandbox",
+    "webassembly",
+    "wasi",
+    "workerd"
+  ]
 }

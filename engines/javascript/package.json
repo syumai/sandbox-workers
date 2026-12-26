@@ -24,5 +24,25 @@
   "scripts": {
     "build": "node ../build.mjs",
     "prepack": "pnpm run build"
-  }
+  },
+  "description": "Run JavaScript in a WebAssembly sandbox on Node.js and workerd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syumai/sandbox-workers.git",
+    "directory": "engines/javascript"
+  },
+  "homepage": "https://github.com/syumai/sandbox-workers/tree/main/engines/javascript#readme",
+  "bugs": {
+    "url": "https://github.com/syumai/sandbox-workers/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sandbox",
+    "webassembly",
+    "wasi",
+    "workerd",
+    "javascript"
+  ]
 }
