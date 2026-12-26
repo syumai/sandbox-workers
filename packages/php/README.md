@@ -1,6 +1,6 @@
 # sandbox-workers for PHP
 
-Experimental stateless runtime compiled from the official PHP 8.5.14 release with PHP Playground’s Web SAPI. Every call starts a new interpreter with 64 MiB linear memory and 10 million fuel ticks. Public network access, host files, process creation, Composer installs and persistent code contexts are unavailable.
+Experimental stateless runtime using the prebuilt PHP 8.6.1 WASI module from [syumai/php-wasm](https://github.com/syumai/php-wasm). Every call starts a new interpreter with up to 64 MiB of linear memory and 10 million fuel ticks. Public network access, host files, process creation, Composer installs and persistent code contexts are unavailable.
 
 Bind the private Worker as PHP and call it from a Worker with the shared client.
 
@@ -14,4 +14,8 @@ const output = await runCode(env.PHP, '$x = (int) getenv("X"); $x ** 2;', {
 
 Use a single script with optional PHP opening and closing tags. Echo writes logs. The last top-level expression supplies the result. Scalars become text, arrays and objects become JSON, and null yields no result. Use getenv or $_ENV for request variables. Mixed HTML templates are unsupported.
 
-See THIRD_PARTY_NOTICES.md and licenses/ before redistribution. The Zend Engine is freely available at http://www.zend.com
+The prebuilt module exposes functions such as `exec()` and `fsockopen()`. The WASI host provides no subprocess or network access, so these calls fail even when `function_exists()` returns true.
+
+The WASI build includes Core, date, pcre, ctype, hash, json, lexbor, random, Reflection, uri, SPL, tokenizer and standard. Scripts that rely on other extensions such as mbstring, SQLite, OpenSSL or zip need changes. Fibers are unsupported.
+
+See THIRD_PARTY_NOTICES.md and licenses/ before redistribution.

@@ -5,6 +5,8 @@ export function driver(code) {
     b.toString(16).padStart(2, "0"),
   ).join("");
   return String.raw`
+ini_set('open_basedir', '/tmp');
+ini_set('memory_limit', '48M');
 function sandbox_script($source) {
     $source = preg_replace('/^\s*<\?php\b/i', '', $source);
     $tokens = token_get_all('<?php ' . $source);

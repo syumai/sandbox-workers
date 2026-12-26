@@ -17,7 +17,13 @@ test("PHP: optional tags, UTF-8, arrays, stdout and environment", () => {
   );
   assert.deepEqual(result.logs, { stdout: ["hi; 世界"], stderr: [] });
   assert.deepEqual(result.results, [{ json: { x: "世界", sum: 45 } }]);
-  assert.equal(result.usage.memoryBytes, 67108864);
+  assert.ok(
+    result.usage.memoryBytes > 0 &&
+      result.usage.memoryBytes <= phpRuntime.limits.memoryBytes,
+  );
+  assert.deepEqual(run('[$_ENV["X"], PHP_SAPI]', { X: "✓" }).results, [
+    { json: ["✓", "embed"] },
+  ]);
   assert.deepEqual(run('[getenv("X"),getenv("HOME"),getenv("PATH")]').results, [
     { json: [false, false, false] },
   ]);
@@ -46,10 +52,18 @@ test("PHP: isolated filesystem and denied capabilities", () => {
   );
   assert.deepEqual(
     run(
-      '[file_exists("/tmp/test"), @file_exists("/etc/passwd"), function_exists("exec"), function_exists("fsockopen"), ini_get("allow_url_fopen")]',
+      '[file_exists("/tmp/test"), @file_exists("/etc/passwd"), ini_get("open_basedir"), ini_get("memory_limit")]',
     ).results,
-    [{ json: [false, false, false, false, "0"] }],
+    [{ json: [false, false, "/tmp", "48M"] }],
   );
+});
+test("PHP: upstream functions cannot spawn processes or connect through WASI", () => {
+  const result = run(
+    '[function_exists("exec"), @exec("echo test"), function_exists("fsockopen"), @fsockopen("127.0.0.1", 1), @file_get_contents("http://127.0.0.1/")]',
+  );
+  assert.deepEqual(result.results, [
+    { json: [true, false, true, false, false] },
+  ]);
 });
 test("PHP: resource limits and recovery", () => {
   assert.throws(() => run("while(true){}"), /fuel exhausted/);
@@ -85,6 +99,34 @@ test("PHP: sample programs", () => {
 
 test("PHP: compiled interpreter matches the pinned stable release", () => {
   const result = run("[PHP_VERSION, PHP_VERSION_ID, PHP_EXTRA_VERSION]");
-  assert.deepEqual(result.results, [{ json: ["8.5.14", 80514, ""] }]);
-  assert.ok(phpRuntime.engine.startsWith("PHP 8.5.14 /"));
+  assert.deepEqual(result.results, [{ json: ["8.6.1", 80601, ""] }]);
+  assert.ok(phpRuntime.engine.startsWith("PHP 8.6.1 /"));
+});
+
+test("PHP: WASI separates diagnostics from binary-safe stdout and results", () => {
+  const r = run('echo "a\\0✓"; trigger_error("notice"); 42;');
+  assert.deepEqual(r.logs.stdout, ["a\0✓"]);
+  assert.match(r.logs.stderr[0], /notice/);
+  assert.deepEqual(r.results, [{ text: "42" }]);
+  assert.throws(() => run('echo str_repeat("x", 200000);'), /Output limit/);
+  assert.throws(() => run('echo str_repeat("x\\n", 201);'), /Output limit/);
+});
+
+test("PHP: temporary directory quotas cover nested and reopened files", () => {
+  assert.throws(
+    () => run('mkdir("/tmp/d"); for ($i=0;$i<513;$i++) touch("/tmp/d/".$i);'),
+    /Filesystem limit/,
+  );
+  assert.throws(
+    () =>
+      run(
+        'mkdir("/tmp/d"); for ($i=0;$i<3;$i++) file_put_contents("/tmp/d/f",str_repeat("x",800000));',
+      ),
+    /Filesystem limit/,
+  );
+});
+
+test("PHP: Wasmify accepts a script at the request code limit", () => {
+  const code = "42;".padStart(phpRuntime.limits.codeBytes);
+  assert.deepEqual(run(code).results, [{ text: "42" }]);
 });

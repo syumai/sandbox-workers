@@ -145,6 +145,7 @@ export interface WasiHost {
 
 export interface CreateWasiOptions {
   memory64?: boolean;
+  workspacePath?: "/workspace" | "/tmp";
   /**
    * A getter, not a captured boolean: the sandbox can flip
    * `workspace.disabled` between executions of the same durable session
@@ -207,7 +208,12 @@ export function createWasi(
     new PreopenDirectory("/dev", new Map([["null", new NullFile()]])),
   ];
   if (workspaceDir)
-    preopens.push(new MountedPreopenDirectory("/workspace", workspaceDir));
+    preopens.push(
+      new MountedPreopenDirectory(
+        options.workspacePath ?? "/workspace",
+        workspaceDir,
+      ),
+    );
   const wasi = new WASI(
     ["sandbox"],
     Object.entries(envVars).map(([key, value]) => `${key}=${value}`),
