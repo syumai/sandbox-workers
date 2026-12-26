@@ -3,7 +3,7 @@ title: Runtime engines
 description: How each language's Wasm engine is instrumented, capped, and isolated.
 ---
 
-Each supported language — JavaScript, Python, Perl, and Ruby — is a completely separate Wasm Worker with its own engine build. There is no shared runtime process: every execution gets a fresh Wasm instance and fresh linear memory, and nothing from a previous call is retained outside of a [code context](/concepts/code-contexts)'s stored snapshot. For per-language details (versions, stdlib coverage, examples), see the [runtimes section](/runtimes/javascript); for the exact size, memory, and fuel numbers, see [Limits](/platform/limits).
+Each supported language — JavaScript, Python, Perl, Ruby, and PHP — is a completely separate Wasm Worker with its own engine build. There is no shared runtime process: every execution gets a fresh Wasm instance and fresh linear memory, and nothing from a previous call is retained outside of a [code context](/concepts/code-contexts)'s stored snapshot. For per-language details (versions, stdlib coverage, examples), see the [runtimes section](/runtimes/javascript); for the exact size, memory, and fuel numbers, see [Limits](/platform/limits).
 
 ## Fuel instrumentation
 
@@ -17,12 +17,13 @@ Each language has its own fuel budget:
 | Python | 100,000,000 |
 | Perl | 10,000,000 |
 | Ruby | 30,000,000 |
+| PHP | 10,000,000 |
 
-JavaScript's fuel exhaustion works differently from the other three. Rather than a synchronous trap, the host writes SpiderMonkey's own interrupt words once the budget hits zero and lets execution continue until SpiderMonkey observes the request at its own periodic check, with a hard backstop that throws `ExecutionLimitError` if ticking continues for another full budget past zero. This is also why a JavaScript context's interpreter survives fuel exhaustion where Python's and Perl's do not (see [Code contexts](/concepts/code-contexts)).
+JavaScript's fuel exhaustion works differently from the other engines. Rather than a synchronous trap, the host writes SpiderMonkey's own interrupt words once the budget hits zero and lets execution continue until SpiderMonkey observes the request at its own periodic check, with a hard backstop that throws `ExecutionLimitError` if ticking continues for another full budget past zero. This is also why a JavaScript context's interpreter survives fuel exhaustion where Python's and Perl's do not (see [Code contexts](/concepts/code-contexts)).
 
 ## Memory caps
 
-Binaryen also caps each engine's Wasm linear memory at build time: 64 MiB for JavaScript, Python, and Perl, and 96 MiB for Ruby. JavaScript additionally enforces its own 32 MiB heap cap and 1 MiB native stack quota when a runtime handle is created (`js_new`), so GC allocation failures and runaway recursion inside the JavaScript engine surface as catchable guest errors (`InternalError`) rather than trapping the whole instance.
+Binaryen also caps each engine's Wasm linear memory at build time: 64 MiB for JavaScript, Python, Perl and PHP, and 96 MiB for Ruby. JavaScript additionally enforces its own 32 MiB heap cap and 1 MiB native stack quota when a runtime handle is created (`js_new`), so GC allocation failures and runaway recursion inside the JavaScript engine surface as catchable guest errors (`InternalError`) rather than trapping the whole instance.
 
 ## The WASI adapter
 

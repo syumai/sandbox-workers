@@ -8,19 +8,28 @@ import {
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 // The pin (commit + sha256 of its tarball) lives in template-pin.json so
 // scripts/pin-templates.mjs can update it without touching this script.
-const { commit, sha256 } = JSON.parse(
-  await readFile("scripts/template-pin.json", "utf8"),
-);
-for (const language of ["javascript", "python", "perl", "ruby"]) {
+const {
+  commit,
+  sha256,
+  languages = ["javascript", "python", "perl", "ruby"],
+} = JSON.parse(await readFile("scripts/template-pin.json", "utf8"));
+for (const language of languages) {
   const directory = `templates/${language}`;
   await mkdir(directory, { recursive: true });
   // Code contexts (an Interpreter Durable Object backing memory snapshots)
-  // are not supported for Ruby; see docs/sandbox-1-0-design.md.
-  const contextsSupported = language !== "ruby";
+  // are not supported for Ruby or PHP; see docs/sandbox-1-0-design.md.
+  const contextsSupported = !["ruby", "php"].includes(language);
   const write = (name, value) =>
     writeFile(
       `${directory}/${name}`,
       typeof value === "string" ? value : JSON.stringify(value, null, 2) + "\n",
+    );
+  // All source templates have the same CLI dependencies. New runtimes
+  // need a lockfile before their first frozen install.
+  if (language !== "javascript")
+    await copyFile(
+      "templates/javascript/pnpm-lock.yaml",
+      directory + "/pnpm-lock.yaml",
     );
   await write("pnpm-workspace.yaml", pnpmConfig);
   await write("package.json", {

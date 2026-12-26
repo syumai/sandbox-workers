@@ -1,6 +1,8 @@
 import { bindings, defineConfig, exports } from "cf/config";
 
-export function engine(language: "javascript" | "python" | "perl" | "ruby") {
+export function engine(
+  language: "javascript" | "python" | "perl" | "ruby" | "php",
+) {
   const name = `sandbox-engine-${language}`;
   const entry = language === "javascript" ? "index" : language;
   const worker = {
@@ -11,7 +13,8 @@ export function engine(language: "javascript" | "python" | "perl" | "ruby") {
     previewUrls: false,
     limits: { cpuMs: 2000 },
   } as const;
-  if (language === "ruby") return defineConfig({ worker });
+  if (language === "ruby" || language === "php")
+    return defineConfig({ worker });
 
   return defineConfig({
     worker: {

@@ -1,12 +1,13 @@
 # sandbox-workers
 
-Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, and Ruby. Each language runs as a Wasm runtime Worker in your own account, called through Service Bindings. This repository's website is the **sandbox-workers Playground**, a demo that uses the same runtime packages you deploy.
+Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, Ruby, and PHP. Each language runs as a Wasm runtime Worker in your own account, called through Service Bindings. This repository's website is the **sandbox-workers Playground**, a demo that uses the same runtime packages you deploy.
 
 | Project                       | Purpose                                                              | Package                       |
 | ----------------------------- | --------------------------------------------------------------------- | ----------------------------- |
 | `packages/javascript`         | SpiderMonkey Wasm from goccy/spidermonkey-wasm, host adapter, and Worker | `@sandbox-workers/javascript` |
 | `packages/python`             | CPython 3.14.6 Wasm from goccy/python-wasm, standard library, and Worker | `@sandbox-workers/python`     |
 | `packages/perl`               | Perl 5.44.0 Wasm from goccy/perl-wasm, standard library, and Worker  | `@sandbox-workers/perl`       |
+| `packages/php` | Experimental stateless PHP 8.5.14 Worker | `@sandbox-workers/php` |
 | `packages/ruby`               | CRuby 4.0.0 Wasm from ruby.wasm, standard library, and Worker        | `@sandbox-workers/ruby`       |
 | `packages/cli`                | Shared runtime initializer                                           | `@sandbox-workers/cli`        |
 | `website`                     | Blume documentation site                                             | Private workspace package     |
@@ -14,16 +15,17 @@ Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, a
 | `packages/interpreter`        | Runtime Worker base classes (build your own runtime)                 | `@sandbox-workers/interpreter` |
 | Root `src/`, `ui/`, `engine/` | Playground gateway, editor UI, and deployment configuration          | Private; not published to npm |
 
-Version 0.1.0 packages are published on npm under the `@sandbox-workers` scope. JavaScript, Python, Perl, and Ruby each run in a separate Worker. See [language runtimes](docs/languages.md) for compatibility limits and the PHP evaluation.
+The PHP runtime is experimental and available from this source tree. JavaScript, Python, Perl, Ruby, and PHP each run in a separate Worker. See [language runtimes](docs/languages.md) for compatibility limits and the PHP runtime.
 
 ## Engines
 
 - [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 — SpiderMonkey 162
 - [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0 — CPython 3.14.6
 - [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2 — Perl 5.44.0
+- [PHP 8.5.14](https://www.php.net/releases/8_5_14.php) compiled with the [PHP Playground](https://github.com/glassmonkey/php-playground) Web SAPI (stateless)
 - [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 — CRuby 4.0.0
 
-This project doesn't build these interpreters itself: it downloads each upstream Wasm binary, verifies it by SHA-256 against `scripts/runtime-sources.json`, adds fuel metering and memory caps with Binaryen, and wraps the result in a Worker.
+The build verifies pinned interpreters, adds fuel metering and memory caps with Binaryen, and wraps each engine in a Worker. PHP uses a [local Wasm build of the stable PHP release](scripts/php/README.md) so the standard build needs no Docker toolchain.
 
 ## Deploy to Cloudflare
 
@@ -86,6 +88,10 @@ export default {
 
 A Service Binding targets a **Worker deployed in your account**. Deploy the runtime before the calling application. `runCode` sends code only to that binding, never to the public Playground; it requires a Service Binding specifically (a `Sandbox` Durable Object namespace throws synchronously — see below). The core package is optional if you call `binding.fetch()` directly.
 
+### PHP (experimental)
+
+Build from source with `pnpm run build` and start the local Playground with `pnpm run dev:cf`. Try `POST /execute/php` with `{"code":"(int) getenv(\"X\") ** 2;", "envVars":{"X":"12"}}`. See [sandbox-workers for PHP](packages/php/README.md) for script semantics. PHP templates are generated when the pinned release contains this runtime.
+
 ### Python, Perl, and Ruby
 
 Replace `javascript` in the installation commands with `python`, `perl`, or `ruby`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, and the Vite plugin packages the Python and Perl standard libraries as Data modules.
@@ -147,11 +153,11 @@ pnpm run dev
 ```sh
 pnpm run build:ui        # UI changes
 pnpm run build:packages  # Host/core changes; no Wasm rebuild
-pnpm run build:languages # Download, verify, and instrument all four engines
+pnpm run build:languages # Download, verify, and instrument all five engines
 pnpm run check          # Vite+ formatting, linting and TypeScript checks
 pnpm test               # Vitest via Vite+
 pnpm run fmt            # Format project code with Oxfmt
-pnpm run test:http      # HTTP checks for all four languages; requires a running Playground
+pnpm run test:http      # HTTP checks for all five languages; requires a running Playground
 pnpm run dry-run        # Rebuild and inspect all five Workers without deploying
 ```
 
@@ -161,9 +167,9 @@ The Playground uses [Cloudflare Vite plugin v2](https://developers.cloudflare.co
 
 After building, run `pnpm run dev:cf` on port 8787 or `pnpm run dev:workspace` to enable the local File API. The default configuration disables the File API. Local state lives under `deploy/gateway/.cloudflare/`.
 
-Python and Perl release downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
+The local PHP artifacts and the Python and Perl downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
 
-Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), or `ENV["NAME"]` (Ruby). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
+Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), `ENV["NAME"]` (Ruby), or `getenv("NAME")` (PHP). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
 
 The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. Ruby has no REPL mode, since code contexts aren't supported for Ruby. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:workspace` to try the file features locally.
 
@@ -181,6 +187,7 @@ pnpm run pack
 # dist/sandbox-workers-javascript-<version>.tgz
 # dist/sandbox-workers-python-<version>.tgz
 # dist/sandbox-workers-perl-<version>.tgz
+# dist/sandbox-workers-php-<version>.tgz
 # dist/sandbox-workers-ruby-<version>.tgz
 pnpm run test:package
 ```

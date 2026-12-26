@@ -95,7 +95,7 @@ Served by every runtime Worker without a Durable Object round trip:
 { "language": "python", "engine": "CPython 3.14.6", "contexts": true }
 ```
 
-`contexts` is `false` for Ruby and for any runtime Worker deployed without an `INTERPRETER` Durable Object binding (the CLI's `--stateless` flag). This is the probe a `Sandbox` Durable Object runs before creating a code context against a binding.
+`contexts` is `false` for Ruby, PHP and for any runtime Worker deployed without an `INTERPRETER` Durable Object binding (the CLI's `--stateless` flag). This is the probe a `Sandbox` Durable Object runs before creating a code context against a binding.
 
 ### Code contexts (`/interpreters/:key/*`)
 
@@ -173,7 +173,7 @@ The `Sandbox` Durable Object applies `workspace` to its own tree, persists the d
 
 Only the Playground gateway fronts more than one runtime Worker and hosts its own `Sandbox` Durable Object; it picks a runtime from the URL path.
 
-- `POST /execute/<language>`, where `<language>` is `javascript`, `python`, `perl`, or `ruby`. `POST /execute` on the gateway is an alias for `/execute/javascript`. An unsupported `<language>` returns 400.
+- `POST /execute/<language>`, where `<language>` is `javascript`, `python`, `perl`, `ruby`, or `php`. `POST /execute` on the gateway is an alias for `/execute/javascript`. An unsupported `<language>` returns 400.
 - `/languages/:language/sandboxes/:id` and any further sub-path forward, for `GET`, `POST`, and `DELETE`, to the gateway's **own** `Sandbox` Durable Object keyed by `:id` — the same sandbox id reached through two languages is one sandbox with two contexts, one per binding. For `POST .../contexts` and `POST .../execute`, the JSON body's `binding` is forced to `:language.toUpperCase()` (the gateway's Service Binding names: `JAVASCRIPT`, `PYTHON`, `PERL`, `RUBY`), overriding anything the client sent. Every other sub-path is forwarded unchanged.
 
 ### `GET /languages`

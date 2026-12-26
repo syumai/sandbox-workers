@@ -20,7 +20,7 @@ const npmRun = (args, cwd) =>
     stdio: "pipe",
     timeout: 120000,
   });
-for (const language of ["python", "perl", "ruby"]) {
+for (const language of ["python", "perl", "ruby", "php"]) {
   const { version } = JSON.parse(
     await readFile(`packages/${language}/package.json`, "utf8"),
   );

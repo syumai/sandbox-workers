@@ -1,6 +1,6 @@
 import { build } from "vite-plus/pack";
 import { mkdir, writeFile } from "node:fs/promises";
-for (const language of ["javascript", "python", "perl", "ruby"]) {
+for (const language of ["javascript", "python", "perl", "ruby", "php"]) {
   await mkdir(`packages/${language}/dist`, { recursive: true });
   await build({
     entry: [
@@ -21,7 +21,7 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
       onlyBundle: false,
     },
   });
-  const supportsContexts = language !== "ruby";
+  const supportsContexts = !["ruby", "php"].includes(language);
   await writeFile(
     `packages/${language}/dist/worker.d.ts`,
     supportsContexts
@@ -44,7 +44,7 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
       : [
           "declare const worker: { fetch(request: Request): Promise<Response> };",
           "export default worker;",
-          "// Code contexts are not supported for ruby: GET /interpreter reports",
+          "// Code contexts are not supported for this runtime: GET /interpreter reports",
           "// { contexts: false } and /interpreters/* routes answer 400.",
           "",
         ].join("\n"),

@@ -2,7 +2,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig, loadEnv } from "vite-plus";
 import { engine } from "../engine.ts";
 
-const languages = ["javascript", "python", "perl", "ruby"] as const;
+const languages = ["javascript", "python", "perl", "ruby", "php"] as const;
 
 export default defineConfig(({ command, mode }) => {
   const dev = command === "serve";

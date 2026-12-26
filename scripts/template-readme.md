@@ -31,7 +31,7 @@ import { runCode } from "@sandbox-workers/core";
 const result = await runCode(env.SANDBOX, code, { envVars: { X: "12" } });
 ```
 
-This Worker always executes {{language}}; the runtime is determined by the Service Binding, not by the request. Code is a script: the value of the last expression is the result. Env vars (string values only) are available as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), or `ENV["NAME"]` (Ruby). The JavaScript runtime also accepts TypeScript automatically, with no separate option: it parses code as JavaScript first, then strips (but does not check) TypeScript-only syntax only if that parse fails; `import`/`export` remain unsupported in both dialects.
+This Worker always executes {{language}}; the runtime is determined by the Service Binding, not by the request. Code is a script: the value of the last expression is the result. Env vars (string values only) are available as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), `ENV["NAME"]` (Ruby), or `getenv("NAME")` (PHP). The JavaScript runtime also accepts TypeScript automatically, with no separate option: it parses code as JavaScript first, then strips (but does not check) TypeScript-only syntax only if that parse fails; `import`/`export` remain unsupported in both dialects.
 
 Public and preview URLs are disabled. Deploying the runtime does not deploy the Playground or create the caller's Service Binding.
 
@@ -86,7 +86,7 @@ INTERPRETER_IDLE_TTL_MS: bindings.text("3600000"), // 1 hour
 {{^sessions}}
 ## Sandboxes and code contexts
 
-Code contexts (durable, stateful REPLs backed by a Durable Object) are not supported for Ruby: its initial memory and `RubyVM`'s host-side state rule out the memory-snapshot mechanism the other languages use. This template only serves the stateless `POST /execute`. See [the sandboxes and code contexts guide](https://github.com/syumai/sandbox-workers/blob/main/website/content/stateful/code-contexts.md).
+Code contexts (durable, stateful REPLs backed by a Durable Object) are not supported for {{language}}. This template only serves the stateless `POST /execute`. See [the sandboxes and code contexts guide](https://github.com/syumai/sandbox-workers/blob/main/website/content/stateful/code-contexts.md).
 {{/sessions}}
 
 ## Licenses

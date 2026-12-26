@@ -1,5 +1,6 @@
 import { pythonRuntime } from "@sandbox-workers/python/metadata";
 import { perlRuntime } from "@sandbox-workers/perl/metadata";
+import { phpRuntime } from "@sandbox-workers/php/metadata";
 import { rubyRuntime } from "@sandbox-workers/ruby/metadata";
 import { javascriptRuntime } from "@sandbox-workers/javascript/metadata";
 import {
@@ -25,6 +26,7 @@ interface Env {
   PYTHON: Fetcher;
   PERL: Fetcher;
   RUBY: Fetcher;
+  PHP: Fetcher;
   ASSETS: Fetcher;
   Sandbox: DurableObjectNamespace;
 }
@@ -35,13 +37,14 @@ function engineFor(env: Env, language: string): LanguageEngine | undefined {
   engines.python = env.PYTHON;
   engines.perl = env.PERL;
   engines.ruby = env.RUBY;
+  engines.php = env.PHP;
   return engines[language];
 }
-// The gateway's own Service Binding names double as the four supported
+// The gateway's own Service Binding names double as the five supported
 // runtimes: :language in /languages/:language/sandboxes/:id becomes
 // binding = :language.toUpperCase() for the caller-hosted Sandbox
 // (docs/sandbox-1-0-design.md, "Gateway (Playground) and UI").
-const RUNTIMES = new Set(["javascript", "python", "perl", "ruby"]);
+const RUNTIMES = new Set(["javascript", "python", "perl", "ruby", "php"]);
 const SANDBOX_ROUTE = /^\/languages\/([^/]+)\/sandboxes\/([^/]+)((?:\/.*)?)$/;
 const SANDBOX_METHODS = new Set(["GET", "POST", "DELETE"]);
 // Builds a 405 error response in the ErrorResponse shape, with an Allow
@@ -58,7 +61,13 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === "/languages" && request.method === "GET")
       return Response.json({
-        languages: [javascriptRuntime, pythonRuntime, perlRuntime, rubyRuntime],
+        languages: [
+          javascriptRuntime,
+          pythonRuntime,
+          perlRuntime,
+          rubyRuntime,
+          phpRuntime,
+        ],
       });
     if (path === "/execute" || path.startsWith("/execute/")) {
       if (request.method !== "POST")
@@ -70,7 +79,7 @@ export default {
           path === "/execute" ? "javascript" : path.slice("/execute/".length);
         const engine = engineFor(env, id);
         if (!engine) throw new ApiError(400, `Unsupported language: ${id}`);
-        // id is validated above against the four supported runtimes, so it
+        // id is validated above against the five supported runtimes, so it
         // doubles as the runtimeLanguage a language key in the body is
         // checked against (see packages/core/src/protocol.ts, readExecution).
         const payload = await readExecution(request, { runtimeLanguage: id });

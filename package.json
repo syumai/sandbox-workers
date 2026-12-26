@@ -22,8 +22,8 @@
     "build:packages": "vp run build:shared && node scripts/build-packages.mjs",
     "pack": "vp run build && node scripts/pack.mjs",
     "test:package": "node tests/package.mjs && node tests/package-languages.mjs",
-    "build:languages": "node scripts/fetch-languages.mjs && node --max-old-space-size=8192 scripts/meter-languages.mjs javascript python perl ruby",
-    "deploy:engines": "vp run deploy:engine && pnpm --dir deploy/python exec cf deploy && pnpm --dir deploy/perl exec cf deploy && pnpm --dir deploy/ruby exec cf deploy",
+    "build:languages": "node scripts/fetch-languages.mjs && node --stack-size=4096 --max-old-space-size=8192 scripts/meter-languages.mjs javascript python perl ruby php",
+    "deploy:engines": "vp run deploy:engine && pnpm --dir deploy/python exec cf deploy && pnpm --dir deploy/perl exec cf deploy && pnpm --dir deploy/ruby exec cf deploy && pnpm --dir deploy/php exec cf deploy",
     "build:docs": "vp run -F @sandbox-workers/docs build && node scripts/copy-docs.mjs",
     "docs:dev": "vp run -F @sandbox-workers/docs dev",
     "docs:check": "vp run -F @sandbox-workers/docs validate",
@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-php": "^6.0.2",
     "@codemirror/lang-python": "^6.2.1",
     "@codemirror/language": "^6.13.1",
     "@codemirror/legacy-modes": "^6.5.5",
@@ -48,12 +49,14 @@
     "@sandbox-workers/interpreter": "workspace:*",
     "@sandbox-workers/javascript": "workspace:*",
     "@sandbox-workers/perl": "workspace:*",
+    "@sandbox-workers/php": "workspace:*",
     "@sandbox-workers/python": "workspace:*",
     "@sandbox-workers/ruby": "workspace:*",
     "codemirror": "^6.0.2"
   },
   "devDependencies": {
     "@bjorn3/browser_wasi_shim": "^0.4.2",
+    "@cloudflare/vite-plugin": "2.2.3",
     "@cloudflare/workers-types": "latest",
     "@ruby/4.0-wasm-wasi": "2.10.1",
     "@ruby/wasm-wasi": "2.10.1",
@@ -62,8 +65,7 @@
     "fflate": "^0.8.4",
     "typescript": "^7.1.2",
     "vite": "catalog:",
-    "vite-plus": "catalog:",
-    "@cloudflare/vite-plugin": "2.2.3"
+    "vite-plus": "catalog:"
   },
   "license": "MIT",
   "packageManager": "pnpm@12.31.0",
