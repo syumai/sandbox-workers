@@ -260,6 +260,9 @@ importers:
       '@ruby/wasm-wasi':
         specifier: 2.10.1
         version: 2.10.1
+      '@sandbox-engines/perl':
+        specifier: workspace:*
+        version: link:engines/perl
       binaryen:
         specifier: ^134.0.0
         version: 134.0.0
@@ -347,6 +350,12 @@ importers:
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
+
+  engines/perl:
+    dependencies:
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/cli: {}
 
