@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.2](https://github.com/syumai/sandbox-workers/compare/v0.2.1...v0.2.2) - 2026-12-26
+
+### Other changes
+- Pin the deploy templates to v0.2.1 by @syumai in https://github.com/syumai/sandbox-workers/pull/16
+- Add a stateless PHP 8.5.14 runtime to sandbox-workers by @syumai in https://github.com/syumai/sandbox-workers/pull/18
+- Use the prebuilt PHP 8.6.1 WASI reactor from syumai/php-wasm by @syumai in https://github.com/syumai/sandbox-workers/pull/19
+- Add standalone sandbox-engines for five languages and automate npm releases by @syumai in https://github.com/syumai/sandbox-workers/pull/20
+
 ## [v0.2.1](https://github.com/syumai/sandbox-workers/compare/v0.2.0...v0.2.1) - 2026-12-26
 
 ### Other changes
