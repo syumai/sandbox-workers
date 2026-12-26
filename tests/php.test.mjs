@@ -52,10 +52,18 @@ test("PHP: isolated filesystem and denied capabilities", () => {
   );
   assert.deepEqual(
     run(
-      '[file_exists("/tmp/test"), @file_exists("/etc/passwd"), function_exists("exec"), function_exists("fsockopen"), ini_get("allow_url_fopen")]',
+      '[file_exists("/tmp/test"), @file_exists("/etc/passwd"), ini_get("open_basedir"), ini_get("memory_limit")]',
     ).results,
-    [{ json: [false, false, false, false, "0"] }],
+    [{ json: [false, false, "/tmp", "48M"] }],
   );
+});
+test("PHP: upstream functions cannot spawn processes or connect through WASI", () => {
+  const result = run(
+    '[function_exists("exec"), @exec("echo test"), function_exists("fsockopen"), @fsockopen("127.0.0.1", 1), @file_get_contents("http://127.0.0.1/")]',
+  );
+  assert.deepEqual(result.results, [
+    { json: [true, false, true, false, false] },
+  ]);
 });
 test("PHP: resource limits and recovery", () => {
   assert.throws(() => run("while(true){}"), /fuel exhausted/);
@@ -91,8 +99,8 @@ test("PHP: sample programs", () => {
 
 test("PHP: compiled interpreter matches the pinned stable release", () => {
   const result = run("[PHP_VERSION, PHP_VERSION_ID, PHP_EXTRA_VERSION]");
-  assert.deepEqual(result.results, [{ json: ["8.5.14", 80514, ""] }]);
-  assert.ok(phpRuntime.engine.startsWith("PHP 8.5.14 /"));
+  assert.deepEqual(result.results, [{ json: ["8.6.1", 80601, ""] }]);
+  assert.ok(phpRuntime.engine.startsWith("PHP 8.6.1 /"));
 });
 
 test("PHP: WASI separates diagnostics from binary-safe stdout and results", () => {

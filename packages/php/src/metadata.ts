@@ -3,7 +3,7 @@ export const phpRuntime = {
   name: "PHP",
   package: "@sandbox-workers/php",
   version: "0.2.1",
-  engine: "PHP 8.5.14 / syumai/php-wasm (WASI)",
+  engine: "PHP 8.6.1 / syumai/php-wasm (WASI)",
   enabled: true,
   mode: "script",
   capabilities: [

@@ -4,7 +4,10 @@ import {
   createWasi,
   ExecutionLimitError,
 } from "@sandbox-workers/interpreter/wasi";
-import { invoke } from "@sandbox-workers/interpreter/wasmify";
+import {
+  invoke,
+  ResponseLimitError,
+} from "@sandbox-workers/interpreter/wasmify";
 import { driver } from "./driver.mjs";
 
 function stop(message) {
@@ -57,9 +60,15 @@ export function runPHP(module, payload, limits) {
   const instance = new WebAssembly.Instance(module, host.imports);
   host.wasi.initialize(instance);
   instance.exports.wasm_init();
-  const { 1: response } = invoke(instance, "w_0_0", [
-    [1, driver(payload.code)],
-  ]);
+  // The upstream reactor can return up to 8 MiB of stdout and stderr.
+  // Wasmify rejects large messages before copying them to the host heap.
+  let response;
+  try {
+    response = invoke(instance, "w_0_0", [[1, driver(payload.code)]])[1];
+  } catch (error) {
+    if (error instanceof ResponseLimitError) stop("Output limit exceeded");
+    throw error;
+  }
   const usage = meter.usage(instance.exports.memory);
   // php-wasm/document.c returns two little-endian words and raw output.
   const header = new DataView(
