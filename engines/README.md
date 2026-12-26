@@ -43,28 +43,20 @@ package includes its own engine. No Service Binding or Durable Object is needed.
 
 ## Release order
 
-The six `@sandbox-engines` package versions are independent of the Workers
-tag. They start at `0.0.1`. Bump the versions of packages whose published
-contents change, including changes to their pinned dependencies. A core bump
-also changes the dependency in every engine tarball.
+Both scopes follow the same tagpr version. Merging a feature PR updates the
+release PR. Merging the release PR publishes the tested tarballs from CI via
+`.github/workflows/release.yml`. The order is engine core, five language
+engines, Workers core, interpreter, runtime Workers and CLI.
 
-1. Run `pnpm run build:languages`, `pnpm run build:packages`, `pnpm run check`
-   and `pnpm test` from a clean checkout of the intended revision.
-2. Run `node scripts/pack.mjs` and `pnpm run test:package`. The tests install the
-   tarballs in a temporary project and execute all five languages. Review
-   package contents with `tar -tzf dist/sandbox-engines-core-0.0.1.tgz`,
-   substituting the desired package and version.
-3. Publish the tested core tarball manually before the language packages.
-   Use the tarballs from step 2 so the workspace dependencies have already
-   been replaced by exact versions. For the first release, the core command
-   is `npm publish ./dist/sandbox-engines-core-0.0.1.tgz --access public`.
-   Repeat for the language tarballs that are ready to ship.
-4. The Workers release job checks the core dependency recorded in the packed
-   Workers SDK before publishing any Workers package. If this check fails,
-   verify registry access and the exact core version, then re-run the existing
-   release workflow for that tag.
+Before the first release, enable [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+for each of the six packages under `@sandbox-engines`. Use GitHub Actions,
+owner `syumai`, repository `sandbox-workers`, workflow `release.yml`, no
+environment and permission for `npm publish`. Organization membership alone
+does not grant OIDC access. For a new package, bootstrap its npm entry under
+the organization before configuring the publisher.
 
-The existing `release.yml` uses npm Trusted Publishing for the Workers scope.
-It does not publish the engines scope. Adding the npm organization alone
-does not configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
-for individual engine packages.
+Run `node scripts/pack.mjs` after building and then `pnpm run test:package`.
+Preview the release with
+`bash scripts/publish-packages.sh "$(node -p 'require("./packages/core/package.json").version')"`.
+After a partial failure, dispatch the release workflow with the same tag.
+The job skips versions already on npm.

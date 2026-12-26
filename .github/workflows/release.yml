@@ -103,29 +103,7 @@ jobs:
         if: steps.resolve.outputs.tag != ''
         env:
           TAG: "${{ steps.resolve.outputs.tag }}"
-        run: |
-          set -euo pipefail
-          version="${TAG#v}"
-          names="core interpreter javascript python perl ruby php cli"
-          for name in $names; do
-            [ -f "dist/sandbox-workers-${name}-${version}.tgz" ] || { echo "::error::tarball for ${name}@${version} missing (versions and tag disagree)"; exit 1; }
-          done
-          # Read the packed dependency so re-runs of older tags still work.
-          engine_version="$(tar -xOf "dist/sandbox-workers-core-${version}.tgz" package/package.json |
-            node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).dependencies?.["@sandbox-engines/core"] ?? ""')"
-          if [ -n "$engine_version" ]; then
-            if ! npm view "@sandbox-engines/core@${engine_version}" version >/dev/null; then
-              echo "::error::Cannot verify @sandbox-engines/core@${engine_version} on npm. Resolve the registry error or publish the engine dependency before retrying this tag."
-              exit 1
-            fi
-          fi
-          for name in $names; do
-            if npm view "@sandbox-workers/${name}@${version}" version >/dev/null 2>&1; then
-              echo "@sandbox-workers/${name}@${version} already published; skipping"; continue
-            fi
-            # "./" is required: a bare "dist/<file>" is parsed as a GitHub owner/repo spec.
-            npm publish "./dist/sandbox-workers-${name}-${version}.tgz" --access public
-          done
+        run: bash scripts/publish-packages.sh "$TAG" --publish
 
       # On push, tagpr already created the Release. On dispatch, this run may
       # be the first attempt at publishing, so create it if missing.

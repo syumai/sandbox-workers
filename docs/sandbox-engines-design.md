@@ -29,7 +29,7 @@ pnpm test
 node tests/perl-deploy.mjs ../perl-deploy
 ```
 
-配布上の注意点として、Workers 側の core と interpreter は新たに `@sandbox-engines/core` に依存する。ローカルでは workspace リンクと tarball で解決する。既存の自動公開ジョブは新 scope を公開しないため、Workers の次回リリース前に依存先の同一バージョンを利用可能にする必要がある。
+配布上の注意点として、Workers 側の core と interpreter は新たに `@sandbox-engines/core` に依存する。ローカルでは workspace リンクと tarball で解決する。両 scope のバージョンを tagpr で揃え、リリース PR のマージ時に GitHub Actions から engines、Workers の順に公開する。初回は各パッケージで npm Trusted Publishing の設定が必要。
 
 ## 1. 背景と設計判断
 

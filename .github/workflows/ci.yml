@@ -89,6 +89,9 @@ jobs:
       - name: Pack packages
         run: node scripts/pack.mjs
 
+      - name: Validate release plan
+        run: bash scripts/publish-packages.sh "$(node -p 'require("./packages/core/package.json").version')"
+
       - name: Test packages
         run: pnpm run test:package
 
