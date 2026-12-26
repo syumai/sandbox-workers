@@ -6,9 +6,33 @@
 
 最初の判断基準は、既存の sandbox-workers 利用者がコードを変更せずに済み、同時に perl-deploy が配布済み JavaScript を書き換えずに Perl を直接起動できること。
 
+## 初期実装の到達点
+
+この節は実装済みの範囲を示す。以下の設計案には未対応の機能も含む。
+
+- [共通契約](../engines/core/src/index.ts) と WASI・wasmify の低レベル処理を切り出した。Workers 側では従来のエラー型とマウント識別子を再エクスポートする。
+- [Perl の直接実行](../engines/perl/README.md) は Node.js と workerd の両方で同じ createSandbox を使う。既存の Worker と共有するのは Wasm、標準ライブラリ、ホスト処理、応答デコーダー。Worker のセッションと snapshot の処理は従来の経路を維持する。
+- 読み取り専用の単一階層マウント（例 `/app`）内には、任意の深さのファイルを配置できる。書き込み、差分取得、直接 API 経由の復元、Perl 以外の factory は未実装。PHP は既存の単発 Worker として扱う。
+- [PSGI の検証](../tests/perl-deploy.mjs) は perl-deploy のアダプタと Hello サンプルをそのまま読み込み、同じインスタンスで 2 回の POST 相当の処理を確認する。デプロイ API、ネットワーク経由の疎通、永続 CGI は検証対象外。
+
+### ローカルでの再現
+
+リポジトリのルートで実行する。最後のコマンドには手元の perl-deploy チェックアウトを指定する（検証時のコミットは 5825e09）。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build:languages
+pnpm run build:packages
+pnpm run check
+pnpm test
+node tests/perl-deploy.mjs ../perl-deploy
+```
+
+配布上の注意点として、Workers 側の core と interpreter は新たに `@sandbox-engines/core` に依存する。ローカルでは workspace リンクと tarball で解決する。既存の自動公開ジョブは新 scope を公開しないため、Workers の次回リリース前に依存先の同一バージョンを利用可能にする必要がある。
+
 ## 1. 背景と設計判断
 
-[現行の sandbox-workers](https://github.com/syumai/sandbox-workers/tree/38aa50e7eaf6db0e6276ab9134b319842d86e677) には、すでに言語共通の [Engine と SessionInstance](https://github.com/syumai/sandbox-workers/blob/38aa50e/packages/interpreter/src/engine.ts) がある。単発実行では Worker が Engine.run を呼ぶ。セッション実行では呼び出し元の Sandbox Durable Object（DO）が共有ファイルを管理し、言語別 Worker 側の Interpreter DO がインスタンスを再利用・復元する。
+[設計開始時の sandbox-workers](https://github.com/syumai/sandbox-workers/tree/38aa50e7eaf6db0e6276ab9134b319842d86e677) には、すでに言語共通の [Engine と SessionInstance](https://github.com/syumai/sandbox-workers/blob/38aa50e/packages/interpreter/src/engine.ts) がある。単発実行では Worker が Engine.run を呼ぶ。セッション実行では呼び出し元の Sandbox Durable Object（DO）が共有ファイルを管理し、言語別 Worker 側の Interpreter DO がインスタンスを再利用・復元する。
 
 Engine 自体は Cloudflare のクラスを直接使わない。一方、入出力は sandbox-workers の実行プロトコルや Workspace に結び付いている。言語パッケージも Worker とメタデータを主に公開しており、利用者が言語の評価処理だけを組み込む入口がない。
 
