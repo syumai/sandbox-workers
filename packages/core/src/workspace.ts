@@ -11,7 +11,11 @@
 import { Directory, File } from "@bjorn3/browser_wasi_shim";
 import type { Inode } from "@bjorn3/browser_wasi_shim";
 
-import { MAX_FILE_BYTES, WORKSPACE_TAG } from "@sandbox-engines/core";
+import {
+  WorkspaceError,
+  MAX_FILE_BYTES,
+  WORKSPACE_TAG,
+} from "@sandbox-engines/core";
 
 export const LIMITS = {
   MAX_FILE_BYTES, // 1 MiB per file
@@ -28,23 +32,7 @@ export const LIMITS = {
 // made directly through WASI syscalls, not just through the API below.
 export { WORKSPACE_TAG };
 
-export class WorkspaceError extends Error {
-  code: string;
-  // `details` carries extra context fields beyond {path, operation, errno}
-  // (e.g. FileTooLargeError's `maxSize`/`actualSize`) for _files to merge
-  // into the context it passes to errnoErrorResponse.
-  details?: Record<string, unknown>;
-  constructor(
-    code: string,
-    message?: string,
-    details?: Record<string, unknown>,
-  ) {
-    super(message || code);
-    this.name = "WorkspaceError";
-    this.code = code;
-    this.details = details;
-  }
-}
+export { WorkspaceError };
 
 export type Encoding = "utf-8" | "base64";
 

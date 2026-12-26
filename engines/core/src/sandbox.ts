@@ -66,9 +66,11 @@ export function managedSandbox(
           throw new ExecutionLimitError("Output limit exceeded");
         const value = result.ok ? result.value : result.error.message;
         const text =
-          typeof value === "object"
-            ? JSON.stringify(value)
-            : String(value ?? "");
+          typeof value === "string"
+            ? value
+            : typeof value === "bigint"
+              ? value.toString()
+              : JSON.stringify(value);
         if (encoder.encode(text).length > limits.resultBytes)
           throw new ExecutionLimitError("Result limit exceeded");
         return result;

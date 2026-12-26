@@ -127,6 +127,7 @@ export interface WasiHost {
    * `hasOpenGuestFds` below.
    */
   fdBase: number;
+  readonly output: { stdout: string; stderr: string };
   readonly logs: { stdout: string[]; stderr: string[] };
   capture(level: "log" | "error", text: string): void;
   /**
@@ -394,6 +395,9 @@ export function createWasi(
     wasi,
     imports: imports as WebAssembly.Imports,
     fdBase: 3 + preopens.length,
+    get output() {
+      return { stdout: chunks.stdout.join(""), stderr: chunks.stderr.join("") };
+    },
     get logs() {
       return {
         stdout: splitLines(chunks.stdout),

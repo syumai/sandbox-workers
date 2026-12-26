@@ -18,7 +18,12 @@
 // Measured at ~17 ms for a 39 MiB image; not cryptographic, only used for
 // cheap change detection between snapshots.
 
-export const PAGE_BYTES = 65536; // 64 KiB: the Wasm page size.
+import { PAGE_BYTES, memoryPageCount } from "@sandbox-engines/core/snapshot";
+export {
+  PAGE_BYTES,
+  memoryPageCount,
+  writePage,
+} from "@sandbox-engines/core/snapshot";
 const WORDS_PER_PAGE = PAGE_BYTES / 4;
 
 function hashWords(u32: Uint32Array, start: number): number {
@@ -34,10 +39,6 @@ function isZero(u32: Uint32Array, start: number): boolean {
   for (let i = 0; i < WORDS_PER_PAGE; i++)
     if (u32[start + i] !== 0) return false;
   return true;
-}
-
-export function memoryPageCount(memory: WebAssembly.Memory): number {
-  return memory.buffer.byteLength / PAGE_BYTES;
 }
 
 // Hashes every non-zero 64 KiB page of `memory` (a WebAssembly.Memory, whose
@@ -63,17 +64,6 @@ export function hashMemory(memory: WebAssembly.Memory): Map<number, number> {
 // fresh ArrayBuffer, which binds fine.
 export function readPage(memory: WebAssembly.Memory, page: number): Uint8Array {
   return new Uint8Array(memory.buffer, page * PAGE_BYTES, PAGE_BYTES).slice();
-}
-
-// Writes a previously-read page's bytes back into `memory` at `page`,
-// starting from an already zero-filled instance -- used to replay a
-// snapshot's non-zero pages into a freshly instantiated engine.
-export function writePage(
-  memory: WebAssembly.Memory,
-  page: number,
-  data: Uint8Array,
-): void {
-  new Uint8Array(memory.buffer, page * PAGE_BYTES, PAGE_BYTES).set(data);
 }
 
 export interface PageDiff {

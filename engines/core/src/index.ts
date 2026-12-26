@@ -46,3 +46,21 @@ export interface Sandbox extends Disposable, AsyncDisposable {
 }
 
 export type SandboxFactory = (options?: SandboxOptions) => Promise<Sandbox>;
+
+export class WorkspaceError extends Error {
+  code: string;
+  // `details` carries extra context fields beyond {path, operation, errno}
+  // (e.g. FileTooLargeError's `maxSize`/`actualSize`) for _files to merge
+  // into the context it passes to errnoErrorResponse.
+  details?: Record<string, unknown>;
+  constructor(
+    code: string,
+    message?: string,
+    details?: Record<string, unknown>,
+  ) {
+    super(message || code);
+    this.name = "WorkspaceError";
+    this.code = code;
+    this.details = details;
+  }
+}
