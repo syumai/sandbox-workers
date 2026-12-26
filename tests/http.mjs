@@ -24,7 +24,7 @@ assert.equal(
 );
 assert.deepEqual((await post({ code: "5" })).results, [{ text: "5" }]);
 assert.equal((await post({ code: "return (;" })).error.name, "SyntaxError");
-await post({ code: "echo 1;" }, 400, "/execute/php");
+await post({ code: "echo 1;" }, 400, "/execute/unknown");
 await post({ code: "1" }, 400, "/execute/__proto__");
 await post({ code: "" }, 400);
 await post({ code: "あ".repeat(22000) }, 413);
@@ -56,6 +56,7 @@ console.log("19 HTTP checks passed against " + base);
 for (const [language, code] of [
   ["python", "import os\nint(os.environ['X']) ** 2"],
   ["perl", "$ENV{X} ** 2;"],
+  ["php", '(int) getenv("X") ** 2;'],
   ["ruby", "ENV['X'].to_i ** 2"],
 ]) {
   const r = await post(

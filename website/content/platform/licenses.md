@@ -14,6 +14,7 @@ These projects produce the Wasm binaries this project ships; each package's `THI
 | JavaScript | SpiderMonkey 162 | [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) | v0.3.0  |
 | Python     | CPython 3.14.6 | [goccy/python-wasm](https://github.com/goccy/python-wasm)             | v0.3.0  |
 | Perl       | Perl 5.44.0    | [goccy/perl-wasm](https://github.com/goccy/perl-wasm)                 | v0.3.2  |
+| PHP | PHP 8.5.13-dev | [PHP Playground](https://github.com/glassmonkey/php-playground) | ac012dee |
 | Ruby       | CRuby 4.0.0    | [ruby.wasm](https://github.com/ruby/ruby.wasm)                        | 2.10.1  |
 
 | Runtime    | License and upstream notices                                                                                                                                                                                          |
@@ -21,6 +22,7 @@ These projects produce the Wasm binaries this project ships; each package's `THI
 | JavaScript | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/javascript/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/javascript/THIRD_PARTY_NOTICES.md) |
 | Python     | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/python/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/python/THIRD_PARTY_NOTICES.md)         |
 | Perl       | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/perl/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/perl/THIRD_PARTY_NOTICES.md)             |
+| PHP | [License notices](https://github.com/syumai/sandbox-workers/blob/main/packages/php/THIRD_PARTY_NOTICES.md) |
 | Ruby       | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/ruby/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/ruby/THIRD_PARTY_NOTICES.md)             |
 
 ## Before using a runtime

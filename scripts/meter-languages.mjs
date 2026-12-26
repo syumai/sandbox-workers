@@ -29,7 +29,7 @@ const hashOnly = args.includes("--hash-only");
 const languages = args.filter((a) => a !== "--hash-only");
 
 for (const language of languages) {
-  if (!["javascript", "python", "perl", "ruby"].includes(language))
+  if (!["javascript", "python", "perl", "ruby", "php"].includes(language))
     throw new Error("Unsupported runtime: " + language);
   if (hashOnly) {
     // Standalone mode: hash an already-built packages/<language>/dist/engine.wasm
@@ -50,6 +50,7 @@ for (const language of languages) {
       path,
       `packages/${language}/dist/engine.wasm`,
       language === "ruby" ? 1536 : 1024,
+      language === "php",
     );
   }
   await writeEngineBuild(language);

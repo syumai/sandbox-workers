@@ -33,7 +33,7 @@ There is no process execution, no terminals, and no ports — see [Architecture]
 
 ## Languages
 
-Code contexts are supported for JavaScript, Python, and Perl. **Ruby is stateless-only** — its runtime Worker always answers `contexts: false`. A runtime Worker deployed with the CLI's `--stateless` flag reports the same thing, regardless of language. Against either, `createCodeContext({ binding })` fails with `ValidationFailedError`, and `sandbox.interpreter.runCode(code, { binding })` (no `context`) falls back to running statelessly instead.
+Code contexts are supported for JavaScript, Python, and Perl. **Ruby and PHP are stateless-only** and both report `contexts: false`. A runtime Worker deployed with the CLI's `--stateless` flag reports the same thing, regardless of language. Against either, `createCodeContext({ binding })` fails with `ValidationFailedError`, and `sandbox.interpreter.runCode(code, { binding })` (no `context`) falls back to running statelessly instead.
 
 ## When to choose it
 

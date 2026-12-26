@@ -1,5 +1,5 @@
 import { checkWorker } from "../tests/worker-output.mjs";
-import { cp, mkdtemp } from "node:fs/promises";
+import { cp, mkdtemp, readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -9,7 +9,9 @@ const dir = await mkdtemp(resolve(tmpdir(), "sandbox-deploy-templates-"));
 console.log("Isolated validation directory:", dir);
 for (const language of process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ["javascript", "python", "perl", "ruby"]) {
+  : (await readdir("templates", { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)) {
   const target = resolve(dir, language);
   await cp(resolve(root, "templates", language), target, { recursive: true });
   const run = (command, args) =>

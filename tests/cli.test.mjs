@@ -10,7 +10,7 @@ const run = (...args) =>
     encoding: "utf8",
     stdio: "pipe",
   });
-for (const runtime of ["javascript", "python", "perl", "ruby"])
+for (const runtime of ["javascript", "python", "perl", "ruby", "php"])
   test(`shared CLI: ${runtime} configuration and license guidance`, () => {
     const root = mkdtempSync(join(tmpdir(), "sandbox-cli-")),
       dir = join(root, runtime);
@@ -24,9 +24,9 @@ for (const runtime of ["javascript", "python", "perl", "ruby"])
     const indexSource = readFileSync(join(dir, `${runtime}.js`), "utf8");
     assert.match(indexSource, new RegExp("@sandbox-workers/" + runtime));
     // Code contexts (an Interpreter Durable Object backing memory
-    // snapshots) are wired for every language except Ruby; see
+    // snapshots) are wired for every language except Ruby and PHP; see
     // docs/sandbox-1-0-design.md.
-    if (runtime === "ruby") {
+    if (["ruby", "php"].includes(runtime)) {
       assert.doesNotMatch(config, /Interpreter|durableObject/);
       assert.doesNotMatch(indexSource, /Interpreter\b/);
     } else {
@@ -48,14 +48,16 @@ for (const runtime of ["javascript", "python", "perl", "ruby"])
       assert.match(readme, /INTERPRETER_IDLE_TTL_MS/);
       assert.match(readme, /SANDBOX_IDLE_TTL_MS/);
     }
-    if (runtime === "ruby") {
+    if (["ruby", "php"].includes(runtime)) {
       const readme = readFileSync(join(dir, "README.md"), "utf8");
       assert.match(readme, /this Worker only serves stateless execution/);
       assert.match(
         readme,
         /import \{ runCode \} from "@sandbox-workers\/core";/,
       );
-      assert.match(readme, /runCode\(env\.RUBY, "1 \+ 1"\)/);
+      assert.ok(
+        readme.includes(`runCode(env.${runtime.toUpperCase()}, "1 + 1")`),
+      );
     }
     assert.match(
       readFileSync(join(dir, "README.md"), "utf8"),
@@ -92,7 +94,7 @@ for (const runtime of ["javascript", "python", "perl"])
   });
 
 test("shared CLI: rejects unknown engines and dangling symlink overwrites", () => {
-  assert.throws(() => run("init", "php"), /Command failed/);
+  assert.throws(() => run("init", "unknown"), /Command failed/);
   const dir = mkdtempSync(join(tmpdir(), "sandbox-cli-symlink-"));
   symlinkSync("/nonexistent-sandbox-target", join(dir, "python.js"));
   assert.throws(() => run("init", "python", dir), /Refusing to overwrite/);
@@ -176,7 +178,7 @@ test("shared CLI: rejects a duplicate runtime in the list", () => {
 test("shared CLI: rejects an unknown runtime in the list", () => {
   const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-")),
     dir = join(root, "runtimes");
-  assert.throws(() => run("init", "python,php", dir), /Command failed/);
+  assert.throws(() => run("init", "python,unknown", dir), /Command failed/);
 });
 
 test("shared CLI: --stateless before or after the directory disables contexts for every runtime in the list", () => {

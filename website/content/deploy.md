@@ -66,7 +66,7 @@ sandbox-workers init <runtime>[,<runtime>...] [directory] [--stateless]
 sandbox-workers --help
 ```
 
-`<runtime>` is a comma-separated list drawn from `javascript`, `python`, `perl`, `ruby` (order preserved, no duplicates). The default directory is `sandbox-runtimes`. Use Node.js 24 or newer. The generated `cloudflare.config.ts` selects a runtime with `cf deploy --mode <runtime>`. The CLI creates one `<runtime>.config.ts` and one `<runtime>.js` entrypoint per runtime, plus a single `package.json` whose `deploy` script deploys all of them, a README, and an ignore file. Existing files and symlinks are never overwritten. It does not install packages or deploy automatically. `--stateless` applies to every runtime in the list, and may appear before or after `directory`.
+`<runtime>` is a comma-separated list drawn from `javascript`, `python`, `perl`, `ruby`, `php` (order preserved, no duplicates). The default directory is `sandbox-runtimes`. Use Node.js 24 or newer. The generated `cloudflare.config.ts` selects a runtime with `cf deploy --mode <runtime>`. The CLI creates one `<runtime>.config.ts` and one `<runtime>.js` entrypoint per runtime, plus a single `package.json` whose `deploy` script deploys all of them, a README, and an ignore file. Existing files and symlinks are never overwritten. It does not install packages or deploy automatically. `--stateless` applies to every runtime in the list, and may appear before or after `directory`.
 
 Each generated entrypoint imports the corresponding package, for example `python.js`:
 

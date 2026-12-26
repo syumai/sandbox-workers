@@ -23,5 +23,15 @@
     "file": "perl.zip",
     "url": "https://github.com/goccy/perl-wasm/releases/download/v0.3.2/perl_stdlib.zip",
     "sha256": "4d6639c24b20f022d3ce1b671bfa7294df56e9fc4104b69eeac8261f802dc133"
+  },
+  {
+    "file": "php.wasm",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/assets/php-8.5.wasm",
+    "sha256": "a2acd696e5ae63f81862f32a00ed465444dec972f25882e422967a9afd31bef3"
+  },
+  {
+    "file": "php.js",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/src/wasm-assets/php-8.5.js",
+    "sha256": "a98cd1dae99293828f1e520a2badceb7f497b4d7cc7fdef580edfa6ea9a127ea"
   }
 ]

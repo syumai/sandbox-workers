@@ -1,7 +1,7 @@
 import { dirname } from "node:path";
 import binaryen from "binaryen";
 import { readFile, writeFile, rename, mkdir } from "node:fs/promises";
-export async function instrument(input, output, maxPages = 1024) {
+export async function instrument(input, output, maxPages = 1024, php = false) {
   await mkdir(dirname(output), { recursive: true });
   const m = binaryen.readBinary(await readFile(input));
   if (m.getFunction("__sandbox_tick"))
@@ -45,6 +45,13 @@ export async function instrument(input, output, maxPages = 1024) {
     /\(memory (\$[^\s()]+)( i64)? (\d+)(?: \d+)?( shared)?\)/,
     (_, name, width = "", initial, shared = "") => {
       memories++;
+      // The pinned PHP Playground build reserves 1 GiB by default. Its static
+      // data and stack fit in 64 MiB. Never shrink arbitrary engines.
+      if (php) {
+        if (initial !== "16384" || shared || width || maxPages !== 1024)
+          throw new Error("Unexpected PHP memory layout");
+        initial = String(maxPages);
+      }
       if (+initial > maxPages) throw new Error("Initial memory exceeds budget");
       return `(memory ${name}${width} ${initial} ${maxPages}${shared})`;
     },

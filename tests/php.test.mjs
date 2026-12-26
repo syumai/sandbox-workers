@@ -1,0 +1,84 @@
+import { test } from "vite-plus/test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runPHP } from "../packages/php/src/engine.mjs";
+import { phpRuntime } from "../packages/php/src/metadata.ts";
+
+const wasm = new WebAssembly.Module(
+  readFileSync("packages/php/dist/engine.wasm"),
+);
+const run = (code, envVars = {}) =>
+  runPHP(wasm, { code, envVars }, phpRuntime.limits);
+
+test("PHP: optional tags, UTF-8, arrays, stdout and environment", () => {
+  const result = run(
+    '<?php $x = getenv("X"); echo "hi; $x\n"; ["x"=>$x,"sum"=>array_sum(range(1,9))]; ?>',
+    { X: "世界" },
+  );
+  assert.deepEqual(result.logs, { stdout: ["hi; 世界"], stderr: [] });
+  assert.deepEqual(result.results, [{ json: { x: "世界", sum: 45 } }]);
+  assert.equal(result.usage.memoryBytes, 67108864);
+  assert.deepEqual(run('[getenv("X"),getenv("HOME"),getenv("PATH")]').results, [
+    { json: [false, false, false] },
+  ]);
+});
+test("PHP: nested blocks, strings, trailing comments and single evaluation", () => {
+  assert.deepEqual(
+    run('function n(){return 42;} echo "once;"; n(); // comment').results,
+    [{ text: "42" }],
+  );
+  const result = run('echo "once";');
+  assert.deepEqual(result.logs.stdout, ["once"]);
+  assert.deepEqual(result.results, []);
+  assert.deepEqual(run("null").results, []);
+});
+test("PHP: syntax and runtime errors preserve diagnostics", () => {
+  assert.equal(run("echo ;").error.name, "ParseError");
+  const r = run('echo "before"; throw new Exception("broken");');
+  assert.equal(r.error.message, "broken");
+  assert.deepEqual(r.logs.stdout, ["before"]);
+});
+test("PHP: isolated filesystem and denied capabilities", () => {
+  assert.deepEqual(
+    run('file_put_contents("/tmp/test","abc"); file_exists("/tmp/test")')
+      .results,
+    [{ text: "true" }],
+  );
+  assert.deepEqual(
+    run(
+      '[file_exists("/tmp/test"), @file_exists("/etc/passwd"), function_exists("exec"), function_exists("fsockopen"), ini_get("allow_url_fopen")]',
+    ).results,
+    [{ json: [false, false, false, false, "0"] }],
+  );
+});
+test("PHP: resource limits and recovery", () => {
+  assert.throws(() => run("while(true){}"), /fuel exhausted/);
+  assert.throws(() => run('echo str_repeat("x",33000);'), /Output limit/);
+  assert.throws(() => run('str_repeat("x",66000)'), /Result limit/);
+  assert.throws(
+    () => run('file_put_contents("/tmp/blob",str_repeat("x",3000000));'),
+    /Filesystem limit/,
+  );
+  assert.deepEqual(run("6*7").results, [{ text: "42" }]);
+});
+
+test("PHP: mixed templates are rejected instead of silently truncating code", () => {
+  assert.equal(run("<?php echo 1; ?>HTML").error.name, "ParseError");
+});
+test("PHP: memory exhaustion and sparse files are bounded", () => {
+  assert.throws(() => run('str_repeat("x",60*1024*1024)'), /Memory limit/);
+  assert.throws(
+    () => run('$f=fopen("/tmp/test","w"); fseek($f, 3000000); fwrite($f,"x");'),
+    /Filesystem limit/,
+  );
+});
+test("PHP: sample programs", () => {
+  const sample = (name, env) =>
+    run(readFileSync("examples/php/" + name + ".php", "utf8"), env);
+  assert.deepEqual(sample("hello", { NAME: "world" }).logs.stdout, [
+    "Hello, world!",
+  ]);
+  assert.deepEqual(sample("words", { WORDS: "a,b,a" }).results, [
+    { json: { a: 2, b: 1 } },
+  ]);
+});

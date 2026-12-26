@@ -61,6 +61,7 @@ jobs:
             packages/python/dist/engine.wasm
             packages/perl/dist/engine.wasm
             packages/ruby/dist/engine.wasm
+            packages/php/dist/engine.wasm
           key: metered-${{ runner.os }}-${{ hashFiles('scripts/runtime-sources.json', 'scripts/instrument.mjs', 'scripts/meter-languages.mjs', 'pnpm-lock.yaml') }}
 
       # Always runs: cheap on a cache hit, and it also copies the Python/Perl
@@ -70,11 +71,11 @@ jobs:
 
       - name: Meter language engines
         if: steps.metered.outputs.cache-hit != 'true'
-        run: node --max-old-space-size=8192 scripts/meter-languages.mjs javascript python perl ruby
+        run: node --stack-size=4096 --max-old-space-size=8192 scripts/meter-languages.mjs javascript python perl ruby php
 
       - name: Verify metered engine hashes
         if: steps.metered.outputs.cache-hit == 'true'
-        run: node scripts/meter-languages.mjs --hash-only javascript python perl ruby
+        run: node scripts/meter-languages.mjs --hash-only javascript python perl ruby php
 
       - name: Build packages
         run: pnpm run build:packages

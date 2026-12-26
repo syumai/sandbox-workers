@@ -4,7 +4,7 @@ import { orama } from "blume/search";
 export default defineConfig({
   title: "sandbox-workers",
   description:
-    "Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, and Ruby.",
+    "Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, Ruby, and PHP.",
   logo: { text: "sandbox-workers", href: "/docs/" },
   basePath: "/docs",
   content: { root: "content" },

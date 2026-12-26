@@ -26,9 +26,19 @@ if (!response.ok)
 const archive = Buffer.from(await response.arrayBuffer());
 const sha256 = createHash("sha256").update(archive).digest("hex");
 
+// Generate only runtimes that exist in the source archive. In particular,
+// v0.2.1 predates PHP and cannot be used to build its template.
+const entries = execFileSync(
+  "git",
+  ["ls-tree", "-r", "--name-only", commit, "packages"],
+  { encoding: "utf8" },
+).split("\n");
+const languages = ["javascript", "python", "perl", "ruby", "php"].filter((id) =>
+  entries.includes(`packages/${id}/src/worker.ts`),
+);
 await writeFile(
   "scripts/template-pin.json",
-  JSON.stringify({ commit, sha256 }, null, 2) + "\n",
+  JSON.stringify({ commit, sha256, languages }, null, 2) + "\n",
 );
 
 execFileSync(process.execPath, ["scripts/generate-templates.mjs"], {
