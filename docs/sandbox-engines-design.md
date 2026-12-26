@@ -10,9 +10,10 @@
 
 この節は実装済みの範囲を示す。以下の設計案には未対応の機能も含む。
 
+- [5 言語の直接実行 API](../engines/README.md) は Node.js と workerd で共通。JavaScript・Python・Perl は変数を保持し、Ruby・PHP は評価ごとに新しい Wasm インスタンスを生成する。`sandbox.stateful` で判別できる。
 - [共通契約](../engines/core/src/index.ts) と WASI・wasmify の低レベル処理を切り出した。Workers 側では従来のエラー型とマウント識別子を再エクスポートする。
 - [Perl の直接実行](../engines/perl/README.md) は Node.js と workerd の両方で同じ createSandbox を使う。既存の Worker と共有するのは Wasm、標準ライブラリ、ホスト処理、応答デコーダー。Worker のセッションと snapshot の処理は従来の経路を維持する。
-- 読み取り専用の単一階層マウント（例 `/app`）内には、任意の深さのファイルを配置できる。書き込み、差分取得、直接 API 経由の復元、Perl 以外の factory は未実装。PHP は既存の単発 Worker として扱う。
+- 読み取り専用の単一階層マウント（例 `/app`）内には、任意の深さのファイルを配置できる。Python と Perl で利用可能。書き込み、差分取得、直接 API 経由の復元は未実装。
 - [PSGI の検証](../tests/perl-deploy.mjs) は perl-deploy のアダプタと Hello サンプルをそのまま読み込み、同じインスタンスで 2 回の POST 相当の処理を確認する。デプロイ API、ネットワーク経由の疎通、永続 CGI は検証対象外。
 
 ### ローカルでの再現
@@ -123,6 +124,7 @@ export interface SandboxOptions {
 }
 
 export interface Sandbox extends Disposable, AsyncDisposable {
+  readonly stateful: boolean
   readonly invalid: boolean
   evaluate(code: string): Promise<EvaluationResult>
   close(): void
@@ -137,8 +139,8 @@ export type EvaluationResult = Output & (
 
 - 1 インスタンスは 1 つの実行環境を表す。別ユーザー間で使い回さない。評価ごとに fuel と出力カウンタをリセットする。初期化にも別途上限を適用する。
 - ゲストの例外は失敗結果として返す。Wasm trap や回復不能な fuel 超過ではインスタンスを無効化し、再利用を拒否する。ホスト側は破棄して再生成する。`using` と `await using` は、正常終了時も例外時もスコープを抜けるときに `close()` と同じ処理を行う。複数回の解放は安全。複数リクエストにまたがって保持する場合は、所有者が最後に `close()` を呼ぶ。
-- 同一インスタンスで評価が重なった場合は拒否する案とする。アプリが必要とする読み込み・評価・保存全体の直列化はホストが担う。
-- 一つのインスタンスで評価を繰り返せること、変数を保持できること、スナップショットから復元できることは別々に扱う。現行の Ruby は単発のみ。未対応の機能を要求された場合は明示的に失敗させる。
+- 同一インスタンスで評価が重なった場合は拒否する。アプリが必要とする読み込み・評価・保存全体の直列化はホストが担う。
+- 一つのインスタンスで評価を繰り返せること、変数を保持できること、スナップショットから復元できることは別々に扱う。現行の Ruby と PHP は単発のみ。未対応の機能を要求された場合は明示的に失敗させる。
 - 変更差分の取得、バイナリ入出力、snapshot / restore は拡張インタフェースの候補。Perl の戻り値は文字列から始め、全言語に JSON 変換を強制しない。
 
 ### perl-deploy での利用イメージ
