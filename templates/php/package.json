@@ -1,0 +1,21 @@
+{
+  "name": "sandbox-php-worker",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "cf dev",
+    "deploy": "cf deploy",
+    "dry-run": "cf deploy --dry-run"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "vite": "8.4.6"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

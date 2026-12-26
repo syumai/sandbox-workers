@@ -8,7 +8,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const spec = JSON.parse(
   await readFile(resolve(root, "runtime-source.json"), "utf8"),
 );
-if (!["javascript", "python", "perl", "ruby"].includes(spec.language))
+if (!["javascript", "python", "perl", "ruby", "php"].includes(spec.language))
   throw new Error("Invalid runtime language");
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const cacheKey = hash(JSON.stringify(spec));
@@ -75,6 +75,7 @@ run("pnpm", ["install", "--frozen-lockfile"]);
 await mkdir(resolve(source, "engine/.build"), { recursive: true });
 run(process.execPath, ["scripts/fetch-languages.mjs"]);
 run(process.execPath, [
+  "--stack-size=4096",
   "--max-old-space-size=8192",
   "scripts/meter-languages.mjs",
   spec.language,

@@ -1,4 +1,11 @@
 {
-  "commit": "aad056adac31305541fa94ac7036c94b8b63e751",
-  "sha256": "bb4ca5de6fbbfdf336c23b89aa120f7f637fcb830760aa05071e9a31c1a07878"
+  "commit": "25884d0786a239526d3da25dc61eac4dd83d1a40",
+  "sha256": "cddc67e3ab866aedbe2334a81d43c06045fb8f380b447fbb215c120093cc0cca",
+  "languages": [
+    "javascript",
+    "python",
+    "perl",
+    "ruby",
+    "php"
+  ]
 }
