@@ -11,8 +11,10 @@
 import { Directory, File } from "@bjorn3/browser_wasi_shim";
 import type { Inode } from "@bjorn3/browser_wasi_shim";
 
+import { MAX_FILE_BYTES, WORKSPACE_TAG } from "@sandbox-engines/core";
+
 export const LIMITS = {
-  MAX_FILE_BYTES: 1024 * 1024, // 1 MiB per file
+  MAX_FILE_BYTES, // 1 MiB per file
   MAX_TOTAL_BYTES: 16 * 1024 * 1024, // 16 MiB per workspace
   MAX_ENTRIES: 4096,
 };
@@ -24,7 +26,7 @@ export const LIMITS = {
 // through the WASI layer itself (guest `mkdir`, `open(..., O_CREAT)`) are
 // upgraded in place (see `upgrade` below) so the tag also survives writes
 // made directly through WASI syscalls, not just through the API below.
-export const WORKSPACE_TAG: unique symbol = Symbol("workspace");
+export { WORKSPACE_TAG };
 
 export class WorkspaceError extends Error {
   code: string;

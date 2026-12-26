@@ -339,6 +339,15 @@ importers:
         specifier: npm:vite@8.4.6
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
+  engines/core:
+    dependencies:
+      '@bjorn3/browser_wasi_shim':
+        specifier: ^0.4.2
+        version: 0.4.2
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
+
   packages/cli: {}
 
   packages/core:
@@ -346,18 +355,18 @@ importers:
       '@bjorn3/browser_wasi_shim':
         specifier: ^0.4.2
         version: 0.4.2
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../../engines/core
 
   packages/interpreter:
     dependencies:
-      '@bjorn3/browser_wasi_shim':
-        specifier: ^0.4.2
-        version: 0.4.2
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../../engines/core
       '@sandbox-workers/core':
         specifier: workspace:*
         version: link:../core
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
     devDependencies:
       '@cloudflare/workers-types':
         specifier: latest

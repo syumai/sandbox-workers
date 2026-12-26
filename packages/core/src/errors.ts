@@ -243,12 +243,7 @@ export class CodeExecutionError extends SandboxError<{
  * subclass) to distinguish a safe interrupt (the Wasm instance survives)
  * from the hard fuel backstop (it doesn't).
  */
-export class ExecutionLimitError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ExecutionLimitError";
-  }
-}
+export { ExecutionLimitError } from "@sandbox-engines/core";
 
 function isErrorResponseShape(
   body: unknown,

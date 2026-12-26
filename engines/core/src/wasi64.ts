@@ -1,4 +1,4 @@
-import { LIMITS } from "@sandbox-workers/core";
+import { MAX_FILE_BYTES } from "./index.js";
 import { OpenFile, type WASI } from "@bjorn3/browser_wasi_shim";
 
 // wasmify v0.7.3 widens every preview1 argument to i64, including fds.
@@ -150,7 +150,7 @@ export function adaptMemory64(
         } else {
           if (
             file instanceof OpenFile &&
-            file.file_pos + BigInt(buf.length) > BigInt(LIMITS.MAX_FILE_BYTES)
+            file.file_pos + BigInt(buf.length) > BigInt(MAX_FILE_BYTES)
           )
             return 22; // EFBIG
           const { ret, nwritten } = file.fd_write(buf);

@@ -45,9 +45,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@bjorn3/browser_wasi_shim": "^0.4.2",
     "@sandbox-workers/core": "workspace:*",
-    "fflate": "^0.8.4"
+    "@sandbox-engines/core": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "latest"
