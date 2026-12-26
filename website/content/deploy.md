@@ -37,9 +37,9 @@ Initial builds take several minutes. The generated runtime retains upstream lice
 
 ## How the templates work
 
-Cloudflare treats the selected `templates/<language>` directory as a new repository root. Each template is independent: its build script downloads an immutable source archive, verifies the SHA-256 digest in `runtime-source.json`, and builds only the chosen Wasm engine. It does not depend on sibling workspace packages or on the npm packages. The pinned historical snapshot builds internally with its own npm lockfile; current project development uses pnpm.
+Cloudflare treats the selected `templates/<language>` directory as a new repository root. Each template is independent: its build script downloads an immutable source archive, verifies the SHA-256 digest in `runtime-source.json`, and builds only the chosen Wasm engine. It does not depend on sibling workspace packages or on the npm packages. The source build uses its pinned pnpm lockfile.
 
-Wrangler invokes the build before deployment. A manifest verifies existing output and skips a rebuild only when its hashes and source pin match. Source verification also applies to offline test archives.
+The Cloudflare CLI invokes the build via `wrangler.config.ts` before bundling. A manifest verifies existing output and skips a rebuild only when its hashes and source pin match. Source verification also applies to offline test archives.
 
 Public and preview URLs remain disabled. There are no required secrets, databases, or network bindings. The caller's Service Binding is configured separately.
 
@@ -66,7 +66,7 @@ sandbox-workers init <runtime>[,<runtime>...] [directory] [--stateless]
 sandbox-workers --help
 ```
 
-`<runtime>` is a comma-separated list drawn from `javascript`, `python`, `perl`, `ruby` (order preserved, no duplicates). The default directory is `sandbox-runtimes`. The CLI creates one `wrangler.<runtime>.jsonc` and one `<runtime>.js` entrypoint per runtime, plus a single `package.json` whose `deploy` script deploys all of them, a README, and an ignore file. Existing files and symlinks are never overwritten. It does not install packages or deploy automatically. `--stateless` applies to every runtime in the list, and may appear before or after `directory`.
+`<runtime>` is a comma-separated list drawn from `javascript`, `python`, `perl`, `ruby` (order preserved, no duplicates). The default directory is `sandbox-runtimes`. Use Node.js 24 or newer. The generated `cloudflare.config.ts` selects a runtime with `cf deploy --mode <runtime>`. The CLI creates one `<runtime>.config.ts` and one `<runtime>.js` entrypoint per runtime, plus a single `package.json` whose `deploy` script deploys all of them, a README, and an ignore file. Existing files and symlinks are never overwritten. It does not install packages or deploy automatically. `--stateless` applies to every runtime in the list, and may appear before or after `directory`.
 
 Each generated entrypoint imports the corresponding package, for example `python.js`:
 
@@ -80,7 +80,7 @@ This deploys **runtime Workers** only, one per selected runtime. Each serves bot
 
 ### Stateless-only runtime Workers
 
-Pass `--stateless` to scaffold stateless-only runtime Workers: no `durable_objects`/`migrations` in any `wrangler.<runtime>.jsonc`, and each entrypoint exports only `default` (no `Interpreter` Durable Object class), so `GET /interpreter` reports `contexts: false` on every one of them. `--stateless` applies to every runtime in the list — there is no way to make some stateful and others stateless in one `init` call; run `init` again in a different directory for a mixed setup. This is always the case for Ruby, which has no `Interpreter` class regardless of the flag. A stateless-only runtime Worker still works normally in stateless mode — call it with the free `runCode` function:
+Pass `--stateless` to scaffold stateless-only runtime Workers: no Interpreter binding or export in any `<runtime>.config.ts`, and each entrypoint exports only `default` (no `Interpreter` Durable Object class), so `GET /interpreter` reports `contexts: false` on every one of them. `--stateless` applies to every runtime in the list — there is no way to make some stateful and others stateless in one `init` call; run `init` again in a different directory for a mixed setup. This is always the case for Ruby, which has no `Interpreter` class regardless of the flag. A stateless-only runtime Worker still works normally in stateless mode — call it with the free `runCode` function:
 
 ```ts
 import { runCode } from "@sandbox-workers/core";
@@ -89,7 +89,7 @@ const result = await runCode(env.PYTHON, "1 + 1"); // PYTHON: a Service Binding 
 
 In stateful mode, a stateless-only runtime Worker's `contexts: false` means `createCodeContext({ binding })` against it fails with `ValidationFailedError`, and `sandbox.interpreter.runCode(code, { binding })` (no `context`) falls back to running statelessly instead.
 
-You can get the same result by hand, without the flag: delete the `durable_objects` and `migrations` blocks from an already-generated `wrangler.<runtime>.jsonc` (and drop the `Interpreter` export from that runtime's `<runtime>.js`, though a leftover export is harmless if the binding itself is gone). The Worker still serves plain `/execute` and `GET /interpreter`; every `/interpreters/:key/*` route then answers 400 — see [HTTP API](/api/http-api) for exactly what still works without the binding.
+You can get the same result by hand, without the flag: remove the Interpreter binding and SQLite export from an already-generated `<runtime>.config.ts` (and drop the `Interpreter` export from that runtime's `<runtime>.js`, though a leftover export is harmless if the binding itself is gone). The Worker still serves plain `/execute` and `GET /interpreter`; every `/interpreters/:key/*` route then answers 400 — see [HTTP API](/api/http-api) for exactly what still works without the binding.
 
 ### Use a local build
 

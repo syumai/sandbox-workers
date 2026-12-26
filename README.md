@@ -143,7 +143,7 @@ pnpm run dry-run        # Rebuild and inspect all five Workers without deploying
 
 The Playground uses the [Cloudflare CLI](https://developers.cloudflare.com/cf/) from each workspace under `deploy/`. Each Worker has its own `cloudflare.config.ts`. Wrangler handles bundling, including the gateway assets and the engines' binary modules. Keep the development ports 8787–8791 and inspector ports 19230–19234 free. Wait for all four services to connect before running the HTTP tests.
 
-After the first build, `pnpm run dev:cf` starts the servers without rebuilding the packages. The previous single-process setup remains available via `pnpm run dev:wrangler` for local overrides and test fixtures. Each setup uses its own local state. The published CLI and standalone templates still use Wrangler.
+After the first build, `pnpm run dev:cf` starts the servers without rebuilding the packages. The previous single-process setup remains available via `pnpm run dev:wrangler` for local overrides and test fixtures. Each setup uses its own local state. The CLI initializer and standalone templates also use cf with Wrangler for bundling.
 
 Python and Perl release downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
 
@@ -169,7 +169,7 @@ pnpm run pack
 pnpm run test:package
 ```
 
-Package tests install tarballs outside the workspace and verify the initializer, overwrite protection, private Worker configuration, typed client, and Wrangler dry-run builds. Runtime packages include executable JavaScript, types, Wasm, documentation, and licenses. They do not require the Playground or its build dependencies.
+Package tests install tarballs outside the workspace and verify the initializer, overwrite protection, private Worker configuration, typed client, and cf dry-run builds. Runtime packages include executable JavaScript, types, Wasm, documentation, and licenses. They do not require the Playground or its build dependencies.
 
 To try a local tarball manually:
 

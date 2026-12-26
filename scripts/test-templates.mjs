@@ -1,4 +1,5 @@
-import { cp, mkdtemp, readFile } from "node:fs/promises";
+import { checkWorker } from "../tests/worker-output.mjs";
+import { cp, mkdtemp } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -20,11 +21,8 @@ for (const language of process.argv.slice(2).length
       ? ["--source-archive", process.env.SANDBOX_SOURCE_ARCHIVE]
       : []),
   ]);
-  const config = JSON.parse(
-    await readFile(resolve(target, "wrangler.jsonc"), "utf8"),
-  );
-  assert.equal(config.workers_dev, false);
-  assert.equal(config.preview_urls, false);
   run("pnpm", ["run", "dry-run"]);
+  const config = await checkWorker(target, language);
+  assert.equal(config.limits.cpuMs, 2000);
   console.log(language, "isolated build and dry-run passed");
 }

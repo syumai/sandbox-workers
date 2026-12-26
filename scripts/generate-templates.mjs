@@ -1,3 +1,8 @@
+import {
+  tools,
+  cloudflareConfig,
+  wranglerConfig,
+} from "../packages/cli/bin/config.mjs";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 // The pin (commit + sha256 of its tarball) lives in template-pin.json so
 // scripts/pin-templates.mjs can update it without touching this script.
@@ -23,32 +28,18 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
     packageManager: "pnpm@10.34.10",
     scripts: {
       build: "node build.mjs",
-      dev: "wrangler dev",
-      deploy: "wrangler deploy",
-      "dry-run": "wrangler deploy --dry-run",
+      dev: "cf dev",
+      deploy: "cf deploy",
+      "dry-run": "cf deploy --dry-run",
     },
-    devDependencies: { wrangler: "4.177.0" },
-    engines: { node: ">=22.12" },
+    devDependencies: tools,
+    engines: { node: ">=24" },
   });
-  await write("wrangler.jsonc", {
-    $schema: "./node_modules/wrangler/config-schema.json",
-    name: `sandbox-${language}`,
-    main: "runtime/worker.js",
-    compatibility_date: "2026-09-04",
-    workers_dev: false,
-    preview_urls: false,
-    limits: { cpu_ms: 2000 },
-    build: { command: "pnpm run build" },
-    rules: [{ type: "Data", globs: ["**/*.bin"], fallthrough: true }],
-    ...(contextsSupported
-      ? {
-          durable_objects: {
-            bindings: [{ name: "INTERPRETER", class_name: "Interpreter" }],
-          },
-          migrations: [{ tag: "v1", new_sqlite_classes: ["Interpreter"] }],
-        }
-      : {}),
-  });
+  await write(
+    "cloudflare.config.ts",
+    cloudflareConfig(language, contextsSupported, true),
+  );
+  await write("wrangler.config.ts", wranglerConfig(true));
   await write("runtime-source.json", {
     language,
     commit,
@@ -57,16 +48,13 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
   });
   await write(
     ".gitignore",
-    "node_modules/\n.runtime-build/\nruntime/\n.wrangler/\n.dev.vars\n",
+    "node_modules/\n.runtime-build/\nruntime/\n.cloudflare/\n.wrangler/\n.dev.vars\n",
   );
   await write(".node-version", "24\n");
   await copyFile("scripts/template-build.mjs", `${directory}/build.mjs`);
   await copyFile("LICENSE", `${directory}/LICENSE`);
   const readme = await readFile("scripts/template-readme.md", "utf8");
-  await write(
-    "README.md",
-    renderTemplate(readme, language, contextsSupported),
-  );
+  await write("README.md", renderTemplate(readme, language, contextsSupported));
 }
 // Minimal templating: {{language}}/{{BINDING}} substitution and
 // {{#sessions}}...{{/sessions}} / {{^sessions}}...{{/sessions}} blocks kept

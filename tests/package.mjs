@@ -1,3 +1,4 @@
+import { checkWorker } from "./worker-output.mjs";
 import { mkdtemp, readFile, writeFile, access } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -59,19 +60,6 @@ try {
     /Refusing to overwrite/,
   );
   const worker = join(dir, "worker");
-  const config = JSON.parse(
-    await readFile(join(worker, "wrangler.javascript.jsonc"), "utf8"),
-  );
-  assert.equal(config.workers_dev, false);
-  assert.equal(config.preview_urls, false);
-  // JavaScript supports durable sandboxes (an Interpreter Durable Object
-  // backing memory snapshots); see docs/sandbox-1-0-design.md.
-  assert.deepEqual(config.durable_objects, {
-    bindings: [{ name: "INTERPRETER", class_name: "Interpreter" }],
-  });
-  assert.deepEqual(config.migrations, [
-    { tag: "v1", new_sqlite_classes: ["Interpreter"] },
-  ]);
   const indexSource = await readFile(join(worker, "javascript.js"), "utf8");
   assert.equal(
     indexSource,
@@ -83,21 +71,8 @@ try {
     ["install", "--ignore-scripts", "--no-audit", "--no-fund", js],
     worker,
   );
-  const output = run(
-    process.execPath,
-    [
-      join(worker, "node_modules/wrangler/bin/wrangler.js"),
-      "deploy",
-      "--dry-run",
-      "-c",
-      "wrangler.javascript.jsonc",
-      "--outdir",
-      "bundled",
-    ],
-    worker,
-  );
-  assert.match(output, /Total Upload:/);
-  console.log(output);
+  run("npm", ["run", "dry-run"], worker);
+  await checkWorker(worker, "javascript");
   // Use only exports from the installed client tarball, not workspace sources.
   const clientTest = `import { getSandbox, SandboxError, FileNotFoundError, ContextNotFoundError } from '@sandbox-workers/core';
 import assert from 'node:assert/strict';
@@ -265,7 +240,7 @@ assert.equal(ContextNotFoundError.name, 'ContextNotFoundError');
   await writeFile(join(dir, "client-test.mjs"), clientTest);
   run(process.execPath, ["client-test.mjs"]);
   console.log(
-    `Packed runtime, initializer overwrite protection, private config, isolated Wrangler build and client verified in ${dir}`,
+    `Packed runtime, initializer overwrite protection, private config, isolated cf build and client verified in ${dir}`,
   );
 } catch (error) {
   if (error.stdout) console.error(error.stdout.toString());
