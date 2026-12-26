@@ -94,3 +94,25 @@ test("unsupported filesystem options are rejected explicitly", async () => {
     await assert.rejects(create({ mounts: {} }), /does not support mounts/);
   }
 });
+
+test("PHP WASI keeps /tmp private to each direct evaluation", async () => {
+  using s = await php();
+  const first = await s.evaluate(
+    'file_put_contents("/tmp/key","value"); echo "hello\\n"; [PHP_VERSION, file_get_contents("/tmp/key")]',
+  );
+  assert.deepEqual(first.value, ["8.6.1", "value"]);
+  assert.equal(first.stdout, "hello\n");
+  assert.equal((await s.evaluate('file_exists("/tmp/key")')).value, false);
+});
+
+test("PHP WASI honors direct limits and rejects oversized bridge output", async () => {
+  for (const [limits, code] of [
+    [{ outputBytes: 2 }, 'echo "abc";'],
+    [{ outputChunks: 1 }, 'echo "a\\nb\\n";'],
+    [{}, 'echo str_repeat("x",200000);'],
+  ]) {
+    using s = await php({ limits });
+    await assert.rejects(s.evaluate(code), /Output limit/);
+    assert.ok(s.invalid);
+  }
+});
