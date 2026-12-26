@@ -68,12 +68,17 @@ export function instantiate(
     options,
     limits,
   );
+  function close() {
+    state = undefined;
+  }
   return {
     get invalid() {
       return !state;
     },
-    close() {
-      state = undefined;
+    close,
+    [Symbol.dispose]: close,
+    async [Symbol.asyncDispose]() {
+      close();
     },
     async evaluate(code) {
       if (!state) throw new Error("Sandbox closed or invalid");
@@ -100,7 +105,7 @@ export function instantiate(
           error: { name: "PerlError", message: result.error },
         };
       } catch (error) {
-        state = undefined;
+        close();
         throw error;
       }
     },

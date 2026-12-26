@@ -1,3 +1,5 @@
+/// <reference lib="esnext.disposable" preserve="true" />
+
 // Shared identity across adapters, even when callers use the legacy re-exports.
 export const WORKSPACE_TAG: unique symbol = Symbol("workspace");
 export const MAX_FILE_BYTES = 1024 * 1024;
@@ -35,7 +37,7 @@ export type EvaluationResult = { stdout: string; stderr: string } & (
   | { ok: false; error: { name: string; message: string } }
 );
 
-export interface Sandbox {
+export interface Sandbox extends Disposable, AsyncDisposable {
   readonly invalid: boolean;
   evaluate(code: string): Promise<EvaluationResult>;
   close(): void;

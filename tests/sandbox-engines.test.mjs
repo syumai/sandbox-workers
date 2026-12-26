@@ -85,3 +85,32 @@ test("Perl checks UTF-8 input, output and result limits separately", async () =>
     await assert.rejects(sandbox.evaluate("1"), /invalid/);
   }
 });
+
+test("using closes a sandbox on block exit and tolerates explicit close", async () => {
+  const sandbox = await createSandbox();
+  {
+    using active = sandbox;
+    assert.equal((await active.evaluate("42")).value, 42);
+  }
+  assert.ok(sandbox.invalid);
+  await assert.rejects(sandbox.evaluate("1"), /closed/);
+  {
+    using early = await createSandbox();
+    early.close();
+    assert.ok(early.invalid);
+  }
+});
+
+test("await using closes a sandbox on exceptions without masking the error", async () => {
+  const sandbox = await createSandbox();
+  const failure = new Error("application failure");
+  await assert.rejects(
+    async () => {
+      await using active = sandbox;
+      assert.equal(active.invalid, false);
+      throw failure;
+    },
+    (error) => error === failure,
+  );
+  assert.ok(sandbox.invalid);
+});
