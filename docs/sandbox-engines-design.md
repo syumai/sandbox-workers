@@ -94,12 +94,8 @@ import type { SandboxFactory } from '@sandbox-engines/core'
 import { createSandbox } from '@sandbox-engines/perl'
 
 async function run(factory: SandboxFactory, code: string) {
-  const sandbox = await factory()
-  try {
-    return await sandbox.evaluate(code)
-  } finally {
-    sandbox.close()
-  }
+  using sandbox = await factory()
+  return await sandbox.evaluate(code)
 }
 
 const result = await run(createSandbox, '"Hello"')
@@ -126,7 +122,7 @@ export interface SandboxOptions {
   }>
 }
 
-export interface Sandbox {
+export interface Sandbox extends Disposable, AsyncDisposable {
   readonly invalid: boolean
   evaluate(code: string): Promise<EvaluationResult>
   close(): void
@@ -140,7 +136,7 @@ export type EvaluationResult = Output & (
 ```
 
 - 1 インスタンスは 1 つの実行環境を表す。別ユーザー間で使い回さない。評価ごとに fuel と出力カウンタをリセットする。初期化にも別途上限を適用する。
-- ゲストの例外は失敗結果として返す。Wasm trap や回復不能な fuel 超過ではインスタンスを無効化し、再利用を拒否する。ホスト側は破棄して再生成する。close は複数回呼べるようにする。
+- ゲストの例外は失敗結果として返す。Wasm trap や回復不能な fuel 超過ではインスタンスを無効化し、再利用を拒否する。ホスト側は破棄して再生成する。`using` と `await using` は、正常終了時も例外時もスコープを抜けるときに `close()` と同じ処理を行う。複数回の解放は安全。複数リクエストにまたがって保持する場合は、所有者が最後に `close()` を呼ぶ。
 - 同一インスタンスで評価が重なった場合は拒否する案とする。アプリが必要とする読み込み・評価・保存全体の直列化はホストが担う。
 - 一つのインスタンスで評価を繰り返せること、変数を保持できること、スナップショットから復元できることは別々に扱う。現行の Ruby は単発のみ。未対応の機能を要求された場合は明示的に失敗させる。
 - 変更差分の取得、バイナリ入出力、snapshot / restore は拡張インタフェースの候補。Perl の戻り値は文字列から始め、全言語に JSON 変換を強制しない。

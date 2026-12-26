@@ -8,7 +8,7 @@ assets from disk. Workers bundlers must load `.wasm` as a compiled module and
 ```js
 import { createSandbox } from "@sandbox-engines/perl";
 
-const sandbox = await createSandbox({
+using sandbox = await createSandbox({
   mounts: {
     "/app": {
       readonly: true,
@@ -18,14 +18,15 @@ const sandbox = await createSandbox({
   cwd: "/app",
 });
 
-try {
-  const result = await sandbox.evaluate('my $app = do "./answer.pl"; $app->()');
-  if (!result.ok) throw new Error(result.error.message);
-  console.log(result.value); // 42
-} finally {
-  sandbox.close();
-}
+const result = await sandbox.evaluate('my $app = do "./answer.pl"; $app->()');
+if (!result.ok) throw new Error(result.error.message);
+console.log(result.value); // 42
 ```
+
+Both `using` and `await using` dispose the sandbox on scope exit, including
+when an exception escapes. Perl cleanup is synchronous, so prefer `using`.
+For a sandbox shared across requests, keep a regular `const` and call
+`sandbox.close()` when its owner is done. Repeated disposal is safe.
 
 A sandbox preserves Perl state between calls. Use a separate sandbox for each
 independent application. Evaluation runs synchronously inside the returned
