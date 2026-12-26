@@ -100,7 +100,7 @@ test("perl engine passes runEngineConformance", async () => {
   const limits = LIMITS.perl;
   const engine = {
     language: "perl",
-    engineName: "Perl 5.42.2 / goccy v0.2.1",
+    engineName: "Perl 5.44.0 / goccy v0.3.2",
     build: loadBuild("perl"),
     limits,
     run: (payload) => runWasmify(wasm, archive, perlDriver, payload, limits),

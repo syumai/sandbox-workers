@@ -83,7 +83,7 @@ Validated on December 26, 2026 with Wrangler 4.177.0 and workerd 1.20261217.1.
 | Component                                          |                        Uncompressed size |
 | --------------------------------------------------- | ----------------------------------------: |
 | SpiderMonkey engine, bridge, and fuel-instrumented Wasm | Approximately 25.04 MiB               |
-| Complete JavaScript Worker, dry-run                |                    Approximately 25.88 MiB |
+| Complete JavaScript Worker, dry-run                |                    Approximately 25.89 MiB |
 | Gateway with all four runtime descriptors          |                       Approximately 100 KiB |
 
 UI files are served through Static Assets separately from Worker code. All runtime bundles fit within 64 MiB; see [language runtimes](languages.md) for other engines' sizes. Execution has been verified through local Service Bindings and the browser UI. Production uploads, cold starts, CPU/memory billing, and concurrent workloads have not been validated. Local `durationMs` measurements are not production performance guarantees.

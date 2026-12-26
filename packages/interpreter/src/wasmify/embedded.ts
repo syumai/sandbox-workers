@@ -8,7 +8,7 @@
 // `@sandbox-workers/interpreter/wasmify`.
 import { createWasi, budget, ExecutionLimitError, hasOpenGuestFds, type WasiHost } from "../wasi.js";
 import { memoryPageCount, writePage } from "../snapshot.js";
-import { invoke } from "./protobuf.js";
+import { invoke, invoke64 } from "./protobuf.js";
 import type {
   EngineLimits,
   EngineOutcome,
@@ -42,6 +42,8 @@ export interface WasmifyContext {
  * replay) lives here -- that's all in this module, shared.
  */
 export interface WasmifyDriver {
+  /** Use the wasmify v0.7.3 memory64 WASI and response layouts (Perl). */
+  memory64?: boolean;
   /** wasmify method id that creates the interpreter handle (Python "w_0_20", Perl "w_0_16"); called with [[1, "/stdlib"]]. */
   initMethod: string;
   /** Script evaluated once after init when booting a session (PYTHON_SESSION_BOOT / the Perl session boot sub). */
@@ -84,11 +86,11 @@ export function runWasmify(
   limits: Pick<EngineLimits, "fuel">,
 ): EngineOutcome {
   const meter = budget(limits.fuel);
-  const host = createWasi(module, archive, meter, payload.envVars ?? {});
+  const host = createWasi(module, archive, meter, payload.envVars ?? {}, null, { memory64: driver.memory64 });
   const instance = new WebAssembly.Instance(module, host.imports);
   host.wasi.initialize(instance as any);
   (instance.exports as any).wasm_init();
-  const handle = invoke(instance, driver.initMethod, [[1, "/stdlib"]])[1] as bigint;
+  const handle = (driver.memory64 ? invoke64 : invoke)(instance, driver.initMethod, [[1, "/stdlib"]])[1] as bigint;
   if (!handle) throw new Error("Interpreter initialization failed");
 
   const ctx: WasmifyContext = { instance, handle, host };
@@ -215,12 +217,13 @@ export function bootWasmifySession(
   const { workspace, cwd } = options;
   const meter = budget(limits.fuel);
   const host = createWasi(module, archive, meter, {}, workspace.root, {
+    memory64: driver.memory64,
     workspaceDisabled: () => workspace.disabled === true,
   });
   const instance = new WebAssembly.Instance(module, host.imports);
   host.wasi.initialize(instance as any);
   (instance.exports as any).wasm_init();
-  const handle = invoke(instance, driver.initMethod, [[1, "/stdlib"]])[1] as bigint;
+  const handle = (driver.memory64 ? invoke64 : invoke)(instance, driver.initMethod, [[1, "/stdlib"]])[1] as bigint;
   if (!handle) throw new Error("Interpreter initialization failed");
 
   const ctx: WasmifyContext = { instance, handle, host };
@@ -246,6 +249,7 @@ export function restoreWasmifySession(
   const { workspace, cwd } = options;
   const meter = budget(limits.fuel);
   const host = createWasi(module, archive, meter, {}, workspace.root, {
+    memory64: driver.memory64,
     workspaceDisabled: () => workspace.disabled === true,
   });
   const instance = new WebAssembly.Instance(module, host.imports);
@@ -254,7 +258,11 @@ export function restoreWasmifySession(
   const { handle, memoryPages, readPage: readSnapshotPage } = snapshot;
   const memory = memoryOf(instance);
   const currentPages = memoryPageCount(memory);
-  if (memoryPages > currentPages) memory.grow(memoryPages - currentPages);
+  if (memoryPages > currentPages) {
+    const delta = memoryPages - currentPages;
+    if (driver.memory64) (memory as any).grow(BigInt(delta));
+    else memory.grow(delta);
+  }
   for (let page = 0; page < memoryPages; page++) {
     const data = readSnapshotPage(page);
     if (data) writePage(memory, page, data);

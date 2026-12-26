@@ -84,3 +84,26 @@ export function invoke(instance: WebAssembly.Instance, method: string, fields: M
   e.wasm_free(out);
   return result;
 }
+
+// wasmify's memory64 bridge returns a pointer to two little-endian u64s.
+// The descriptor belongs to the bridge. The caller owns both byte buffers.
+export function invoke64(instance: WebAssembly.Instance, method: string, fields: MessageField[]): DecodedMessage {
+  const e = instance.exports as any;
+  const input = message(fields);
+  const size = BigInt(input.length);
+  const ptr: bigint = e.wasm_alloc(size);
+  if (!ptr) throw new Error("Interpreter allocation failed");
+  new Uint8Array(e.memory.buffer, Number(ptr), input.length).set(input);
+  const descriptor: bigint = e[method](ptr, size);
+  e.wasm_free(ptr);
+  if (!descriptor) throw new Error("Missing interpreter response");
+  const view = new DataView(e.memory.buffer, Number(descriptor), 16);
+  const out = view.getBigUint64(0, true);
+  const len = view.getBigUint64(8, true);
+  try {
+    if (len > 131072n) throw new Error("Interpreter response limit exceeded");
+    return decode(new Uint8Array(e.memory.buffer, Number(out), Number(len)));
+  } finally {
+    e.wasm_free(out);
+  }
+}

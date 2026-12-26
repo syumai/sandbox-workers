@@ -281,3 +281,26 @@ test("python: canSnapshot() is false while the guest holds an open file descript
   session.execute({ code: "__leaked_fh.close()" });
   assert.equal(session.canSnapshot(), true);
 });
+
+test("perl: open handles prevent snapshots and UTF-8 output survives restore", () => {
+  const options = { workspace: new Workspace(), cwd: "/workspace" };
+  const session = bootWasmifySession(perlModule, perlArchive, perlDriver, options, PERL_LIMITS);
+  const opened = session.execute({
+    code: 'our $fh; open($fh, ">", "out.txt") or die $!; print $fh "hello"; 1;',
+  });
+  assert.equal(opened.error, undefined);
+  assert.equal(session.canSnapshot(), false);
+  assert.equal(session.execute({ code: "close($fh) or die $!; 1;" }).error, undefined);
+  assert.equal(session.canSnapshot(), true);
+
+  const restored = restoreWasmifySession(
+    perlModule, perlArchive, perlDriver, options, captureSnapshot(session), PERL_LIMITS,
+  );
+  const read = restored.execute({
+    code: 'open(my $f, "<", "out.txt") or die $!; print "世界"; [scalar <$f>, $ENV{NAME}];',
+    envVars: { NAME: "日本語" },
+  });
+  assert.equal(read.error, undefined);
+  assert.deepEqual(read.logs, { stdout: ["世界"], stderr: [] });
+  assert.deepEqual(read.results, [{ json: ["hello", "日本語"] }]);
+});

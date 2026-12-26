@@ -3,7 +3,7 @@
 // `@sandbox-workers/interpreter/wasmify`'s runWasmify/bootWasmifySession/
 // restoreWasmifySession drive. Ported from the Perl branches of
 // the pre-split, now-deleted embedded.mjs.
-import { invoke } from "@sandbox-workers/interpreter/wasmify";
+import { invoke64 } from "@sandbox-workers/interpreter/wasmify";
 
 const encoder = new TextEncoder();
 const decode = (bytes) => new TextDecoder().decode(bytes);
@@ -11,11 +11,12 @@ const hexEncode = (str) =>
   Array.from(encoder.encode(str), (b) => b.toString(16).padStart(2, "0")).join("");
 
 const PERL_SESSION_BOOT = `use utf8;
-binmode(STDOUT, ':encoding(UTF-8)');
-binmode(STDERR, ':encoding(UTF-8)');
 use JSON::PP;
 use Cwd qw(getcwd);
 sub __sandbox_session_execute {
+    # perl_eval installs new capture handles on each invocation.
+    binmode(STDOUT, ":utf8");
+    binmode(STDERR, ":utf8");
     my ($__sandbox_src_hex, $__sandbox_cwd_hex, $__sandbox_env_hex) = @_;
     my $__sandbox_src = pack("H*", $__sandbox_src_hex);
     utf8::decode($__sandbox_src);
@@ -64,7 +65,7 @@ sub __sandbox_session_execute {
 // the only shape either driver above ever returns) followed by the string
 // itself, then the stdout/stderr captured during the call.
 function invokePerlRaw(instance, handle, code) {
-  const bytes = invoke(instance, "w_0_8", [
+  const bytes = invoke64(instance, "w_0_8", [
     [1, handle],
     [2, code],
   ])[1];
@@ -107,6 +108,7 @@ function evaluatePerlRaw(instance, handle, host, code) {
 
 /** The Perl `WasmifyDriver` (see `@sandbox-workers/interpreter/wasmify`). */
 export const perlDriver = {
+  memory64: true,
   initMethod: "w_0_16",
   sessionBoot: PERL_SESSION_BOOT,
   evaluate(ctx, code) {
@@ -164,10 +166,10 @@ if ($__sandbox_err) {
 JSON::PP->new->allow_nonref->utf8->encode($__sandbox_envelope);`;
     // Unlike evaluate()/evaluatePerlRaw, a guest-level `die` here must come
     // back as a regular `{results: [], error: {name: "PerlError", ...}}`
-    // result, not a thrown JS error -- so this calls invoke() directly and
+    // result, not a thrown JS error -- so this calls invoke64() directly and
     // parses the raw w_0_8 response itself, matching invokePerlRaw's shape
     // but handling status 1 (a die/exception) as data instead of a throw.
-    const bytes = invoke(ctx.instance, "w_0_8", [
+    const bytes = invoke64(ctx.instance, "w_0_8", [
       [1, ctx.handle],
       [2, driverCode],
     ])[1];
