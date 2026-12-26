@@ -1,11 +1,11 @@
 ---
 title: Perl
-description: Execute code with Perl 5.42.2 (goccy/perl-wasm v0.2.1) inside a dedicated Wasm Worker.
+description: Execute code with Perl 5.44.0 (goccy/perl-wasm v0.3.2) inside a dedicated Wasm Worker.
 ---
 
 Package: `@sandbox-workers/perl`. Code is a script: the value of the last expression is the result. Env vars are available as `%ENV`, e.g. `$ENV{NAME}`. The wrapper uses JSON::PP for values and captures stdout. Includes a read-only standard library; CPAN installations and arbitrary native extensions are unavailable.
 
-Engine: Perl 5.42.2 compiled to Wasm by [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.2.1.
+Engine: Perl 5.44.0 compiled to Wasm by [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2.
 
 ## Deploy
 

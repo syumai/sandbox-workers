@@ -21,6 +21,7 @@ import {
   PreopenDirectory,
   ConsoleStdout,
 } from "@bjorn3/browser_wasi_shim";
+import { adaptMemory64 } from "./wasi64.js";
 import { unzipSync } from "fflate";
 import { ExecutionLimitError, WORKSPACE_TAG } from "@sandbox-workers/core";
 
@@ -141,6 +142,7 @@ export interface WasiHost {
 }
 
 export interface CreateWasiOptions {
+  memory64?: boolean;
   /**
    * A getter, not a captured boolean: the sandbox can flip
    * `workspace.disabled` between executions of the same durable session
@@ -212,6 +214,10 @@ export function createWasi(
   );
   const imports: any = {};
   for (const { module: ns, name, kind } of WebAssembly.Module.imports(module)) {
+    if (options.memory64 && ns === "env" && name === "__cpp_exception" && (kind as string) === "tag") {
+      (imports.env ??= {})[name] = new (WebAssembly as any).Tag({ parameters: ["i64"] });
+      continue;
+    }
     if (kind !== "function") throw new Error(`Unsupported import ${ns}.${name}`);
     (imports[ns] ??= {})[name] = () => {
       throw new Error(`Unsupported host capability: ${ns}.${name}`);
@@ -299,6 +305,7 @@ export function createWasi(
   imports.wasi_snapshot_preview1.fd_readdir = (fd: number, ...rest: any[]) =>
     isWorkspaceFd(fd) && workspaceDisabled() ? EACCES : readdir(fd, ...rest);
   imports.wasi_snapshot_preview1.path_filestat_mode = () => 63;
+  if (options.memory64) adaptMemory64(wasi, imports, workspaceDisabled);
   imports.sandbox = { tick: meter.tick };
   return {
     wasi,

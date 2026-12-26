@@ -6,7 +6,7 @@ Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, a
 | ----------------------------- | --------------------------------------------------------------------- | ----------------------------- |
 | `packages/javascript`         | SpiderMonkey Wasm from goccy/spidermonkey-wasm, host adapter, and Worker | `@sandbox-workers/javascript` |
 | `packages/python`             | CPython 3.14.6 Wasm from goccy/python-wasm, standard library, and Worker | `@sandbox-workers/python`     |
-| `packages/perl`               | Perl 5.42.2 Wasm from goccy/perl-wasm, standard library, and Worker  | `@sandbox-workers/perl`       |
+| `packages/perl`               | Perl 5.44.0 Wasm from goccy/perl-wasm, standard library, and Worker  | `@sandbox-workers/perl`       |
 | `packages/ruby`               | CRuby 4.0.0 Wasm from ruby.wasm, standard library, and Worker        | `@sandbox-workers/ruby`       |
 | `packages/cli`                | Shared runtime initializer                                           | `@sandbox-workers/cli`        |
 | `website`                     | Blume documentation site                                             | Private workspace package     |
@@ -20,7 +20,7 @@ Version 0.1.0 packages are published on npm under the `@sandbox-workers` scope. 
 
 - [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 — SpiderMonkey 162
 - [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0 — CPython 3.14.6
-- [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.2.1 — Perl 5.42.2
+- [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2 — Perl 5.44.0
 - [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 — CRuby 4.0.0
 
 This project doesn't build these interpreters itself: it downloads each upstream Wasm binary, verifies it by SHA-256 against `scripts/runtime-sources.json`, adds fuel metering and memory caps with Binaryen, and wraps the result in a Worker.
@@ -121,7 +121,7 @@ One sandbox can hold contexts of several languages at once, all sharing the same
 
 ## Develop the Playground
 
-Requires Node.js 22.12 or later (tested with 24.18) and pnpm 10.34.10.
+Use Node.js 24 or later for development and tests (the Perl engine uses WebAssembly memory64) and pnpm 10.34.10.
 
 ```sh
 ppnpm add --frozen-lockfile

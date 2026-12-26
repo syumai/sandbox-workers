@@ -3,7 +3,7 @@ export const perlRuntime = {
   name: "Perl",
   package: "@sandbox-workers/perl",
   version: "0.2.0",
-  engine: "Perl 5.42.2 / goccy v0.2.1",
+  engine: "Perl 5.44.0 / goccy v0.3.2",
   enabled: true,
   mode: "script",
   capabilities: [

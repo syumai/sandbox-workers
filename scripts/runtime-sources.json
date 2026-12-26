@@ -16,12 +16,12 @@
   },
   {
     "file": "perl.wasm",
-    "url": "https://github.com/goccy/perl-wasm/releases/download/v0.2.1/perl.wasm",
-    "sha256": "d45690b993475e3de8674683c15cf448a11de3a9d730e068a58627a265a6cfd2"
+    "url": "https://github.com/goccy/perl-wasm/releases/download/v0.3.2/perl.wasm",
+    "sha256": "3fcf377eba4b7558425e06a6deef20c279c368b9f5e53a15e8a7b8f425cc77ac"
   },
   {
     "file": "perl.zip",
-    "url": "https://github.com/goccy/perl-wasm/releases/download/v0.2.1/perl_stdlib.zip",
-    "sha256": "92a66c9744c671d8aca2af6e9c3a1e1e3aebe603debc441b3d7e9ec1aac0e1b1"
+    "url": "https://github.com/goccy/perl-wasm/releases/download/v0.3.2/perl_stdlib.zip",
+    "sha256": "4d6639c24b20f022d3ce1b671bfa7294df56e9fc4104b69eeac8261f802dc133"
   }
 ]

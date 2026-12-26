@@ -42,11 +42,11 @@ export async function instrument(input, output, maxPages = 1024) {
   // the way back out, or the module reverts to unshared and its thread-spawn /
   // Atomics imports no longer validate.
   wat = wat.replace(
-    /\(memory (\$[^\s()]+) (\d+)(?: \d+)?( shared)?\)/,
-    (_, name, initial, shared = "") => {
+    /\(memory (\$[^\s()]+)( i64)? (\d+)(?: \d+)?( shared)?\)/,
+    (_, name, width = "", initial, shared = "") => {
       memories++;
       if (+initial > maxPages) throw new Error("Initial memory exceeds budget");
-      return `(memory ${name} ${initial} ${maxPages}${shared})`;
+      return `(memory ${name}${width} ${initial} ${maxPages}${shared})`;
     },
   );
   if (!loops || memories !== 1)
@@ -66,7 +66,8 @@ export async function instrument(input, output, maxPages = 1024) {
       // Required to validate the JavaScript engine's shared memory and any
       // atomic instructions it contains (Atomics is deleted from the guest's
       // globalThis, but the compiled Wasm module can still use these ops).
-      binaryen.Features.Atomics,
+      binaryen.Features.Atomics |
+      (m.getMemoryInfo().is64 ? binaryen.Features.Memory64 : 0),
   );
   if (!out.validate()) throw new Error("Invalid metered engine");
   await writeFile(output + ".tmp", out.emitBinary());

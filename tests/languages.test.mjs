@@ -59,6 +59,20 @@ for (const [language, samples] of Object.entries(cases)) {
     assert.deepEqual(r.logs.stderr, []);
     assert.equal(r.error, undefined);
   });
+  if (language === "perl") {
+    test("perl: memory64 preserves UTF-8 environment pointers and output", async () => {
+      const result = await run('print "世界"; ["$^V", $ENV{A}, $ENV{B}, $ENV{C}]', {
+        A: "日本語", B: "two", C: "三",
+      });
+      assert.deepEqual(result.results, [{ json: ["v5.44.0", "日本語", "two", "三"] }]);
+      assert.deepEqual(result.logs, { stdout: ["世界"], stderr: [] });
+    });
+    test("perl: the standard library is read-only and output is bounded", async () => {
+      const result = await run('open(my $f, ">", "/stdlib/test") ? "bad" : "denied"');
+      assert.deepEqual(result.results, [{ text: "denied" }]);
+      await assert.rejects(run('print "a" x 33000; 1;'), /Output limit exceeded/);
+    });
+  }
   if (language === "python") {
     test("python: decimal, fractions and statistics work with bundled libmpdec", async () => {
       const r = await run(`from decimal import Decimal
