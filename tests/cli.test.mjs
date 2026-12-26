@@ -109,6 +109,12 @@ test("shared CLI: init javascript,python generates one config pair per runtime",
   readFileSync(join(dir, "javascript.js"), "utf8");
   readFileSync(join(dir, "python.js"), "utf8");
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  const workspace = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(pkg.packageManager, workspace.packageManager);
+  assert.equal(pkg.devDependencies.cf, workspace.devDependencies.cf);
+  const permissions = readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8");
+  assert.match(permissions, /esbuild: true/);
+  assert.match(permissions, /workerd: true/);
   assert.deepEqual(pkg.dependencies, {
     "@sandbox-workers/javascript":
       pkg.dependencies["@sandbox-workers/javascript"],

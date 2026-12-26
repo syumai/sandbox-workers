@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {
+  packageManager,
   pnpmConfig,
   tools,
   cloudflareConfig,
@@ -221,7 +222,7 @@ files["package.json"] =
   JSON.stringify(
     {
       name: "sandbox-runtimes",
-      packageManager: "pnpm@12.31.0",
+      packageManager,
       private: true,
       type: "module",
       engines: { node: ">=24" },

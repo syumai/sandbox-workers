@@ -1,4 +1,5 @@
 // Shared by the npm initializer and the standalone source templates.
+export const packageManager = "pnpm@12.31.0";
 export const tools = { cf: "1.4.0", wrangler: "4.177.0" };
 
 export function cloudflareConfig(language, contexts, standalone = false) {

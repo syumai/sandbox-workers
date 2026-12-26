@@ -395,7 +395,7 @@ straight from `@sandbox-workers/core` (phase 4: the pre-split, top-level
 runtime directory, including its one-line re-export stubs, is deleted). Because
 these modules import the built core package, the root `test` script builds
 core (and `@sandbox-workers/interpreter`) first
-(`pnpm --filter @sandbox-workers/core build && pnpm --filter @sandbox-workers/interpreter build && node --test tests/*.test.mjs`).
+(`vp run build:shared && vp test run`).
 
 Additions to `Workspace`:
 

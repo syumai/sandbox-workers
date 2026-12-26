@@ -1,4 +1,5 @@
 import {
+  packageManager,
   pnpmConfig,
   tools,
   cloudflareConfig,
@@ -27,7 +28,7 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
     private: true,
     type: "module",
     license: "MIT",
-    packageManager: "pnpm@12.31.0",
+    packageManager,
     scripts: {
       build: "node build.mjs",
       dev: "cf dev",

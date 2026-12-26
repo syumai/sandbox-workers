@@ -102,7 +102,7 @@ export function createTestState(options?: {
 // `createTestState()`, and throws (`node:assert/strict`) on the first
 // contract violation found. Deliberately not a `node:test` file itself --
 // wrap the call in whatever test framework the caller already uses (see
-// tests/conformance.test.mjs in this repo for a `node:test` example).
+// tests/conformance.test.mjs in this repo for a Vitest example).
 
 /** A minimal guest program and the text of its expected single result. */
 export interface ConformanceProgram {
