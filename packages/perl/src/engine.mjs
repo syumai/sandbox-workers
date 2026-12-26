@@ -3,10 +3,10 @@
 // `@sandbox-workers/interpreter/wasmify`'s runWasmify/bootWasmifySession/
 // restoreWasmifySession drive. Ported from the Perl branches of
 // the pre-split, now-deleted embedded.mjs.
-import { invoke64 } from "@sandbox-workers/interpreter/wasmify";
+import { invokePerlRaw } from "@sandbox-engines/perl/driver";
 
 const encoder = new TextEncoder();
-const decode = (bytes) => new TextDecoder().decode(bytes);
+
 const hexEncode = (str) =>
   Array.from(encoder.encode(str), (b) => b.toString(16).padStart(2, "0")).join(
     "",
@@ -62,40 +62,6 @@ sub __sandbox_session_execute {
 }
 "booted"`;
 
-// Raw response decode for the Perl embedding's invoke (w_0_8): a status
-// byte, then either an error string, or a value-encoding tag (4 == string,
-// the only shape either driver above ever returns) followed by the string
-// itself, then the stdout/stderr captured during the call.
-function invokePerlRaw(instance, handle, code) {
-  const bytes = invoke64(instance, "w_0_8", [
-    [1, handle],
-    [2, code],
-  ])[1];
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let offset = 0;
-  const byte = () => view.getUint8(offset++);
-  const string = () => {
-    const n = view.getUint32(offset, true);
-    offset += 4;
-    const s = decode(bytes.subarray(offset, offset + n));
-    offset += n;
-    return s;
-  };
-  const status = byte();
-  let result;
-  if (status === 1) {
-    result = { ok: false, error: string().replace(/\n+$/, "") };
-  } else if (status === 0) {
-    const tag = byte();
-    if (tag !== 4) throw new Error("Invalid Perl result");
-    byte();
-    result = { ok: true, value: string() };
-  } else throw new Error("Perl exited without returning a result");
-  const stdout = string(),
-    stderr = string();
-  return { ...result, stdout, stderr };
-}
-
 // Captures stdout/stderr into `host`, throws on an interpreter-level
 // failure, and returns the driver's string result. Used for
 // `driver.evaluate` (PERL_SESSION_BOOT at session boot; there is no
@@ -105,6 +71,7 @@ function evaluatePerlRaw(instance, handle, host, code) {
   if (out.stdout) host.capture("log", out.stdout);
   if (out.stderr) host.capture("error", out.stderr);
   if (!out.ok) throw new Error(out.error || "Perl execution failed");
+  if (typeof out.value !== "string") throw new Error("Invalid Perl envelope");
   return out.value;
 }
 
@@ -170,46 +137,15 @@ if ($__sandbox_err) {
   $__sandbox_envelope = { results => \\@__sandbox_results, error => undef };
 }
 JSON::PP->new->allow_nonref->utf8->encode($__sandbox_envelope);`;
-    // Unlike evaluate()/evaluatePerlRaw, a guest-level `die` here must come
-    // back as a regular `{results: [], error: {name: "PerlError", ...}}`
-    // result, not a thrown JS error -- so this calls invoke64() directly and
-    // parses the raw w_0_8 response itself, matching invokePerlRaw's shape
-    // but handling status 1 (a die/exception) as data instead of a throw.
-    const bytes = invoke64(ctx.instance, "w_0_8", [
-      [1, ctx.handle],
-      [2, driverCode],
-    ])[1];
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    let offset = 0;
-    const byte = () => view.getUint8(offset++);
-    const string = () => {
-      const n = view.getUint32(offset, true);
-      offset += 4;
-      const s = decode(bytes.subarray(offset, offset + n));
-      offset += n;
-      return s;
-    };
-    const status = byte();
-    let results, error;
-    if (status === 1) {
-      error = {
-        name: "PerlError",
-        message: string().replace(/\n+$/, ""),
-        traceback: [],
+    const out = invokePerlRaw(ctx.instance, ctx.handle, driverCode);
+    if (out.stdout) ctx.host.capture("log", out.stdout);
+    if (out.stderr) ctx.host.capture("error", out.stderr);
+    if (!out.ok)
+      return {
+        results: [],
+        error: { name: "PerlError", message: out.error, traceback: [] },
       };
-      results = [];
-    } else if (status === 0) {
-      const tag = byte();
-      if (tag !== 4) throw new Error("Invalid Perl result");
-      byte();
-      const envelope = JSON.parse(string());
-      results = envelope.results;
-      error = envelope.error ?? undefined;
-    } else throw new Error("Perl exited without returning a result");
-    const stdout = string(),
-      stderr = string();
-    if (stdout) ctx.host.capture("log", stdout);
-    if (stderr) ctx.host.capture("error", stderr);
-    return { results, error };
+    if (typeof out.value !== "string") throw new Error("Invalid Perl envelope");
+    return JSON.parse(out.value);
   },
 };
