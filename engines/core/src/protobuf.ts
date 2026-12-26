@@ -93,6 +93,7 @@ export function invoke64(
   instance: WebAssembly.Instance,
   method: string,
   fields: MessageField[],
+  maxResponseBytes = 131072,
 ): DecodedMessage {
   const e = instance.exports as any;
   const input = message(fields);
@@ -107,7 +108,8 @@ export function invoke64(
   const out = view.getBigUint64(0, true);
   const len = view.getBigUint64(8, true);
   try {
-    if (len > 131072n) throw new Error("Interpreter response limit exceeded");
+    if (len > BigInt(maxResponseBytes))
+      throw new Error("Interpreter response limit exceeded");
     return decode(new Uint8Array(e.memory.buffer, Number(out), Number(len)));
   } finally {
     e.wasm_free(out);

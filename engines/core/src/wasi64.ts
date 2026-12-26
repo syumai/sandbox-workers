@@ -8,6 +8,7 @@ export function adaptMemory64(
   wasi: WASI,
   imports: any,
   disabled: () => boolean,
+  mountFds: ReadonlyMap<string, number>,
 ) {
   const base = imports.wasi_snapshot_preview1;
   const memory = () => wasi.inst.exports.memory.buffer;
@@ -48,7 +49,7 @@ export function adaptMemory64(
     base.clock_time_get(Number(id), precision, Number(out));
   allowed.random_get = (ptr, size) =>
     base.random_get(Number(ptr), Number(size));
-  const workspaceFd = preopens === 6 ? 5 : -1;
+  const workspaceFd = mountFds.get("workspace") ?? -1;
   allowed.path_open = (
     n,
     flags,
@@ -189,15 +190,8 @@ export function adaptMemory64(
     const name = new TextDecoder().decode(
       raw.subarray(0, slash < 0 ? len : slash),
     );
-    const n =
-      name === "workspace"
-        ? 5
-        : name === "dev"
-          ? 4
-          : name === "stdlib"
-            ? 3
-            : -1;
-    if (n < 0 || n >= preopens) return null;
+    const n = mountFds.get(name);
+    if (n === undefined) return null;
     const skip = slash < 0 ? len : slash + 1;
     return { n, path: Number(ptr) + skip, length: len - skip };
   }

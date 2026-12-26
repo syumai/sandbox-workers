@@ -17,7 +17,11 @@ import {
 } from "@bjorn3/browser_wasi_shim";
 import { adaptMemory64 } from "./wasi64.js";
 import { unzipSync } from "fflate";
-import { ExecutionLimitError, WORKSPACE_TAG } from "./index.js";
+import {
+  ExecutionLimitError,
+  WORKSPACE_TAG,
+  type ReadonlyMount,
+} from "./index.js";
 
 export { ExecutionLimitError };
 
@@ -135,6 +139,9 @@ export interface WasiHost {
 
 export interface CreateWasiOptions {
   memory64?: boolean;
+  mounts?: Record<string, ReadonlyMount>;
+  outputBytes?: number;
+  outputChunks?: number;
   /**
    * A getter, not a captured boolean: the sandbox can flip
    * `workspace.disabled` between executions of the same durable session
@@ -162,7 +169,11 @@ export function createWasi(
   const capture = (level: "log" | "error", text: string) => {
     size += new TextEncoder().encode(text).length;
     if (!text) return;
-    if (size > 32768 || chunks.stdout.length + chunks.stderr.length >= 200)
+    if (
+      size > (options.outputBytes ?? 32768) ||
+      chunks.stdout.length + chunks.stderr.length >=
+        (options.outputChunks ?? 200)
+    )
       throw new ExecutionLimitError("Output limit exceeded");
     (level === "log" ? chunks.stdout : chunks.stderr).push(text);
   };
@@ -198,6 +209,51 @@ export function createWasi(
   ];
   if (workspaceDir)
     preopens.push(new MountedPreopenDirectory("/workspace", workspaceDir));
+  // Append extra preopens. Existing workspace snapshots rely on fds 3, 4 and 5.
+  const mountFds = new Map([
+    ["stdlib", 3],
+    ["dev", 4],
+  ]);
+  if (workspaceDir) mountFds.set("workspace", 5);
+  for (const [path, mount] of Object.entries(options.mounts ?? {})) {
+    if (
+      !/^\/[a-zA-Z0-9_-]+$/.test(path) ||
+      path === "/workspace" ||
+      mountFds.has(path.slice(1))
+    )
+      throw new Error("Invalid or reserved mount path: " + path);
+    if (mount.readonly !== true)
+      throw new Error("Only read-only mounts are supported");
+    const dir = new Directory(new Map());
+    for (const [name, data] of Object.entries(mount.files)) {
+      const parts = name.split("/");
+      if (
+        parts.some(
+          (part) =>
+            !part || part === "." || part === ".." || part.includes("\0"),
+        )
+      )
+        throw new Error("Invalid file path: " + name);
+      let parent = dir;
+      for (const part of parts.slice(0, -1)) {
+        if (!parent.contents.has(part))
+          parent.contents.set(part, new Directory(new Map()));
+        const child = parent.contents.get(part);
+        if (!(child instanceof Directory))
+          throw new Error("File path conflict: " + name);
+        parent = child;
+      }
+      const leaf = parts.at(-1)!;
+      if (parent.contents.has(leaf))
+        throw new Error("File path conflict: " + name);
+      parent.contents.set(
+        leaf,
+        new File(new Uint8Array(data), { readonly: true }),
+      );
+    }
+    mountFds.set(path.slice(1), 3 + preopens.length);
+    preopens.push(new MountedPreopenDirectory(path, dir));
+  }
   const wasi = new WASI(
     ["sandbox"],
     Object.entries(envVars).map(([key, value]) => `${key}=${value}`),
@@ -331,7 +387,8 @@ export function createWasi(
   imports.wasi_snapshot_preview1.fd_readdir = (fd: number, ...rest: any[]) =>
     isWorkspaceFd(fd) && workspaceDisabled() ? EACCES : readdir(fd, ...rest);
   imports.wasi_snapshot_preview1.path_filestat_mode = () => 63;
-  if (options.memory64) adaptMemory64(wasi, imports, workspaceDisabled);
+  if (options.memory64)
+    adaptMemory64(wasi, imports, workspaceDisabled, mountFds);
   imports.sandbox = { tick: meter.tick };
   return {
     wasi,

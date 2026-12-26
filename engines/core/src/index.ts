@@ -8,3 +8,37 @@ export class ExecutionLimitError extends Error {
     this.name = "ExecutionLimitError";
   }
 }
+
+export interface SandboxOptions {
+  env?: Record<string, string>;
+  cwd?: string;
+  mounts?: Record<string, ReadonlyMount>;
+  limits?: Partial<ExecutionLimits>;
+}
+
+export interface ReadonlyMount {
+  readonly: true;
+  files: Record<string, Uint8Array>;
+}
+
+export interface ExecutionLimits {
+  fuel: number;
+  codeBytes: number;
+  outputBytes: number;
+  outputChunks: number;
+  resultBytes: number;
+  interpreterResponseBytes: number;
+}
+
+export type EvaluationResult = { stdout: string; stderr: string } & (
+  | { ok: true; value: unknown }
+  | { ok: false; error: { name: string; message: string } }
+);
+
+export interface Sandbox {
+  readonly invalid: boolean;
+  evaluate(code: string): Promise<EvaluationResult>;
+  close(): void;
+}
+
+export type SandboxFactory = (options?: SandboxOptions) => Promise<Sandbox>;
