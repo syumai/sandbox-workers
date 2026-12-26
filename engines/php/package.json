@@ -1,0 +1,48 @@
+{
+  "name": "@sandbox-engines/php",
+  "version": "0.2.1",
+  "type": "module",
+  "license": "SEE LICENSE IN THIRD_PARTY_NOTICES.md",
+  "files": [
+    "dist",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "licenses"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "workerd": "./dist/worker.mjs",
+      "node": "./dist/node.mjs",
+      "default": "./dist/worker.mjs"
+    },
+    "./engine.wasm": "./dist/engine.wasm"
+  },
+  "dependencies": {
+    "@sandbox-engines/core": "workspace:*"
+  },
+  "scripts": {
+    "build": "node ../build.mjs",
+    "prepack": "pnpm run build"
+  },
+  "description": "Run PHP in a WebAssembly sandbox on Node.js and workerd",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syumai/sandbox-workers.git",
+    "directory": "engines/php"
+  },
+  "homepage": "https://github.com/syumai/sandbox-workers/tree/main/engines/php#readme",
+  "bugs": {
+    "url": "https://github.com/syumai/sandbox-workers/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sandbox",
+    "webassembly",
+    "wasi",
+    "workerd",
+    "php"
+  ]
+}

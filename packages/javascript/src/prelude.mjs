@@ -190,10 +190,12 @@ export const javascriptSessionPrelude = `(() => {
   };
   const replacer = (_key, value) =>
     typeof value === "bigint" ? \`\${value}n\` : value;
-  const mapResult = (value) => {
+  const mapResult = (value, direct) => {
     if (value === undefined) return [];
     let entry;
-    if (typeof value === "object" && value !== null) {
+    const scalar = value === null || typeof value === "string" ||
+      typeof value === "boolean" || Number.isFinite(value);
+    if ((typeof value === "object" && value !== null) || (direct && scalar)) {
       entry = { json: JSON.parse(JSON.stringify(value, replacer)) };
     } else {
       entry = { text: formatText(value) };
@@ -257,7 +259,7 @@ export const javascriptSessionPrelude = `(() => {
   // have reached its finally block by the time this runs, UNLESS the guest
   // awaited something that never settles (there are no timers in this
   // sandbox) — that case is reported as an error rather than hanging.
-  function end(expectAsync) {
+  function end(expectAsync, direct) {
     const logs = { stdout: stdout.slice(), stderr: stderr.slice() };
     if (capturedError !== undefined) {
       return JSON.stringify({ ok: false, results: [], error: capturedError, logs });
@@ -275,7 +277,7 @@ export const javascriptSessionPrelude = `(() => {
         logs,
       });
     }
-    return JSON.stringify({ ok: true, results: hasCapture ? mapResult(capturedValue) : [], logs });
+    return JSON.stringify({ ok: true, results: hasCapture ? mapResult(capturedValue, direct) : [], logs });
   }
 
   globalThis.__sandboxSession = { reset, setResult, setError, markDone, end };

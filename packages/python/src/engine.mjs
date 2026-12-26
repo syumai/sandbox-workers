@@ -3,7 +3,7 @@
 // `@sandbox-workers/interpreter/wasmify`'s runWasmify/bootWasmifySession/
 // restoreWasmifySession drive. Ported from the Python branches of
 // the pre-split, now-deleted embedded.mjs.
-import { invoke } from "@sandbox-workers/interpreter/wasmify";
+import { invoke } from "@sandbox-engines/core/protobuf";
 
 const encoder = new TextEncoder();
 const decode = (bytes) => new TextDecoder().decode(bytes);
@@ -77,7 +77,7 @@ def __sandbox_run(src):
     if last is not None:
         return eval(compile(last, "<sandbox>", "eval"), globals())
     return None
-def __sandbox_session_execute(src_hex, cwd_hex, env_hex):
+def __sandbox_session_execute(src_hex, cwd_hex, env_hex, direct=False):
     __sandbox_cwd = __sandbox_json.loads(bytes.fromhex(cwd_hex))
     __sandbox_envvars = __sandbox_json.loads(bytes.fromhex(env_hex))
     __sandbox_os.environ.clear()
@@ -90,7 +90,7 @@ def __sandbox_session_execute(src_hex, cwd_hex, env_hex):
         __sandbox_value = __sandbox_run(__sandbox_json.loads(bytes.fromhex(src_hex)))
         if __sandbox_value is None:
             __sandbox_results = []
-        elif isinstance(__sandbox_value, (dict, list)):
+        elif direct or isinstance(__sandbox_value, (dict, list)):
             try:
                 __sandbox_json.dumps(__sandbox_value, allow_nan=False)
                 __sandbox_results = [{"json": __sandbox_value}]
@@ -154,12 +154,12 @@ export const pythonDriver = {
   evaluate(ctx, code) {
     return evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, code);
   },
-  sessionExecute(ctx, { code, cwd, envVars }) {
+  sessionExecute(ctx, { code, cwd, envVars, direct = false }) {
     const result = evaluatePythonRaw(
       ctx.instance,
       ctx.handle,
       ctx.host,
-      `__sandbox_session_execute('${hex(code)}', '${hex(cwd)}', '${hex(envVars ?? {})}')`,
+      `__sandbox_session_execute('${hex(code)}', '${hex(cwd)}', '${hex(envVars ?? {})}'${direct ? ", True" : ""})`,
     );
     const envelope = JSON.parse(result);
     return {

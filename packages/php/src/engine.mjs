@@ -1,13 +1,10 @@
-import { WorkspaceDirectory } from "@sandbox-workers/core";
+import { WorkspaceDirectory } from "@sandbox-engines/core/files";
 import {
   budget,
   createWasi,
   ExecutionLimitError,
-} from "@sandbox-workers/interpreter/wasi";
-import {
-  invoke,
-  ResponseLimitError,
-} from "@sandbox-workers/interpreter/wasmify";
+} from "@sandbox-engines/core/wasi";
+import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
 import { driver } from "./driver.mjs";
 
 function stop(message) {
@@ -56,6 +53,8 @@ export function runPHP(module, payload, limits) {
   const tmp = temporaryDirectory();
   const host = createWasi(module, null, meter, payload.envVars, tmp, {
     workspacePath: "/tmp",
+    outputBytes: limits.outputBytes,
+    outputChunks: limits.outputChunks,
   });
   const instance = new WebAssembly.Instance(module, host.imports);
   host.wasi.initialize(instance);
@@ -78,16 +77,18 @@ export function runPHP(module, payload, limits) {
   );
   const status = header.getUint32(0, true);
   const size = header.getUint32(4, true);
-  if (status === 3 || response.length - 8 > 32768)
+  if (status === 3 || response.length - 8 > (limits.outputBytes ?? 32768))
     stop("Output limit exceeded");
   if (size > response.length - 8) throw new Error("Invalid PHP output");
   const decoder = new TextDecoder();
   host.capture("log", decoder.decode(response.subarray(8, 8 + size)));
   host.capture("error", decoder.decode(response.subarray(8 + size)));
   const logs = host.logs;
-  if (logs.stdout.length + logs.stderr.length > 200)
+  const direct = payload.direct ? { output: host.output } : {};
+  if (logs.stdout.length + logs.stderr.length > (limits.outputChunks ?? 200))
     stop("Output limit exceeded");
   const failure = (name, message) => ({
+    ...direct,
     usage,
     logs,
     results: [],
@@ -108,7 +109,7 @@ export function runPHP(module, payload, limits) {
       logs.stderr.join("\n") || "PHP exited with status " + status,
     );
   const file = tmp.contents.get("result.json");
-  if (!file) return { usage, logs, results: [] };
+  if (!file) return { ...direct, usage, logs, results: [] };
   if (!file.data || file.data.length > 65536) stop("Result limit exceeded");
   const result = JSON.parse(decoder.decode(file.data));
   if (typeof result?.name === "string" && typeof result.message === "string")
@@ -117,6 +118,10 @@ export function runPHP(module, payload, limits) {
   const results =
     value == null
       ? []
-      : [typeof value === "object" ? { json: value } : { text: String(value) }];
-  return { usage, logs, results };
+      : [
+          payload.direct || typeof value === "object"
+            ? { json: value }
+            : { text: String(value) },
+        ];
+  return { ...direct, usage, logs, results };
 }

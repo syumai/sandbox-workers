@@ -8,11 +8,19 @@
 // shared, as built TypeScript, by both the sandbox Durable Object
 // (`packages/core/src/sandbox.ts`) and every runtime Worker's interpreter
 // Durable Object (`InterpreterServer`, packages/interpreter/src/server.ts).
+import { WorkspaceDirectory, WorkspaceFile } from "@sandbox-engines/core/files";
+export { WorkspaceDirectory, WorkspaceFile };
 import { Directory, File } from "@bjorn3/browser_wasi_shim";
 import type { Inode } from "@bjorn3/browser_wasi_shim";
 
+import {
+  WorkspaceError,
+  MAX_FILE_BYTES,
+  WORKSPACE_TAG,
+} from "@sandbox-engines/core";
+
 export const LIMITS = {
-  MAX_FILE_BYTES: 1024 * 1024, // 1 MiB per file
+  MAX_FILE_BYTES, // 1 MiB per file
   MAX_TOTAL_BYTES: 16 * 1024 * 1024, // 16 MiB per workspace
   MAX_ENTRIES: 4096,
 };
@@ -24,25 +32,9 @@ export const LIMITS = {
 // through the WASI layer itself (guest `mkdir`, `open(..., O_CREAT)`) are
 // upgraded in place (see `upgrade` below) so the tag also survives writes
 // made directly through WASI syscalls, not just through the API below.
-export const WORKSPACE_TAG: unique symbol = Symbol("workspace");
+export { WORKSPACE_TAG };
 
-export class WorkspaceError extends Error {
-  code: string;
-  // `details` carries extra context fields beyond {path, operation, errno}
-  // (e.g. FileTooLargeError's `maxSize`/`actualSize`) for _files to merge
-  // into the context it passes to errnoErrorResponse.
-  details?: Record<string, unknown>;
-  constructor(
-    code: string,
-    message?: string,
-    details?: Record<string, unknown>,
-  ) {
-    super(message || code);
-    this.name = "WorkspaceError";
-    this.code = code;
-    this.details = details;
-  }
-}
+export { WorkspaceError };
 
 export type Encoding = "utf-8" | "base64";
 
@@ -104,106 +96,6 @@ export function hashBytes(bytes: Uint8Array): string {
     (h2 >>> 0).toString(16).padStart(8, "0")
   );
 }
-
-// Upgrades a plain File/Directory (created by the WASI shim's own
-// Directory.create_entry_for_path, e.g. from a guest `mkdir`/`open(O_CREAT)`)
-// to our subclass in place, by swapping its prototype. This keeps identity
-// (the object already lives in its parent's `contents` map) while giving it
-// the workspace tag, the byte-cap enforcement, and `updatedAt` tracking.
-function upgrade(entry: Inode): Inode {
-  if (entry instanceof Directory && !(entry instanceof WorkspaceDirectory)) {
-    Object.setPrototypeOf(entry, WorkspaceDirectory.prototype);
-  } else if (entry instanceof File && !(entry instanceof WorkspaceFile)) {
-    Object.setPrototypeOf(entry, WorkspaceFile.prototype);
-    (entry as WorkspaceFile).updatedAt = Date.now();
-  }
-  return entry;
-}
-
-export class WorkspaceFile extends File {
-  updatedAt: number;
-  constructor(
-    data: ArrayBuffer | SharedArrayBuffer | Uint8Array | Array<number>,
-    options?: Partial<{ readonly: boolean; updatedAt: number }>,
-  ) {
-    super(data, options);
-    this.updatedAt = options?.updatedAt ?? Date.now();
-  }
-  touch(): void {
-    this.updatedAt = Date.now();
-  }
-  // NOTE: the installed @bjorn3/browser_wasi_shim@0.4.2 moved fd_write/
-  // fd_pwrite/fd_filestat_set_size off `File` and onto `OpenFile` (the fd
-  // wrapper around a File, which tracks its own file_pos); `File` itself no
-  // longer declares them, so there is no base implementation left to
-  // delegate to via `super`. These overrides are therefore never reached by
-  // WASI's own actual read/write path (OpenFile mutates `this.file.data`
-  // directly rather than calling back into `File`), but are reimplemented
-  // here inline -- mirroring OpenFile's real logic -- rather than a `super`
-  // call, so byte-cap enforcement and `updatedAt` tracking still hold if
-  // anything ever calls these directly on a WorkspaceFile.
-  fd_write(data: Uint8Array): { ret: number; nwritten: number } {
-    if (
-      !this.readonly &&
-      this.data.byteLength + data.byteLength > LIMITS.MAX_FILE_BYTES
-    )
-      return { ret: 22 /* ERRNO_FBIG */, nwritten: 0 };
-    if (this.readonly) return { ret: 8 /* ERRNO_BADF */, nwritten: 0 };
-    const merged = new Uint8Array(this.data.byteLength + data.byteLength);
-    merged.set(this.data, 0);
-    merged.set(data, this.data.byteLength);
-    this.data = merged;
-    this.touch();
-    return { ret: 0, nwritten: data.byteLength };
-  }
-  fd_pwrite(
-    data: Uint8Array,
-    offset: bigint,
-  ): { ret: number; nwritten: number } {
-    if (
-      !this.readonly &&
-      Number(offset) + data.byteLength > LIMITS.MAX_FILE_BYTES
-    )
-      return { ret: 22 /* ERRNO_FBIG */, nwritten: 0 };
-    if (this.readonly) return { ret: 8 /* ERRNO_BADF */, nwritten: 0 };
-    if (offset + BigInt(data.byteLength) > BigInt(this.data.byteLength)) {
-      const grown = new Uint8Array(Number(offset + BigInt(data.byteLength)));
-      grown.set(this.data, 0);
-      this.data = grown;
-    }
-    this.data.set(data, Number(offset));
-    this.touch();
-    return { ret: 0, nwritten: data.byteLength };
-  }
-  fd_filestat_set_size(size: bigint): number {
-    if (Number(size) > LIMITS.MAX_FILE_BYTES) return 22; /* ERRNO_FBIG */
-    if (this.data.byteLength > Number(size)) {
-      this.data = this.data.slice(0, Number(size));
-    } else {
-      const grown = new Uint8Array(Number(size));
-      grown.set(this.data, 0);
-      this.data = grown;
-    }
-    this.touch();
-    return 0;
-  }
-}
-(WorkspaceFile.prototype as unknown as Record<symbol, boolean>)[WORKSPACE_TAG] =
-  true;
-
-export class WorkspaceDirectory extends Directory {
-  create_entry_for_path(
-    path_str: string,
-    is_dir: boolean,
-  ): { ret: number; entry: Inode | null } {
-    const result = super.create_entry_for_path(path_str, is_dir);
-    if (result.entry) upgrade(result.entry);
-    return result;
-  }
-}
-(WorkspaceDirectory.prototype as unknown as Record<symbol, boolean>)[
-  WORKSPACE_TAG
-] = true;
 
 export interface ReadOptions {
   encoding?: Encoding;

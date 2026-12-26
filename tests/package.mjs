@@ -8,6 +8,9 @@ const root = resolve(".");
 const { version } = JSON.parse(
   await readFile("packages/javascript/package.json", "utf8"),
 );
+const { version: engineVersion } = JSON.parse(
+  await readFile("engines/core/package.json", "utf8"),
+);
 const js = join(root, `dist/sandbox-workers-javascript-${version}.tgz`);
 const core = join(root, `dist/sandbox-workers-core-${version}.tgz`);
 const interpreter = join(
@@ -35,6 +38,7 @@ try {
     "--no-audit",
     "--no-fund",
     js,
+    join(root, `dist/sandbox-engines-core-${engineVersion}.tgz`),
     core,
     interpreter,
     cli,

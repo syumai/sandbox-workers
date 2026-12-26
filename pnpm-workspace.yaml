@@ -1,4 +1,5 @@
 packages:
+  - engines/*
   - packages/*
   - website
   - deploy/*

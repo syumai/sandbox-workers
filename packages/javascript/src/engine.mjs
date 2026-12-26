@@ -2,19 +2,16 @@ import {
   createWasi,
   ExecutionLimitError,
   hasOpenGuestFds,
-} from "@sandbox-workers/interpreter/wasi";
-import {
-  memoryPageCount,
-  writePage,
-} from "@sandbox-workers/interpreter/snapshot";
-import { invoke } from "@sandbox-workers/interpreter/wasmify";
+} from "@sandbox-engines/core/wasi";
+import { memoryPageCount, writePage } from "@sandbox-engines/core/snapshot";
+import { invoke } from "@sandbox-engines/core/protobuf";
 import {
   javascriptPrelude,
   javascriptSessionPrelude,
   javascriptFsFacade,
 } from "./prelude.mjs";
 import { transformForAsyncExecution, transformForRepl } from "./transform.mjs";
-import { WorkspaceError } from "@sandbox-workers/core";
+import { WorkspaceError } from "@sandbox-engines/core";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -608,7 +605,7 @@ function buildSessionApi({
         const endEnvelope = jsEval(
           instance,
           handle,
-          `__sandboxSession.end(${transform.mode === "hoist" ? "true" : "false"});`,
+          `__sandboxSession.end(${transform.mode === "hoist" ? "true" : "false"}, ${payload.direct === true});`,
         );
         checkInterrupted(endEnvelope);
         const decoded = decodeValueEncoding(endEnvelope.result);
