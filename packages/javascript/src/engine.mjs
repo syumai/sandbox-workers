@@ -1,7 +1,18 @@
-import { createWasi, ExecutionLimitError, hasOpenGuestFds } from "@sandbox-workers/interpreter/wasi";
-import { memoryPageCount, writePage } from "@sandbox-workers/interpreter/snapshot";
+import {
+  createWasi,
+  ExecutionLimitError,
+  hasOpenGuestFds,
+} from "@sandbox-workers/interpreter/wasi";
+import {
+  memoryPageCount,
+  writePage,
+} from "@sandbox-workers/interpreter/snapshot";
 import { invoke } from "@sandbox-workers/interpreter/wasmify";
-import { javascriptPrelude, javascriptSessionPrelude, javascriptFsFacade } from "./prelude.mjs";
+import {
+  javascriptPrelude,
+  javascriptSessionPrelude,
+  javascriptFsFacade,
+} from "./prelude.mjs";
 import { transformForAsyncExecution, transformForRepl } from "./transform.mjs";
 import { WorkspaceError } from "@sandbox-workers/core";
 
@@ -84,7 +95,11 @@ function createMeter(fuel) {
         const view = new DataView(armed.memory.buffer);
         view.setUint32(armed.addr, 0, true);
         if (armed.bitsAddr !== 0)
-          view.setUint32(armed.bitsAddr, view.getUint32(armed.bitsAddr, true) & ~armed.bits, true);
+          view.setUint32(
+            armed.bitsAddr,
+            view.getUint32(armed.bitsAddr, true) & ~armed.bits,
+            true,
+          );
       }
     },
     interrupted() {
@@ -117,7 +132,8 @@ function defineHostFunction(instance, handle, globalHandle, name, key, nargs) {
     [7, nargs],
   ])[1];
   const envelope = JSON.parse(decoder.decode(raw));
-  if (!envelope.ok) throw new Error(`js_define_function(${name}) failed: ${envelope.error}`);
+  if (!envelope.ok)
+    throw new Error(`js_define_function(${name}) failed: ${envelope.error}`);
 }
 
 // Bridges the engine's env.go_host_call/env.go_host_result imports (see the
@@ -155,7 +171,9 @@ function makeHostBridge(getInstance, handlers) {
       if (!handler) return 0;
       let reply;
       try {
-        const argsJson = decoder.decode(mem.subarray(argsPtr, argsPtr + argsLen));
+        const argsJson = decoder.decode(
+          mem.subarray(argsPtr, argsPtr + argsLen),
+        );
         const rawArgs = JSON.parse(argsJson);
         // The reserved module-loader key is called by the engine itself with
         // plain strings ([specifier, referrer]), not value-encoded args like
@@ -164,7 +182,10 @@ function makeHostBridge(getInstance, handlers) {
         const args = key === "\0module-load" ? rawArgs : rawArgs.map(decodeArg);
         reply = handler(args, thisId);
       } catch (error) {
-        reply = { tag: "E", payload: encoder.encode(String(error?.message ?? error)) };
+        reply = {
+          tag: "E",
+          payload: encoder.encode(String(error?.message ?? error)),
+        };
       }
       const tagByte = reply.tag.charCodeAt(0);
       const total = 1 + reply.payload.length;
@@ -218,7 +239,9 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
         const result = workspace.read(path, getCwd(), {
           encoding: wantsText ? "utf-8" : "base64",
         });
-        return wantsText ? { text: result.content } : { bytesBase64: result.content };
+        return wantsText
+          ? { text: result.content }
+          : { bytesBase64: result.content };
       }),
     ],
     [
@@ -233,7 +256,10 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
       "fs.readdirSync",
       wrap(([path]) => {
         const { entries } = workspace.list(path, getCwd());
-        return entries.map((entry) => ({ name: entry.path.split("/").at(-1), type: entry.type }));
+        return entries.map((entry) => ({
+          name: entry.path.split("/").at(-1),
+          type: entry.type,
+        }));
       }),
     ],
     [
@@ -245,7 +271,10 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
     [
       "fs.rmSync",
       wrap(([path, recursive, force]) => {
-        workspace.delete(path, getCwd(), { recursive: !!recursive, force: !!force });
+        workspace.delete(path, getCwd(), {
+          recursive: !!recursive,
+          force: !!force,
+        });
       }),
     ],
     [
@@ -254,14 +283,18 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
         workspace.rename(from, to, getCwd());
       }),
     ],
-    ["fs.existsSync", wrap(([path]) => workspace.exists(path, getCwd()).exists)],
+    [
+      "fs.existsSync",
+      wrap(([path]) => workspace.exists(path, getCwd()).exists),
+    ],
     ["fs.statSync", wrap(([path]) => workspace.stat(path, getCwd()))],
     ["process.cwd", wrap(() => getCwd())],
     [
       "process.chdir",
       wrap(([path]) => {
         const info = workspace.stat(path, getCwd());
-        if (info.type !== "directory") throw new WorkspaceError("ENOTDIR", `Not a directory: ${path}`);
+        if (info.type !== "directory")
+          throw new WorkspaceError("ENOTDIR", `Not a directory: ${path}`);
         const { absolute } = workspace.normalize(path, getCwd());
         setCwd(absolute);
         onCwdChange?.(absolute);
@@ -272,7 +305,10 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
       ([specifier, referrer]) => {
         const result = workspace.moduleSource(specifier, referrer);
         if (!result.ok)
-          return { tag: "E", payload: encoder.encode(`module not registered: ${specifier}`) };
+          return {
+            tag: "E",
+            payload: encoder.encode(`module not registered: ${specifier}`),
+          };
         return { tag: "R", payload: result.source };
       },
     ],
@@ -315,7 +351,7 @@ function randomGetOverride(getInstance) {
   // in, rather than being handed a shared-memory view directly.
   return (ptr, len) => {
     const memory = new Uint8Array(getInstance().exports.memory.buffer);
-    for (let offset = 0; offset < len; ) {
+    for (let offset = 0; offset < len;) {
       const chunk = Math.min(65536, len - offset);
       const tmp = new Uint8Array(chunk);
       crypto.getRandomValues(tmp);
@@ -378,7 +414,7 @@ export function runJavaScript(module, payload, limits) {
   let instance;
   host.imports.wasi_snapshot_preview1.random_get = (ptr, len) => {
     const memory = new Uint8Array(instance.exports.memory.buffer);
-    for (let offset = 0; offset < len; ) {
+    for (let offset = 0; offset < len;) {
       const chunk = Math.min(65536, len - offset);
       const tmp = new Uint8Array(chunk);
       crypto.getRandomValues(tmp);
@@ -460,7 +496,14 @@ export function runJavaScript(module, payload, limits) {
 // `workspace`. The instance itself doesn't exist yet when this runs, so the
 // bridge and random_get override close over a mutable box the caller fills
 // in right after `new WebAssembly.Instance(...)`.
-function createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, fuel) {
+function createSessionHost(
+  module,
+  workspace,
+  getCwd,
+  setCwd,
+  onCwdChange,
+  fuel,
+) {
   const meter = createMeter(fuel);
   const host = createWasi(module, null, meter, {}, workspace?.root ?? null, {
     workspaceDisabled: () => workspace?.disabled === true,
@@ -475,7 +518,8 @@ function createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, fuel)
     go_host_call: (...args) => bridge.go_host_call(...args),
     go_host_result: (...args) => bridge.go_host_result(...args),
   });
-  host.imports.wasi_snapshot_preview1.random_get = randomGetOverride(getInstance);
+  host.imports.wasi_snapshot_preview1.random_get =
+    randomGetOverride(getInstance);
 
   return { host, meter, box };
 }
@@ -486,7 +530,15 @@ function createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, fuel)
 // execute() persist to the next because user code is handed to js_eval
 // directly (see transformForRepl); fs/process are host functions backed by
 // the shared `workspace`; import() is served from it too.
-function buildSessionApi({ instance, handle, meter, fuel, host, getCwd, interrupt }) {
+function buildSessionApi({
+  instance,
+  handle,
+  meter,
+  fuel,
+  host,
+  getCwd,
+  interrupt,
+}) {
   let closed = false;
   // Set only by a trap (the hard fuel backstop in createMeter, tagged
   // `.trap`) caught inside execute() below -- see the SessionInstance
@@ -606,7 +658,14 @@ export function createJavaScriptSession(module, options, limits) {
   const setCwd = (next) => {
     cwd = next;
   };
-  const { host, meter, box } = createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, limits.fuel);
+  const { host, meter, box } = createSessionHost(
+    module,
+    workspace,
+    getCwd,
+    setCwd,
+    onCwdChange,
+    limits.fuel,
+  );
 
   const instance = new WebAssembly.Instance(module, host.imports);
   box.instance = instance;
@@ -620,8 +679,12 @@ export function createJavaScriptSession(module, options, limits) {
   if (!handle) throw new Error("JavaScript engine initialization failed");
 
   const addr = Number(invoke(instance, JS_INTERRUPT_ADDR, [[1, handle]])[1]);
-  const bitsAddr = Number(invoke(instance, JS_INTERRUPT_BITS_ADDR, [[1, handle]])[1]);
-  const bits = Number(invoke(instance, JS_INTERRUPT_BITS_VALUE, [[1, handle]])[1]);
+  const bitsAddr = Number(
+    invoke(instance, JS_INTERRUPT_BITS_ADDR, [[1, handle]])[1],
+  );
+  const bits = Number(
+    invoke(instance, JS_INTERRUPT_BITS_VALUE, [[1, handle]])[1],
+  );
   meter.arm(instance.exports.memory, addr, bitsAddr, bits);
 
   const boot = jsEval(instance, handle, javascriptPrelude);
@@ -629,7 +692,9 @@ export function createJavaScriptSession(module, options, limits) {
     throw new Error(`JavaScript session initialization failed: ${boot.error}`);
   const bootSession = jsEval(instance, handle, javascriptSessionPrelude);
   if (!bootSession.ok)
-    throw new Error(`JavaScript session initialization failed: ${bootSession.error}`);
+    throw new Error(
+      `JavaScript session initialization failed: ${bootSession.error}`,
+    );
 
   if (workspace) {
     const globalHandle = jsGlobal(instance, handle);
@@ -637,7 +702,9 @@ export function createJavaScriptSession(module, options, limits) {
       defineHostFunction(instance, handle, globalHandle, name, key, nargs);
     const facade = jsEval(instance, handle, javascriptFsFacade);
     if (!facade.ok)
-      throw new Error(`JavaScript session initialization failed: ${facade.error}`);
+      throw new Error(
+        `JavaScript session initialization failed: ${facade.error}`,
+      );
   }
 
   return buildSessionApi({
@@ -676,7 +743,14 @@ export function restoreJavaScriptSession(module, options, snapshot, limits) {
   const setCwd = (next) => {
     cwd = next;
   };
-  const { host, meter, box } = createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, limits.fuel);
+  const { host, meter, box } = createSessionHost(
+    module,
+    workspace,
+    getCwd,
+    setCwd,
+    onCwdChange,
+    limits.fuel,
+  );
 
   const instance = new WebAssembly.Instance(module, host.imports);
   box.instance = instance;
@@ -684,13 +758,19 @@ export function restoreJavaScriptSession(module, options, snapshot, limits) {
 
   const { handle, extra, memoryPages, readPage: readSnapshotPage } = snapshot;
   const currentPages = memoryPageCount(instance.exports.memory);
-  if (memoryPages > currentPages) instance.exports.memory.grow(memoryPages - currentPages);
+  if (memoryPages > currentPages)
+    instance.exports.memory.grow(memoryPages - currentPages);
   for (let page = 0; page < memoryPages; page++) {
     const data = readSnapshotPage(page);
     if (data) writePage(instance.exports.memory, page, data);
   }
 
-  meter.arm(instance.exports.memory, extra.interruptAddr, extra.interruptBitsAddr, extra.interruptBits);
+  meter.arm(
+    instance.exports.memory,
+    extra.interruptAddr,
+    extra.interruptBitsAddr,
+    extra.interruptBits,
+  );
 
   return buildSessionApi({
     instance,
@@ -699,7 +779,11 @@ export function restoreJavaScriptSession(module, options, snapshot, limits) {
     fuel: limits.fuel,
     host,
     getCwd,
-    interrupt: { addr: extra.interruptAddr, bitsAddr: extra.interruptBitsAddr, bits: extra.interruptBits },
+    interrupt: {
+      addr: extra.interruptAddr,
+      bitsAddr: extra.interruptBitsAddr,
+      bits: extra.interruptBits,
+    },
   });
 }
 

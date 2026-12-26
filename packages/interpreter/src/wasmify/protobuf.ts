@@ -70,7 +70,11 @@ function decode(data: Uint8Array): DecodedMessage {
  * function names/shapes are dynamic per engine build, not something a
  * static type usefully constrains here.
  */
-export function invoke(instance: WebAssembly.Instance, method: string, fields: MessageField[]): DecodedMessage {
+export function invoke(
+  instance: WebAssembly.Instance,
+  method: string,
+  fields: MessageField[],
+): DecodedMessage {
   const e = instance.exports as any;
   const input = message(fields);
   const ptr = e.wasm_alloc(input.length);
@@ -87,7 +91,11 @@ export function invoke(instance: WebAssembly.Instance, method: string, fields: M
 
 // wasmify's memory64 bridge returns a pointer to two little-endian u64s.
 // The descriptor belongs to the bridge. The caller owns both byte buffers.
-export function invoke64(instance: WebAssembly.Instance, method: string, fields: MessageField[]): DecodedMessage {
+export function invoke64(
+  instance: WebAssembly.Instance,
+  method: string,
+  fields: MessageField[],
+): DecodedMessage {
   const e = instance.exports as any;
   const input = message(fields);
   const size = BigInt(input.length);

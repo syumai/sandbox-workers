@@ -1,4 +1,9 @@
-import type { ExecutionError, ExecutionRequest, ExecutionResult, JsonValue } from "./protocol.js";
+import type {
+  ExecutionError,
+  ExecutionRequest,
+  ExecutionResult,
+  JsonValue,
+} from "./protocol.js";
 import { ErrorCode, SandboxError, createErrorFromResponse } from "./errors.js";
 import { InterpreterClient } from "./interpreter-client.js";
 
@@ -77,7 +82,10 @@ export interface RunCodeOptions<B extends string = string> {
  * as `RunCodeOptions` minus `context`/`binding`, since a stateless call has
  * no code context and no sandbox to route a binding name through.
  */
-export type StatelessRunCodeOptions = Omit<RunCodeOptions, "context" | "binding">;
+export type StatelessRunCodeOptions = Omit<
+  RunCodeOptions,
+  "context" | "binding"
+>;
 
 export type FileEncoding = "utf-8" | "utf8" | "base64" | "none";
 export interface WriteFileOptions {
@@ -231,10 +239,7 @@ export interface SandboxClient<B extends string = string> {
     options: { encoding: "none" },
   ): Promise<ReadFileStreamResult>;
   readFile(path: string, options?: ReadFileOptions): Promise<ReadFileResult>;
-  mkdir(
-    path: string,
-    options?: { recursive?: boolean },
-  ): Promise<MkdirResult>;
+  mkdir(path: string, options?: { recursive?: boolean }): Promise<MkdirResult>;
   deleteFile(
     path: string,
     options?: DeleteFileOptions,
@@ -244,10 +249,7 @@ export interface SandboxClient<B extends string = string> {
     sourcePath: string,
     destinationPath: string,
   ): Promise<MoveFileResult>;
-  listFiles(
-    path: string,
-    options?: ListFilesOptions,
-  ): Promise<ListFilesResult>;
+  listFiles(path: string, options?: ListFilesOptions): Promise<ListFilesResult>;
   exists(path: string): Promise<FileExistsResult>;
   getInfo(): Promise<SandboxInfo>;
   destroy(): Promise<void>;
@@ -306,7 +308,9 @@ export function validateSandboxId(id: string): void {
  * tests) stringifies. Filtering on that distinguishes the two for real
  * bindings without breaking the structural fakes used in tests/client.test.mjs.
  */
-function isRealFunction(value: unknown): value is (...args: unknown[]) => unknown {
+function isRealFunction(
+  value: unknown,
+): value is (...args: unknown[]) => unknown {
   if (typeof value !== "function") return false;
   return !String(value).startsWith("[object ");
 }
@@ -323,12 +327,14 @@ function assertNamespace(
   if (tag === "[object DurableObjectNamespace]") return;
   if (isRealFunction((target as { idFromName?: unknown }).idFromName)) return;
   throw new Error(
-    "getSandbox() requires a Durable Object namespace bound to the caller's own Sandbox class (see docs/sandbox-1-0-design.md); export { Sandbox } from \"@sandbox-workers/core\" and bind it with durable_objects",
+    'getSandbox() requires a Durable Object namespace bound to the caller\'s own Sandbox class (see docs/sandbox-1-0-design.md); export { Sandbox } from "@sandbox-workers/core" and bind it with durable_objects',
   );
 }
 
 /** A `SandboxTarget`-shaped value narrowed to the Service Binding branch, for the free `runCode`. */
-export type ServiceBindingTarget = { fetch(request: Request): Promise<Response> };
+export type ServiceBindingTarget = {
+  fetch(request: Request): Promise<Response>;
+};
 
 function isNamespaceShaped(
   target: ServiceBindingTarget | SandboxNamespace,
@@ -470,7 +476,9 @@ function buildExecutionRequestBody(
   const envVars = withoutUndefined(options.envVars);
   return {
     code,
-    ...(options.context?.id !== undefined ? { contextId: options.context.id } : {}),
+    ...(options.context?.id !== undefined
+      ? { contextId: options.context.id }
+      : {}),
     ...(options.binding !== undefined ? { binding: options.binding } : {}),
     ...(envVars !== undefined ? { envVars } : {}),
   };
@@ -534,7 +542,9 @@ class CodeInterpreterImpl implements CodeInterpreter {
   }
 
   async listCodeContexts(): Promise<CodeContext[]> {
-    const body = (await this.client.request("/contexts", { method: "GET" })) as {
+    const body = (await this.client.request("/contexts", {
+      method: "GET",
+    })) as {
       contexts: unknown[];
     };
     return body.contexts.map(toCodeContext);
@@ -546,7 +556,10 @@ class CodeInterpreterImpl implements CodeInterpreter {
     });
   }
 
-  async runCode(code: string, options: RunCodeOptions = {}): Promise<ExecutionResult> {
+  async runCode(
+    code: string,
+    options: RunCodeOptions = {},
+  ): Promise<ExecutionResult> {
     const signal = buildSignal(options);
     const body = await this.client.request("/execute", {
       method: "POST",
@@ -573,7 +586,9 @@ class SandboxClientImpl implements SandboxClient {
     headers.set("x-sandbox-id", this.id);
     const response = await this.namespace
       .get(this.namespace.idFromName(this.id))
-      .fetch(new Request(`https://sandbox.internal${path}`, { ...init, headers }));
+      .fetch(
+        new Request(`https://sandbox.internal${path}`, { ...init, headers }),
+      );
     return parseJsonResponse(response);
   }
 
@@ -605,17 +620,27 @@ class SandboxClientImpl implements SandboxClient {
     if (content instanceof Uint8Array) {
       payload = { content: toBase64(content), encoding: "base64" };
     } else if (content instanceof ReadableStream) {
-      payload = { content: toBase64(await readStreamToBytes(content)), encoding: "base64" };
+      payload = {
+        content: toBase64(await readStreamToBytes(content)),
+        encoding: "base64",
+      };
     } else {
       payload = {
         content,
         encoding: normalizeEncoding(options.encoding ?? "utf-8"),
       };
     }
-    return (await this.filesOp({ op: "write", path, ...payload })) as WriteFileResult;
+    return (await this.filesOp({
+      op: "write",
+      path,
+      ...payload,
+    })) as WriteFileResult;
   }
 
-  readFile(path: string, options: { encoding: "none" }): Promise<ReadFileStreamResult>;
+  readFile(
+    path: string,
+    options: { encoding: "none" },
+  ): Promise<ReadFileStreamResult>;
   readFile(path: string, options?: ReadFileOptions): Promise<ReadFileResult>;
   async readFile(
     path: string,
@@ -658,7 +683,9 @@ class SandboxClientImpl implements SandboxClient {
     return (await this.filesOp({
       op: "mkdir",
       path,
-      ...(options.recursive !== undefined ? { recursive: options.recursive } : {}),
+      ...(options.recursive !== undefined
+        ? { recursive: options.recursive }
+        : {}),
     })) as MkdirResult;
   }
 
@@ -669,12 +696,17 @@ class SandboxClientImpl implements SandboxClient {
     return (await this.filesOp({
       op: "delete",
       path,
-      ...(options.recursive !== undefined ? { recursive: options.recursive } : {}),
+      ...(options.recursive !== undefined
+        ? { recursive: options.recursive }
+        : {}),
       ...(options.force !== undefined ? { force: options.force } : {}),
     })) as DeleteFileResult;
   }
 
-  async renameFile(oldPath: string, newPath: string): Promise<RenameFileResult> {
+  async renameFile(
+    oldPath: string,
+    newPath: string,
+  ): Promise<RenameFileResult> {
     return (await this.filesOp({
       op: "rename",
       path: oldPath,
@@ -700,7 +732,9 @@ class SandboxClientImpl implements SandboxClient {
     return (await this.filesOp({
       op: "list",
       path,
-      ...(options.recursive !== undefined ? { recursive: options.recursive } : {}),
+      ...(options.recursive !== undefined
+        ? { recursive: options.recursive }
+        : {}),
       ...(options.includeHidden !== undefined
         ? { includeHidden: options.includeHidden }
         : {}),

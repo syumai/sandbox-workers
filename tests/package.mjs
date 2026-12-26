@@ -10,7 +10,10 @@ const { version } = JSON.parse(
 );
 const js = join(root, `dist/sandbox-workers-javascript-${version}.tgz`);
 const core = join(root, `dist/sandbox-workers-core-${version}.tgz`);
-const interpreter = join(root, `dist/sandbox-workers-interpreter-${version}.tgz`);
+const interpreter = join(
+  root,
+  `dist/sandbox-workers-interpreter-${version}.tgz`,
+);
 await access(js);
 const cli = join(root, `dist/sandbox-workers-cli-${version}.tgz`);
 await access(core);

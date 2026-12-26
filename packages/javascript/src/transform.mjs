@@ -157,7 +157,10 @@ export function transformForRepl(code) {
     if (last && last.type === "ExpressionStatement") {
       const before = source.slice(0, last.start);
       const exprText = source.slice(last.start, last.end).replace(/;\s*$/, "");
-      return { mode: "capture", code: `${before}globalThis.__sandboxSession.setResult(${exprText});` };
+      return {
+        mode: "capture",
+        code: `${before}globalThis.__sandboxSession.setResult(${exprText});`,
+      };
     }
     // No top-level `return` special-casing is needed here: a genuine
     // top-level `return` stays a real SyntaxError straight from js_eval,
@@ -174,7 +177,8 @@ export function transformForRepl(code) {
     if (node.type === "VariableDeclaration") {
       bodyText += rewriteVariableDeclaration(source, node, hoisted);
     } else if (
-      (node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") &&
+      (node.type === "FunctionDeclaration" ||
+        node.type === "ClassDeclaration") &&
       node.id
     ) {
       hoisted.push(node.id.name);
@@ -187,7 +191,9 @@ export function transformForRepl(code) {
     }
   });
   bodyText += source.slice(cursor);
-  const hoistLine = hoisted.length ? `var ${[...new Set(hoisted)].join(", ")};\n` : "";
+  const hoistLine = hoisted.length
+    ? `var ${[...new Set(hoisted)].join(", ")};\n`
+    : "";
   const wrapped = `${hoistLine}(async () => {\n  try {\n${bodyText}\n  } catch (__sandboxError) {\n    globalThis.__sandboxSession.setError(__sandboxError);\n  } finally {\n    globalThis.__sandboxSession.markDone();\n  }\n})();`;
   return { mode: "hoist", code: wrapped };
 }
@@ -258,10 +264,17 @@ function hasTopLevelAwait(program) {
     }
     const nextInsideFunction = insideFunction || isFunctionBoundary(node.type);
     for (const key of Object.keys(node)) {
-      if (key === "type" || key === "start" || key === "end" || key === "loc" || key === "range")
+      if (
+        key === "type" ||
+        key === "start" ||
+        key === "end" ||
+        key === "loc" ||
+        key === "range"
+      )
         continue;
       const value = node[key];
-      if (value && typeof value === "object" && walk(value, nextInsideFunction)) return true;
+      if (value && typeof value === "object" && walk(value, nextInsideFunction))
+        return true;
     }
     return false;
   }

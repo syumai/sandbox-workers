@@ -7,7 +7,11 @@ declare module "node:assert/strict" {
     (value: unknown, message?: string | Error): asserts value;
     ok(value: unknown, message?: string | Error): asserts value;
     equal(actual: unknown, expected: unknown, message?: string | Error): void;
-    deepEqual(actual: unknown, expected: unknown, message?: string | Error): void;
+    deepEqual(
+      actual: unknown,
+      expected: unknown,
+      message?: string | Error,
+    ): void;
   }
   const assert: AssertStrict;
   export default assert;

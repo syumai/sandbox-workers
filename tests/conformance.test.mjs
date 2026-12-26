@@ -15,7 +15,11 @@
 import { test } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import { runEngineConformance } from "@sandbox-workers/interpreter/testing";
-import { runWasmify, bootWasmifySession, restoreWasmifySession } from "@sandbox-workers/interpreter/wasmify";
+import {
+  runWasmify,
+  bootWasmifySession,
+  restoreWasmifySession,
+} from "@sandbox-workers/interpreter/wasmify";
 import {
   runJavaScript,
   createJavaScriptSession,
@@ -29,17 +33,41 @@ import { runRuby } from "../packages/ruby/src/engine.mjs";
 // `limits`), inlined rather than importing the built dist/metadata.js -- see
 // the module comment above.
 const LIMITS = {
-  javascript: { codeBytes: 65536, requestBytes: 98304, fuel: 50_000_000, memoryBytes: 67108864 },
-  python: { codeBytes: 65536, requestBytes: 98304, fuel: 100_000_000, memoryBytes: 67108864 },
-  perl: { codeBytes: 65536, requestBytes: 98304, fuel: 10_000_000, memoryBytes: 67108864 },
-  ruby: { codeBytes: 65536, requestBytes: 98304, fuel: 30_000_000, memoryBytes: 100663296 },
+  javascript: {
+    codeBytes: 65536,
+    requestBytes: 98304,
+    fuel: 50_000_000,
+    memoryBytes: 67108864,
+  },
+  python: {
+    codeBytes: 65536,
+    requestBytes: 98304,
+    fuel: 100_000_000,
+    memoryBytes: 67108864,
+  },
+  perl: {
+    codeBytes: 65536,
+    requestBytes: 98304,
+    fuel: 10_000_000,
+    memoryBytes: 67108864,
+  },
+  ruby: {
+    codeBytes: 65536,
+    requestBytes: 98304,
+    fuel: 30_000_000,
+    memoryBytes: 100663296,
+  },
 };
 
 function loadBuild(language) {
-  return JSON.parse(readFileSync(`packages/${language}/src/engine-build.json`, "utf8")).sha256;
+  return JSON.parse(
+    readFileSync(`packages/${language}/src/engine-build.json`, "utf8"),
+  ).sha256;
 }
 function loadWasm(language) {
-  return new WebAssembly.Module(readFileSync(`packages/${language}/dist/engine.wasm`));
+  return new WebAssembly.Module(
+    readFileSync(`packages/${language}/dist/engine.wasm`),
+  );
 }
 function loadArchive(language) {
   return readFileSync(`packages/${language}/dist/stdlib.bin`);
@@ -56,7 +84,8 @@ test("javascript engine passes runEngineConformance", async () => {
     run: (payload) => runJavaScript(wasm, payload, limits),
     sessions: {
       boot: (options) => createJavaScriptSession(wasm, options, limits),
-      restore: (options, snapshot) => restoreJavaScriptSession(wasm, options, snapshot, limits),
+      restore: (options, snapshot) =>
+        restoreJavaScriptSession(wasm, options, snapshot, limits),
     },
   };
   await runEngineConformance(engine, {
@@ -65,7 +94,11 @@ test("javascript engine passes runEngineConformance", async () => {
       // Top-level `return` is rejected like the Cloudflare Sandbox SDK
       // (tests/engine.test.mjs) -- a guest SyntaxError, not a throw.
       error: { code: "return 1" },
-      stateful: { define: "var counter = 1;", use: "counter + 1", expectResultText: "2" },
+      stateful: {
+        define: "var counter = 1;",
+        use: "counter + 1",
+        expectResultText: "2",
+      },
     },
   });
 });
@@ -81,15 +114,28 @@ test("python engine passes runEngineConformance", async () => {
     limits,
     run: (payload) => runWasmify(wasm, archive, pythonDriver, payload, limits),
     sessions: {
-      boot: (options) => bootWasmifySession(wasm, archive, pythonDriver, options, limits),
-      restore: (options, snapshot) => restoreWasmifySession(wasm, archive, pythonDriver, options, snapshot, limits),
+      boot: (options) =>
+        bootWasmifySession(wasm, archive, pythonDriver, options, limits),
+      restore: (options, snapshot) =>
+        restoreWasmifySession(
+          wasm,
+          archive,
+          pythonDriver,
+          options,
+          snapshot,
+          limits,
+        ),
     },
   };
   await runEngineConformance(engine, {
     programs: {
       simple: { code: "1 + 1", expectResultText: "2" },
       error: { code: 'raise ValueError("broken")' },
-      stateful: { define: "counter = 1", use: "counter + 1", expectResultText: "2" },
+      stateful: {
+        define: "counter = 1",
+        use: "counter + 1",
+        expectResultText: "2",
+      },
     },
   });
 });
@@ -105,15 +151,28 @@ test("perl engine passes runEngineConformance", async () => {
     limits,
     run: (payload) => runWasmify(wasm, archive, perlDriver, payload, limits),
     sessions: {
-      boot: (options) => bootWasmifySession(wasm, archive, perlDriver, options, limits),
-      restore: (options, snapshot) => restoreWasmifySession(wasm, archive, perlDriver, options, snapshot, limits),
+      boot: (options) =>
+        bootWasmifySession(wasm, archive, perlDriver, options, limits),
+      restore: (options, snapshot) =>
+        restoreWasmifySession(
+          wasm,
+          archive,
+          perlDriver,
+          options,
+          snapshot,
+          limits,
+        ),
     },
   };
   await runEngineConformance(engine, {
     programs: {
       simple: { code: "1 + 1", expectResultText: "2" },
       error: { code: 'die "broken";' },
-      stateful: { define: "our $counter = 1; 1;", use: "$counter + 1", expectResultText: "2" },
+      stateful: {
+        define: "our $counter = 1; 1;",
+        use: "$counter + 1",
+        expectResultText: "2",
+      },
     },
   });
 });

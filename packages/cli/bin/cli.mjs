@@ -1,5 +1,10 @@
 #!/usr/bin/env node
-import { pnpmConfig, tools, cloudflareConfig, wranglerConfig } from "./config.mjs";
+import {
+  pnpmConfig,
+  tools,
+  cloudflareConfig,
+  wranglerConfig,
+} from "./config.mjs";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 const [command, runtimeArg, ...rest] = process.argv.slice(2);

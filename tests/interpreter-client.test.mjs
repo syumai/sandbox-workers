@@ -26,7 +26,11 @@ function makeBinding(info) {
 }
 
 test("info(): a missing protocol field is treated as version 1 and accepted", async () => {
-  const binding = makeBinding({ language: "javascript", engine: "SpiderMonkey", contexts: true });
+  const binding = makeBinding({
+    language: "javascript",
+    engine: "SpiderMonkey",
+    contexts: true,
+  });
   const client = new InterpreterClient(binding, "JAVASCRIPT");
   const info = await client.info();
   assert.equal(info.language, "javascript");

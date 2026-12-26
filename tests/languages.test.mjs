@@ -1,7 +1,10 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runWasmify, bootWasmifySession } from "@sandbox-workers/interpreter/wasmify";
+import {
+  runWasmify,
+  bootWasmifySession,
+} from "@sandbox-workers/interpreter/wasmify";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
 import { runRuby } from "../packages/ruby/src/engine.mjs";
@@ -50,7 +53,13 @@ for (const [language, samples] of Object.entries(cases)) {
     language === "ruby"
       ? runRuby(module, { code, envVars }, limits)
       : Promise.resolve().then(() =>
-          runWasmify(module, archive, DRIVERS[language], { code, envVars }, limits),
+          runWasmify(
+            module,
+            archive,
+            DRIVERS[language],
+            { code, envVars },
+            limits,
+          ),
         );
   test(`${language}: last expression, envVars and stdout`, async () => {
     const r = await run(samples.normal);
@@ -61,16 +70,28 @@ for (const [language, samples] of Object.entries(cases)) {
   });
   if (language === "perl") {
     test("perl: memory64 preserves UTF-8 environment pointers and output", async () => {
-      const result = await run('print "世界"; ["$^V", $ENV{A}, $ENV{B}, $ENV{C}]', {
-        A: "日本語", B: "two", C: "三",
-      });
-      assert.deepEqual(result.results, [{ json: ["v5.44.0", "日本語", "two", "三"] }]);
+      const result = await run(
+        'print "世界"; ["$^V", $ENV{A}, $ENV{B}, $ENV{C}]',
+        {
+          A: "日本語",
+          B: "two",
+          C: "三",
+        },
+      );
+      assert.deepEqual(result.results, [
+        { json: ["v5.44.0", "日本語", "two", "三"] },
+      ]);
       assert.deepEqual(result.logs, { stdout: ["世界"], stderr: [] });
     });
     test("perl: the standard library is read-only and output is bounded", async () => {
-      const result = await run('open(my $f, ">", "/stdlib/test") ? "bad" : "denied"');
+      const result = await run(
+        'open(my $f, ">", "/stdlib/test") ? "bad" : "denied"',
+      );
       assert.deepEqual(result.results, [{ text: "denied" }]);
-      await assert.rejects(run('print "a" x 33000; 1;'), /Output limit exceeded/);
+      await assert.rejects(
+        run('print "a" x 33000; 1;'),
+        /Output limit exceeded/,
+      );
     });
   }
   if (language === "python") {
@@ -151,7 +172,9 @@ from statistics import mean
 // ---- bootWasmifySession (durable sessions, phase 1: Python & Perl) ----
 
 for (const language of ["python", "perl"]) {
-  const module = new WebAssembly.Module(readFileSync(`packages/${language}/dist/engine.wasm`));
+  const module = new WebAssembly.Module(
+    readFileSync(`packages/${language}/dist/engine.wasm`),
+  );
   const archive = readFileSync(`packages/${language}/dist/stdlib.bin`);
   const varDef = language === "python" ? "counter = 1" : "our $counter = 1; 1;";
   const varUse = language === "python" ? "counter + 1" : "$counter + 1";
@@ -159,7 +182,8 @@ for (const language of ["python", "perl"]) {
     language === "python"
       ? 'open("/workspace/a.txt", "w").write("hi")'
       : 'open(my $fh, ">", "/workspace/a.txt") or die $!; print $fh "hi"; close($fh); 1;';
-  const readCode = language === "python" ? 'open("/workspace/a.txt").read()' : undefined;
+  const readCode =
+    language === "python" ? 'open("/workspace/a.txt").read()' : undefined;
   const chdirCode =
     language === "python"
       ? 'import os\nos.mkdir("/workspace/sub")\nos.chdir("sub")\nos.getcwd()'
@@ -168,7 +192,13 @@ for (const language of ["python", "perl"]) {
 
   test(`${language} session: a variable defined in call 1 is visible in call 2`, () => {
     const workspace = new Workspace();
-    const session = bootWasmifySession(module, archive, DRIVERS[language], { workspace, cwd: "/workspace" }, { fuel: FUEL[language] });
+    const session = bootWasmifySession(
+      module,
+      archive,
+      DRIVERS[language],
+      { workspace, cwd: "/workspace" },
+      { fuel: FUEL[language] },
+    );
     session.execute({ code: varDef });
     const r = session.execute({ code: varUse });
     assert.deepEqual(r.results, [{ text: "2" }]);
@@ -176,9 +206,18 @@ for (const language of ["python", "perl"]) {
 
   test(`${language} session: files written by the guest are readable via the shared workspace`, () => {
     const workspace = new Workspace();
-    const session = bootWasmifySession(module, archive, DRIVERS[language], { workspace, cwd: "/workspace" }, { fuel: FUEL[language] });
+    const session = bootWasmifySession(
+      module,
+      archive,
+      DRIVERS[language],
+      { workspace, cwd: "/workspace" },
+      { fuel: FUEL[language] },
+    );
     session.execute({ code: writeCode });
-    assert.equal(workspace.read("/workspace/a.txt", "/workspace").content, "hi");
+    assert.equal(
+      workspace.read("/workspace/a.txt", "/workspace").content,
+      "hi",
+    );
     if (readCode) {
       workspace.write("/workspace/b.txt", "/workspace", "from host");
       const r = session.execute({ code: 'open("/workspace/b.txt").read()' });
@@ -188,14 +227,26 @@ for (const language of ["python", "perl"]) {
 
   test(`${language} session: cwd persists across calls after chdir`, () => {
     const workspace = new Workspace();
-    const session = bootWasmifySession(module, archive, DRIVERS[language], { workspace, cwd: "/workspace" }, { fuel: FUEL[language] });
+    const session = bootWasmifySession(
+      module,
+      archive,
+      DRIVERS[language],
+      { workspace, cwd: "/workspace" },
+      { fuel: FUEL[language] },
+    );
     session.execute({ code: chdirCode });
     assert.equal(session.cwd, "/workspace/sub");
   });
 
   test(`${language} session: fuel exhaustion invalidates the instance (caller must rebuild)`, () => {
     const workspace = new Workspace();
-    const session = bootWasmifySession(module, archive, DRIVERS[language], { workspace, cwd: "/workspace" }, { fuel: FUEL[language] });
+    const session = bootWasmifySession(
+      module,
+      archive,
+      DRIVERS[language],
+      { workspace, cwd: "/workspace" },
+      { fuel: FUEL[language] },
+    );
     session.execute({ code: varDef });
     const r = session.execute({ code: loopCode });
     assert.equal(r.error.name, "ExecutionLimitError");
@@ -204,9 +255,16 @@ for (const language of ["python", "perl"]) {
 
   test(`${language} session: an ordinary guest exception does not invalidate the instance`, () => {
     const workspace = new Workspace();
-    const session = bootWasmifySession(module, archive, DRIVERS[language], { workspace, cwd: "/workspace" }, { fuel: FUEL[language] });
+    const session = bootWasmifySession(
+      module,
+      archive,
+      DRIVERS[language],
+      { workspace, cwd: "/workspace" },
+      { fuel: FUEL[language] },
+    );
     session.execute({ code: varDef });
-    const failCode = language === "python" ? 'raise ValueError("boom")' : 'die "boom";';
+    const failCode =
+      language === "python" ? 'raise ValueError("boom")' : 'die "boom";';
     const r = session.execute({ code: failCode });
     assert.ok(r.error);
     assert.equal(session.invalid, false);
@@ -218,33 +276,37 @@ for (const language of ["python", "perl"]) {
 // ---- workspace.disabled: guest /workspace lockout (@sandbox-workers/interpreter/wasi) -----
 
 test("python session: workspace.disabled gates open()/os.* with PermissionError", () => {
-  const module = new WebAssembly.Module(readFileSync("packages/python/dist/engine.wasm"));
+  const module = new WebAssembly.Module(
+    readFileSync("packages/python/dist/engine.wasm"),
+  );
   const archive = readFileSync("packages/python/dist/stdlib.bin");
   const workspace = new Workspace();
-  const session = bootWasmifySession(module, archive, DRIVERS["python"], { workspace, cwd: "/workspace" }, { fuel: FUEL["python"] });
+  const session = bootWasmifySession(
+    module,
+    archive,
+    DRIVERS["python"],
+    { workspace, cwd: "/workspace" },
+    { fuel: FUEL["python"] },
+  );
   workspace.disabled = true;
 
   const write = session.execute({
-    code:
-      "try:\n    open('/workspace/a.txt', 'w')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
+    code: "try:\n    open('/workspace/a.txt', 'w')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
   });
   assert.deepEqual(write.results, [{ text: "'PermissionError'" }]);
 
   const read = session.execute({
-    code:
-      "try:\n    open('/workspace/a.txt')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
+    code: "try:\n    open('/workspace/a.txt')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
   });
   assert.deepEqual(read.results, [{ text: "'PermissionError'" }]);
 
   const mkdir = session.execute({
-    code:
-      "import os\ntry:\n    os.mkdir('/workspace/d')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
+    code: "import os\ntry:\n    os.mkdir('/workspace/d')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
   });
   assert.deepEqual(mkdir.results, [{ text: "'PermissionError'" }]);
 
   const listdir = session.execute({
-    code:
-      "try:\n    os.listdir('/workspace')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
+    code: "try:\n    os.listdir('/workspace')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
   });
   assert.deepEqual(listdir.results, [{ text: "'PermissionError'" }]);
 
@@ -259,15 +321,22 @@ test("python session: workspace.disabled gates open()/os.* with PermissionError"
 });
 
 test("python session: workspace.disabled is read live, not captured at session boot", () => {
-  const module = new WebAssembly.Module(readFileSync("packages/python/dist/engine.wasm"));
+  const module = new WebAssembly.Module(
+    readFileSync("packages/python/dist/engine.wasm"),
+  );
   const archive = readFileSync("packages/python/dist/stdlib.bin");
   const workspace = new Workspace();
-  const session = bootWasmifySession(module, archive, DRIVERS["python"], { workspace, cwd: "/workspace" }, { fuel: FUEL["python"] });
+  const session = bootWasmifySession(
+    module,
+    archive,
+    DRIVERS["python"],
+    { workspace, cwd: "/workspace" },
+    { fuel: FUEL["python"] },
+  );
   workspace.disabled = true;
 
   const denied = session.execute({
-    code:
-      "try:\n    open('/workspace/a.txt', 'w')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
+    code: "try:\n    open('/workspace/a.txt', 'w')\n    r = 'ok'\nexcept Exception as e:\n    r = type(e).__name__\nr",
   });
   assert.deepEqual(denied.results, [{ text: "'PermissionError'" }]);
 
@@ -280,10 +349,18 @@ test("python session: workspace.disabled is read live, not captured at session b
 });
 
 test("perl session: workspace.disabled gates open() with Permission denied", () => {
-  const module = new WebAssembly.Module(readFileSync("packages/perl/dist/engine.wasm"));
+  const module = new WebAssembly.Module(
+    readFileSync("packages/perl/dist/engine.wasm"),
+  );
   const archive = readFileSync("packages/perl/dist/stdlib.bin");
   const workspace = new Workspace();
-  const session = bootWasmifySession(module, archive, DRIVERS["perl"], { workspace, cwd: "/workspace" }, { fuel: FUEL["perl"] });
+  const session = bootWasmifySession(
+    module,
+    archive,
+    DRIVERS["perl"],
+    { workspace, cwd: "/workspace" },
+    { fuel: FUEL["perl"] },
+  );
   workspace.disabled = true;
 
   const write = session.execute({
@@ -305,10 +382,18 @@ test("perl session: workspace.disabled gates open() with Permission denied", () 
 });
 
 test("perl session: workspace.disabled is read live, not captured at session boot", () => {
-  const module = new WebAssembly.Module(readFileSync("packages/perl/dist/engine.wasm"));
+  const module = new WebAssembly.Module(
+    readFileSync("packages/perl/dist/engine.wasm"),
+  );
   const archive = readFileSync("packages/perl/dist/stdlib.bin");
   const workspace = new Workspace();
-  const session = bootWasmifySession(module, archive, DRIVERS["perl"], { workspace, cwd: "/workspace" }, { fuel: FUEL["perl"] });
+  const session = bootWasmifySession(
+    module,
+    archive,
+    DRIVERS["perl"],
+    { workspace, cwd: "/workspace" },
+    { fuel: FUEL["perl"] },
+  );
   workspace.disabled = true;
 
   const denied = session.execute({
@@ -325,11 +410,21 @@ test("perl session: workspace.disabled is read live, not captured at session boo
 });
 
 test("python session: `import lib` resolves modules from /workspace", () => {
-  const module = new WebAssembly.Module(readFileSync("packages/python/dist/engine.wasm"));
+  const module = new WebAssembly.Module(
+    readFileSync("packages/python/dist/engine.wasm"),
+  );
   const archive = readFileSync("packages/python/dist/stdlib.bin");
   const workspace = new Workspace();
-  const session = bootWasmifySession(module, archive, DRIVERS["python"], { workspace, cwd: "/workspace" }, { fuel: FUEL["python"] });
-  session.execute({ code: 'open("/workspace/lib.py", "w").write("val = 7\\n")' });
+  const session = bootWasmifySession(
+    module,
+    archive,
+    DRIVERS["python"],
+    { workspace, cwd: "/workspace" },
+    { fuel: FUEL["python"] },
+  );
+  session.execute({
+    code: 'open("/workspace/lib.py", "w").write("val = 7\\n")',
+  });
   const r = session.execute({ code: "import lib\nlib.val" });
   assert.deepEqual(r.results, [{ text: "7" }]);
 });

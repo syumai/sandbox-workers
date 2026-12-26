@@ -51,6 +51,9 @@ check(
   JSON.stringify(summary.r4.results) === JSON.stringify([{ text: "42" }]),
   `sandbox.interpreter.runCode({ binding }) falls back to the stateless path (got ${JSON.stringify(summary.r4)})`,
 );
-check(summary.r4.hasContext === false, "the stateless fallback result has no context field");
+check(
+  summary.r4.hasContext === false,
+  "the stateless fallback result has no context field",
+);
 
 console.log(`${checks} checks passed`);

@@ -23,5 +23,7 @@ export default defineConfig({
   search: orama(),
   agents: { llmsTxt: true },
   feedback: false,
-  deployment: process.env.DOCS_SITE_URL ? { site: process.env.DOCS_SITE_URL } : {},
+  deployment: process.env.DOCS_SITE_URL
+    ? { site: process.env.DOCS_SITE_URL }
+    : {},
 });

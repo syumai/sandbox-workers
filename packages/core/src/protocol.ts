@@ -240,7 +240,10 @@ export interface InterpreterInfo {
  * strips `workspace` and replaces `context`/`executionCount` with its own
  * registry's view before answering the caller.
  */
-export interface InterpreterExecuteResponse extends Omit<ExecutionResult, "context"> {
+export interface InterpreterExecuteResponse extends Omit<
+  ExecutionResult,
+  "context"
+> {
   executionCount: number;
   context: {
     id: string;
@@ -363,12 +366,15 @@ export async function readExecution(
  * throwing) -- do not use this for `readExecution`'s purpose. Returns `raw`
  * unchanged, or undefined if `raw` itself is undefined.
  */
-export function validateEnvVarsObject(raw: unknown): Record<string, string> | undefined {
+export function validateEnvVarsObject(
+  raw: unknown,
+): Record<string, string> | undefined {
   if (raw === undefined) return undefined;
   if (typeof raw !== "object" || raw === null || Array.isArray(raw))
     throw new ApiError(400, "envVars must be an object");
   for (const value of Object.values(raw as Record<string, unknown>)) {
-    if (typeof value !== "string") throw new ApiError(400, "envVars values must be strings");
+    if (typeof value !== "string")
+      throw new ApiError(400, "envVars values must be strings");
   }
   return raw as Record<string, string>;
 }
@@ -479,7 +485,10 @@ export async function readBody(
  * `code`/`details`/HTTP status must return them as a plain value instead of
  * throwing, using this same shape.
  */
-export function errorBody(error: unknown): { status: number; body: Record<string, unknown> } {
+export function errorBody(error: unknown): {
+  status: number;
+  body: Record<string, unknown>;
+} {
   let payload: ErrorResponse;
   if (error instanceof ApiError) {
     payload = {
@@ -501,7 +510,10 @@ export function errorBody(error: unknown): { status: number; body: Record<string
       timestamp: new Date().toISOString(),
     };
   }
-  return { status: payload.httpStatus, body: payload as unknown as Record<string, unknown> };
+  return {
+    status: payload.httpStatus,
+    body: payload as unknown as Record<string, unknown>,
+  };
 }
 
 /** Emits `ErrorResponse` (see docs/sdk-parity-design.md, "Errors"). */
@@ -535,9 +547,14 @@ export function errnoErrorBody(
     context: { ...context, errno },
     httpStatus,
     timestamp: new Date().toISOString(),
-    ...(context.operation !== undefined ? { operation: context.operation } : {}),
+    ...(context.operation !== undefined
+      ? { operation: context.operation }
+      : {}),
   };
-  return { status: httpStatus, body: payload as unknown as Record<string, unknown> };
+  return {
+    status: httpStatus,
+    body: payload as unknown as Record<string, unknown>,
+  };
 }
 
 /**
@@ -551,7 +568,12 @@ export function errnoErrorResponse(
   context: { path?: string; operation?: OperationType; [key: string]: unknown },
   codeOverride?: ErrorCode,
 ): Response {
-  const { status, body } = errnoErrorBody(errno, message, context, codeOverride);
+  const { status, body } = errnoErrorBody(
+    errno,
+    message,
+    context,
+    codeOverride,
+  );
   return Response.json(body, {
     status,
     headers: { "cache-control": "no-store" },

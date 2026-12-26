@@ -40,22 +40,29 @@ check(
   `onResult fired once for r1's result (got ${JSON.stringify(summary.resultFormats)})`,
 );
 check(
-  summary.ts.status === 200 && JSON.stringify(summary.ts.results) === JSON.stringify([{ text: "2" }]),
+  summary.ts.status === 200 &&
+    JSON.stringify(summary.ts.results) === JSON.stringify([{ text: "2" }]),
   `the runtime's own POST /execute accepts language: "ts" and runs it on the javascript runtime (got ${JSON.stringify(summary.ts)})`,
 );
 check(
-  summary.pythonRejected?.status === 400 && summary.pythonRejected?.code === "VALIDATION_FAILED",
+  summary.pythonRejected?.status === 400 &&
+    summary.pythonRejected?.code === "VALIDATION_FAILED",
   `POST /execute rejects language: "python" on this runtime (got ${JSON.stringify(summary.pythonRejected)})`,
 );
 check(
-  summary.guestError.errorName === "SyntaxError" && summary.guestError.results.length === 0,
+  summary.guestError.errorName === "SyntaxError" &&
+    summary.guestError.results.length === 0,
   `a guest error surfaces in result.error rather than throwing (got ${JSON.stringify(summary.guestError)})`,
 );
 check(
-  summary.interpreterInfo?.language === "javascript" && summary.interpreterInfo?.contexts === false,
+  summary.interpreterInfo?.language === "javascript" &&
+    summary.interpreterInfo?.contexts === false,
   `GET /interpreter reports contexts: false with no INTERPRETER binding (got ${JSON.stringify(summary.interpreterInfo)})`,
 );
-check(summary.contexts.status === 400, "POST /interpreters/x/contexts answers 400 with no INTERPRETER binding");
+check(
+  summary.contexts.status === 400,
+  "POST /interpreters/x/contexts answers 400 with no INTERPRETER binding",
+);
 check(
   /no INTERPRETER Durable Object binding/.test(summary.contexts.message),
   `the 400 explains there is no INTERPRETER binding (got ${JSON.stringify(summary.contexts.message)})`,

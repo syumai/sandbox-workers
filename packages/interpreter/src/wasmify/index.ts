@@ -4,7 +4,13 @@
 // "Wasm-based engines" section and `packages/python/src/engine.mjs` /
 // `packages/perl/src/engine.mjs` for the language-specific `WasmifyDriver`
 // each build.
-export { message, invoke, invoke64, type MessageField, type DecodedMessage } from "./protobuf.js";
+export {
+  message,
+  invoke,
+  invoke64,
+  type MessageField,
+  type DecodedMessage,
+} from "./protobuf.js";
 export {
   runWasmify,
   bootWasmifySession,

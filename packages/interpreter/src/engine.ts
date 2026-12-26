@@ -105,7 +105,10 @@ export interface SessionInstance {
    * resident instance after a call.
    */
   readonly invalid: boolean;
-  execute(payload: { code: string; envVars: Record<string, string> }): SessionOutcome;
+  execute(payload: {
+    code: string;
+    envVars: Record<string, string>;
+  }): SessionOutcome;
   /**
    * False while the guest holds an open file descriptor beyond the
    * preopens, or once the instance is otherwise unsnapshottable (closed,
@@ -114,7 +117,11 @@ export interface SessionInstance {
    * `"ExecutionLimitError"` is never snapshotted, regardless of this flag.
    */
   canSnapshot(): boolean;
-  snapshot(): { handle: bigint; extra: Record<string, unknown>; memory: WebAssembly.Memory };
+  snapshot(): {
+    handle: bigint;
+    extra: Record<string, unknown>;
+    memory: WebAssembly.Memory;
+  };
   /** Releases whatever this instance holds beyond what `InterpreterServer` itself tracks. */
   close(): void;
 }
@@ -153,6 +160,9 @@ export interface Engine {
    */
   sessions?: {
     boot(options: SessionOptions): SessionInstance;
-    restore(options: SessionOptions, snapshot: SessionSnapshotSource): SessionInstance;
+    restore(
+      options: SessionOptions,
+      snapshot: SessionSnapshotSource,
+    ): SessionInstance;
   };
 }

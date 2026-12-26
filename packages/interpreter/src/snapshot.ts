@@ -31,7 +31,8 @@ function hashWords(u32: Uint32Array, start: number): number {
 }
 
 function isZero(u32: Uint32Array, start: number): boolean {
-  for (let i = 0; i < WORDS_PER_PAGE; i++) if (u32[start + i] !== 0) return false;
+  for (let i = 0; i < WORDS_PER_PAGE; i++)
+    if (u32[start + i] !== 0) return false;
   return true;
 }
 
@@ -67,7 +68,11 @@ export function readPage(memory: WebAssembly.Memory, page: number): Uint8Array {
 // Writes a previously-read page's bytes back into `memory` at `page`,
 // starting from an already zero-filled instance -- used to replay a
 // snapshot's non-zero pages into a freshly instantiated engine.
-export function writePage(memory: WebAssembly.Memory, page: number, data: Uint8Array): void {
+export function writePage(
+  memory: WebAssembly.Memory,
+  page: number,
+  data: Uint8Array,
+): void {
   new Uint8Array(memory.buffer, page * PAGE_BYTES, PAGE_BYTES).set(data);
 }
 
@@ -84,14 +89,19 @@ export interface PageDiff {
 // before and are all-zero now (the Durable Object deletes those rows rather
 // than storing a zero-filled page). Returns the fresh hash map too, to keep
 // as `prevHashes` for the next call.
-export function diffPages(memory: WebAssembly.Memory, prevHashes: Map<number, number> = new Map()): PageDiff {
+export function diffPages(
+  memory: WebAssembly.Memory,
+  prevHashes: Map<number, number> = new Map(),
+): PageDiff {
   const hashes = hashMemory(memory);
   const changed: Array<[number, Uint8Array]> = [];
   for (const [page, hash] of hashes) {
-    if (prevHashes.get(page) !== hash) changed.push([page, readPage(memory, page)]);
+    if (prevHashes.get(page) !== hash)
+      changed.push([page, readPage(memory, page)]);
   }
   const removed: number[] = [];
-  for (const page of prevHashes.keys()) if (!hashes.has(page)) removed.push(page);
+  for (const page of prevHashes.keys())
+    if (!hashes.has(page)) removed.push(page);
   return { hashes, changed, removed };
 }
 
@@ -121,15 +131,32 @@ export function chunkOf(page: number): number {
 // 0` -- in that case the pages that exist are copied and the rest of the
 // 1 MiB buffer is left zero-filled, matching what a freshly grown
 // WebAssembly.Memory already looks like.
-export function readChunk(memory: WebAssembly.Memory, chunk: number, memoryPages: number): Uint8Array {
+export function readChunk(
+  memory: WebAssembly.Memory,
+  chunk: number,
+  memoryPages: number,
+): Uint8Array {
   const startPage = chunk * CHUNK_PAGES;
-  const validPages = Math.max(0, Math.min(CHUNK_PAGES, memoryPages - startPage));
+  const validPages = Math.max(
+    0,
+    Math.min(CHUNK_PAGES, memoryPages - startPage),
+  );
   if (validPages === CHUNK_PAGES) {
-    return new Uint8Array(memory.buffer, startPage * PAGE_BYTES, CHUNK_BYTES).slice();
+    return new Uint8Array(
+      memory.buffer,
+      startPage * PAGE_BYTES,
+      CHUNK_BYTES,
+    ).slice();
   }
   const chunkData = new Uint8Array(CHUNK_BYTES); // zero-filled trailing partial chunk
   if (validPages > 0) {
-    chunkData.set(new Uint8Array(memory.buffer, startPage * PAGE_BYTES, validPages * PAGE_BYTES));
+    chunkData.set(
+      new Uint8Array(
+        memory.buffer,
+        startPage * PAGE_BYTES,
+        validPages * PAGE_BYTES,
+      ),
+    );
   }
   return chunkData;
 }

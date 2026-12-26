@@ -13,7 +13,10 @@ import {
   createJavaScriptSession,
   restoreJavaScriptSession,
 } from "../packages/javascript/src/engine.mjs";
-import { bootWasmifySession, restoreWasmifySession } from "@sandbox-workers/interpreter/wasmify";
+import {
+  bootWasmifySession,
+  restoreWasmifySession,
+} from "@sandbox-workers/interpreter/wasmify";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
@@ -85,7 +88,8 @@ test("readChunk: a trailing partial chunk is zero-filled past the end of memory"
   assert.equal(chunk1[4 * PAGE_BYTES - 1], 0x43);
   // Past the 4 real pages (memoryPages=20 means chunk 1 only has pages
   // 16-19), the rest of the 1 MiB buffer is zero-filled.
-  for (let i = 4 * PAGE_BYTES; i < CHUNK_BYTES; i++) assert.equal(chunk1[i], 0, `byte ${i} should be zero-filled`);
+  for (let i = 4 * PAGE_BYTES; i < CHUNK_BYTES; i++)
+    assert.equal(chunk1[i], 0, `byte ${i} should be zero-filled`);
 });
 
 test("readChunk: a chunk entirely past the end of memory is all zero", () => {
@@ -171,7 +175,9 @@ function captureAsChunks(session) {
   const diff = diffPages(snap.memory, new Map());
   const memoryPages = memoryPageCount(snap.memory);
   const { upsert } = chunksToWrite(diff, diff.hashes);
-  const chunkStore = new Map(upsert.map((chunk) => [chunk, readChunk(snap.memory, chunk, memoryPages)]));
+  const chunkStore = new Map(
+    upsert.map((chunk) => [chunk, readChunk(snap.memory, chunk, memoryPages)]),
+  );
   return {
     handle: snap.handle,
     extra: snap.extra,
@@ -186,17 +192,29 @@ function captureAsChunks(session) {
 }
 
 const jsModule = new WebAssembly.Module(
-  readFileSync(new URL("../packages/javascript/dist/engine.wasm", import.meta.url)),
+  readFileSync(
+    new URL("../packages/javascript/dist/engine.wasm", import.meta.url),
+  ),
 );
-const pythonModule = new WebAssembly.Module(readFileSync("packages/python/dist/engine.wasm"));
+const pythonModule = new WebAssembly.Module(
+  readFileSync("packages/python/dist/engine.wasm"),
+);
 const pythonArchive = readFileSync("packages/python/dist/stdlib.bin");
-const perlModule = new WebAssembly.Module(readFileSync("packages/perl/dist/engine.wasm"));
+const perlModule = new WebAssembly.Module(
+  readFileSync("packages/perl/dist/engine.wasm"),
+);
 const perlArchive = readFileSync("packages/perl/dist/stdlib.bin");
 
 test("javascript: a chunk-store snapshot restores correctly (readPage sliced from 1 MiB chunks)", () => {
   const workspace = new Workspace();
-  const session = createJavaScriptSession(jsModule, { workspace, cwd: "/workspace" }, JAVASCRIPT_LIMITS);
-  session.execute({ code: "var counter = 1; function greet(name) { return 'hi ' + name; }" });
+  const session = createJavaScriptSession(
+    jsModule,
+    { workspace, cwd: "/workspace" },
+    JAVASCRIPT_LIMITS,
+  );
+  session.execute({
+    code: "var counter = 1; function greet(name) { return 'hi ' + name; }",
+  });
   assert.equal(session.canSnapshot(), true);
 
   const snapshot = captureAsChunks(session);
@@ -206,7 +224,9 @@ test("javascript: a chunk-store snapshot restores correctly (readPage sliced fro
     snapshot,
     JAVASCRIPT_LIMITS,
   );
-  const result = restored.execute({ code: "counter + 1 + '/' + greet('world')" });
+  const result = restored.execute({
+    code: "counter + 1 + '/' + greet('world')",
+  });
   assert.deepEqual(result.results, [{ text: "'2/hi world'" }]);
 });
 
@@ -219,7 +239,9 @@ test("python: a chunk-store snapshot restores correctly (readPage sliced from 1 
     { workspace, cwd: "/workspace" },
     PYTHON_LIMITS,
   );
-  session.execute({ code: "counter = 1\ndef greet(name):\n    return 'hi ' + name\n" });
+  session.execute({
+    code: "counter = 1\ndef greet(name):\n    return 'hi ' + name\n",
+  });
   assert.equal(session.canSnapshot(), true);
 
   const snapshot = captureAsChunks(session);
@@ -246,7 +268,9 @@ test("perl: a chunk-store snapshot restores correctly (readPage sliced from 1 Mi
     { workspace, cwd: "/workspace" },
     PERL_LIMITS,
   );
-  session.execute({ code: "our $counter = 1; sub greet { return 'hi ' . $_[0]; } 1;" });
+  session.execute({
+    code: "our $counter = 1; sub greet { return 'hi ' . $_[0]; } 1;",
+  });
   assert.equal(session.canSnapshot(), true);
 
   const snapshot = captureAsChunks(session);

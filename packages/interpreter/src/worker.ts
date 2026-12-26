@@ -63,7 +63,12 @@ export abstract class InterpreterWorker<
         return errorResponse(new ApiError(400, "Invalid interpreter key"));
       }
       if (!this.engine.sessions) {
-        return errorResponse(new ApiError(400, `Code contexts are not supported for ${this.engine.language}`));
+        return errorResponse(
+          new ApiError(
+            400,
+            `Code contexts are not supported for ${this.engine.language}`,
+          ),
+        );
       }
       if (!env.INTERPRETER) {
         return errorResponse(new ApiError(400, NO_INTERPRETER_BINDING));
@@ -80,8 +85,10 @@ export abstract class InterpreterWorker<
       return stub.fetch(forwarded);
     }
 
-    if (url.pathname !== "/execute") return new Response("Not found", { status: 404 });
-    if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+    if (url.pathname !== "/execute")
+      return new Response("Not found", { status: 404 });
+    if (request.method !== "POST")
+      return new Response("Method not allowed", { status: 405 });
     try {
       return await this.handleExecute(request);
     } catch (error) {
@@ -90,17 +97,30 @@ export abstract class InterpreterWorker<
   }
 
   private async handleExecute(request: Request): Promise<Response> {
-    const payload = await readExecution(request, { runtimeLanguage: this.engine.language });
+    const payload = await readExecution(request, {
+      runtimeLanguage: this.engine.language,
+    });
     const start = performance.now();
     try {
       const outcome = await this.engine.run(payload);
-      return Response.json(executionEnvelope(this.engine, payload.code, start, outcome), {
-        headers: { "cache-control": "no-store" },
-      });
+      return Response.json(
+        executionEnvelope(this.engine, payload.code, start, outcome),
+        {
+          headers: { "cache-control": "no-store" },
+        },
+      );
     } catch (error) {
-      return Response.json(executionEnvelope(this.engine, payload.code, start, engineErrorOutcome(error)), {
-        headers: { "cache-control": "no-store" },
-      });
+      return Response.json(
+        executionEnvelope(
+          this.engine,
+          payload.code,
+          start,
+          engineErrorOutcome(error),
+        ),
+        {
+          headers: { "cache-control": "no-store" },
+        },
+      );
     }
   }
 
@@ -121,20 +141,29 @@ export abstract class InterpreterWorker<
     getFiles: GetWorkspaceFiles,
   ): Promise<InterpreterExecuteRpcResult> {
     if (!INTERPRETER_KEY_PATTERN.test(key)) {
-      const { status, body } = errorBody(new ApiError(400, "Invalid interpreter key"));
+      const { status, body } = errorBody(
+        new ApiError(400, "Invalid interpreter key"),
+      );
       return { ok: false, status, body };
     }
     if (!this.engine.sessions) {
       const { status, body } = errorBody(
-        new ApiError(400, `Code contexts are not supported for ${this.engine.language}`),
+        new ApiError(
+          400,
+          `Code contexts are not supported for ${this.engine.language}`,
+        ),
       );
       return { ok: false, status, body };
     }
     if (!this.env.INTERPRETER) {
-      const { status, body } = errorBody(new ApiError(400, NO_INTERPRETER_BINDING));
+      const { status, body } = errorBody(
+        new ApiError(400, NO_INTERPRETER_BINDING),
+      );
       return { ok: false, status, body };
     }
-    const stub = this.env.INTERPRETER.get(this.env.INTERPRETER.idFromName(key)) as unknown as RuntimeBinding;
+    const stub = this.env.INTERPRETER.get(
+      this.env.INTERPRETER.idFromName(key),
+    ) as unknown as RuntimeBinding;
     // Forwarded directly: a stub received over RPC (`getFiles`, from the
     // `Sandbox` Durable Object) may be forwarded over RPC again to another
     // Worker/Durable Object, per Cloudflare's RPC contract.

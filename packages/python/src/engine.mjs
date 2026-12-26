@@ -115,13 +115,17 @@ def __sandbox_session_execute(src_hex, cwd_hex, env_hex):
 // Our driver returns only strings or None. Guest exceptions are caught in
 // Python and serialized into the same JSON result as successful executions.
 function evaluatePythonRaw(instance, handle, host, code) {
-  const bytes = invoke(instance, "w_0_10", [[1, handle], [2, code]])[1];
+  const bytes = invoke(instance, "w_0_10", [
+    [1, handle],
+    [2, code],
+  ])[1];
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
   function string() {
     const length = view.getUint32(offset, true);
     offset += 4;
-    if (length > bytes.length - offset) throw new Error("Truncated Python response");
+    if (length > bytes.length - offset)
+      throw new Error("Truncated Python response");
     const value = decode(bytes.subarray(offset, offset + length));
     offset += length;
     return value;
@@ -129,10 +133,12 @@ function evaluatePythonRaw(instance, handle, host, code) {
 
   const status = view.getUint8(offset++);
   if (status === 1) throw new Error(`${string()}: ${string()}`);
-  if (status === 2) throw new Error(`Python exited with code ${view.getInt32(offset, true)}`);
+  if (status === 2)
+    throw new Error(`Python exited with code ${view.getInt32(offset, true)}`);
   if (status !== 0) throw new Error("Invalid Python response");
   const tag = view.getUint8(offset++);
-  if (tag !== 0 && tag !== 6) throw new Error("Unexpected Python driver result");
+  if (tag !== 0 && tag !== 6)
+    throw new Error("Unexpected Python driver result");
   const result = tag === 6 ? string() : "";
   const stdout = string();
   const stderr = string();
@@ -156,13 +162,22 @@ export const pythonDriver = {
       `__sandbox_session_execute('${hex(code)}', '${hex(cwd)}', '${hex(envVars ?? {})}')`,
     );
     const envelope = JSON.parse(result);
-    return { results: envelope.results, error: envelope.error ?? undefined, cwd: envelope.cwd };
+    return {
+      results: envelope.results,
+      error: envelope.error ?? undefined,
+      cwd: envelope.cwd,
+    };
   },
   // envVars is not read here: it's already visible to the guest as
   // os.environ, set up by createWasi() from payload.envVars before this
   // driver ever runs (see runWasmify in @sandbox-workers/interpreter/wasmify).
   runOnce(ctx, { code }) {
-    const result = evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, PYTHON_DRIVER.replace("%SOURCE%", hex(code)));
+    const result = evaluatePythonRaw(
+      ctx.instance,
+      ctx.handle,
+      ctx.host,
+      PYTHON_DRIVER.replace("%SOURCE%", hex(code)),
+    );
     const envelope = JSON.parse(result);
     return { results: envelope.results, error: envelope.error ?? undefined };
   },

@@ -20,7 +20,9 @@ test("write/read round-trips base64 binary content", () => {
   for (const b of bytes) binary += String.fromCharCode(b);
   const b64 = btoa(binary);
   ws.write("/workspace/bin.dat", "/workspace", b64, { encoding: "base64" });
-  const result = ws.read("/workspace/bin.dat", "/workspace", { encoding: "base64" });
+  const result = ws.read("/workspace/bin.dat", "/workspace", {
+    encoding: "base64",
+  });
   assert.equal(result.content, b64);
   assert.equal(result.isBinary, true);
 });
@@ -87,7 +89,9 @@ test("mkdir without recursive fails on missing parent (ENOENT) and existing path
 test("mkdir recursive creates intermediate directories", () => {
   const ws = new Workspace();
   ws.mkdir("/workspace/a/b/c", "/workspace", { recursive: true });
-  assert.deepEqual(ws.exists("/workspace/a/b/c", "/workspace"), { exists: true });
+  assert.deepEqual(ws.exists("/workspace/a/b/c", "/workspace"), {
+    exists: true,
+  });
 });
 
 test("list returns entries with absolute paths, recursive walks subdirectories", () => {
@@ -124,9 +128,13 @@ test("delete rejects any directory (even empty) without recursive; recursive del
     (err) => err.code === "EISDIR",
   );
   ws.delete("/workspace/sub", "/workspace", { recursive: true });
-  assert.deepEqual(ws.exists("/workspace/sub", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/sub", "/workspace"), {
+    exists: false,
+  });
   ws.delete("/workspace/empty", "/workspace", { recursive: true });
-  assert.deepEqual(ws.exists("/workspace/empty", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/empty", "/workspace"), {
+    exists: false,
+  });
   // force on a missing path does not throw
   ws.delete("/workspace/missing", "/workspace", { force: true });
 });
@@ -135,7 +143,9 @@ test("rename moves a file and rejects overwriting a non-empty directory", () => 
   const ws = new Workspace();
   ws.write("/workspace/a.txt", "/workspace", "x");
   ws.rename("/workspace/a.txt", "/workspace/b.txt", "/workspace");
-  assert.deepEqual(ws.exists("/workspace/a.txt", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/a.txt", "/workspace"), {
+    exists: false,
+  });
   assert.equal(ws.read("/workspace/b.txt", "/workspace").content, "x");
 
   ws.mkdir("/workspace/dir", "/workspace");
@@ -178,7 +188,9 @@ test("total workspace size limit is enforced (ENOSPC)", () => {
   const ws = new Workspace();
   // Fill close to the cap with one big-but-legal file, then try to exceed it.
   const chunk = "x".repeat(LIMITS.MAX_FILE_BYTES);
-  const filesNeeded = Math.floor(LIMITS.MAX_TOTAL_BYTES / LIMITS.MAX_FILE_BYTES);
+  const filesNeeded = Math.floor(
+    LIMITS.MAX_TOTAL_BYTES / LIMITS.MAX_FILE_BYTES,
+  );
   for (let i = 0; i < filesNeeded; i++) {
     ws.write(`/workspace/f${i}.txt`, "/workspace", chunk);
   }
@@ -230,8 +242,14 @@ test("serialize/load round-trips the tree", () => {
   assert.equal(rows.length, 3);
 
   const restored = Workspace.load(rows);
-  assert.equal(restored.read("/workspace/sub/f.txt", "/workspace").content, "hello");
-  assert.equal(restored.read("/workspace/top.txt", "/workspace").content, "world");
+  assert.equal(
+    restored.read("/workspace/sub/f.txt", "/workspace").content,
+    "hello",
+  );
+  assert.equal(
+    restored.read("/workspace/top.txt", "/workspace").content,
+    "world",
+  );
 });
 
 test("moduleSource only serves .js/.mjs/.json under /workspace", () => {
@@ -259,7 +277,10 @@ test("WASI-created directories/files are upgraded and tagged for the mount polic
   // it calls Directory.create_entry_for_path directly on the mounted dir.
   const { entry: dir } = ws.root.create_entry_for_path("guestdir", true);
   assert.ok(dir[WORKSPACE_TAG]);
-  const { entry: file } = ws.root.create_entry_for_path("guestdir/guestfile.txt", false);
+  const { entry: file } = ws.root.create_entry_for_path(
+    "guestdir/guestfile.txt",
+    false,
+  );
   assert.ok(file[WORKSPACE_TAG]);
   assert.ok(typeof file.updatedAt === "number");
 });
@@ -271,7 +292,10 @@ test("manifest() lists every directory (sorted, root excluded) and every file's 
   ws.write("/workspace/sub/nested.txt", "/workspace", "world");
   const manifest = ws.manifest();
   assert.deepEqual(manifest.dirs, ["/workspace/sub"]);
-  assert.deepEqual(Object.keys(manifest.files).sort(), ["/workspace/sub/nested.txt", "/workspace/top.txt"]);
+  assert.deepEqual(Object.keys(manifest.files).sort(), [
+    "/workspace/sub/nested.txt",
+    "/workspace/top.txt",
+  ]);
   assert.equal(typeof manifest.files["/workspace/top.txt"], "string");
 });
 
@@ -281,20 +305,32 @@ test("serialize() emits directories as {data: null} rows, and load() recreates t
   ws.mkdir("/workspace/sub", "/workspace");
   ws.write("/workspace/sub/f.txt", "/workspace", "hi");
   const rows = ws.serialize();
-  const dirRows = rows.filter((r) => r.data === null).map((r) => r.path).sort();
+  const dirRows = rows
+    .filter((r) => r.data === null)
+    .map((r) => r.path)
+    .sort();
   assert.deepEqual(dirRows, ["/workspace/empty", "/workspace/sub"]);
   const fileRows = rows.filter((r) => r.data !== null);
   assert.equal(fileRows.length, 1);
 
   const restored = Workspace.load(rows);
-  assert.deepEqual(restored.exists("/workspace/empty", "/workspace"), { exists: true });
-  assert.equal(restored.stat("/workspace/empty", "/workspace").type, "directory");
-  assert.equal(restored.read("/workspace/sub/f.txt", "/workspace").content, "hi");
+  assert.deepEqual(restored.exists("/workspace/empty", "/workspace"), {
+    exists: true,
+  });
+  assert.equal(
+    restored.stat("/workspace/empty", "/workspace").type,
+    "directory",
+  );
+  assert.equal(
+    restored.read("/workspace/sub/f.txt", "/workspace").content,
+    "hi",
+  );
 });
 
 function toBase64(text) {
   let binary = "";
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  for (const byte of new TextEncoder().encode(text))
+    binary += String.fromCharCode(byte);
   return btoa(binary);
 }
 
@@ -303,7 +339,9 @@ test("applySync creates directories then writes files into them, preserving root
   const root = ws.root;
   const result = ws.applySync({
     dirs: ["/workspace/new"],
-    files: [{ path: "/workspace/new/file.txt", data: toBase64("hi"), updatedAt: 5 }],
+    files: [
+      { path: "/workspace/new/file.txt", data: toBase64("hi"), updatedAt: 5 },
+    ],
   });
   assert.deepEqual(result, { missing: [] });
   assert.equal(ws.root, root);
@@ -325,10 +363,16 @@ test("applySync with an explicit deleted list removes files, and drops directori
   });
 
   assert.deepEqual(result, { missing: [] });
-  assert.deepEqual(ws.exists("/workspace/keep.txt", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/keep.txt", "/workspace"), {
+    exists: false,
+  });
   // "/workspace/old" (and its nested subtree) isn't in `dirs: []`, so it's removed too.
-  assert.deepEqual(ws.exists("/workspace/old", "/workspace"), { exists: false });
-  assert.deepEqual(ws.exists("/workspace/old/nested", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/old", "/workspace"), {
+    exists: false,
+  });
+  assert.deepEqual(ws.exists("/workspace/old/nested", "/workspace"), {
+    exists: false,
+  });
 });
 
 test("applySync with a manifest deletes files not listed and reports a hash mismatch as missing", () => {
@@ -340,11 +384,16 @@ test("applySync with a manifest deletes files not listed and reports a hash mism
   const result = ws.applySync({
     dirs: [],
     files: [],
-    manifest: { "/workspace/a.txt": realHash, "/workspace/c.txt": "0000000000000000" },
+    manifest: {
+      "/workspace/a.txt": realHash,
+      "/workspace/c.txt": "0000000000000000",
+    },
   });
 
   // b.txt wasn't in the manifest, so it's deleted; a.txt's hash matched, so it's kept.
-  assert.deepEqual(ws.exists("/workspace/b.txt", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/b.txt", "/workspace"), {
+    exists: false,
+  });
   assert.equal(ws.read("/workspace/a.txt", "/workspace").content, "one");
   // c.txt is named in the manifest but the mirror never received it -> the
   // interpreter would pull it from the sandbox via getFiles.
@@ -369,17 +418,26 @@ test("disabled workspace rejects every guest op with EACCES", () => {
   assertEacces(() => ws.mkdir("/workspace/sub", "/workspace"));
   assertEacces(() => ws.list("/workspace", "/workspace"));
   assertEacces(() => ws.delete("/workspace/a.txt", "/workspace"));
-  assertEacces(() => ws.rename("/workspace/a.txt", "/workspace/b.txt", "/workspace"));
+  assertEacces(() =>
+    ws.rename("/workspace/a.txt", "/workspace/b.txt", "/workspace"),
+  );
   assertEacces(() => ws.stat("/workspace/a.txt", "/workspace"));
 
   // exists() never throws (mirrors Node's existsSync), it just reports false.
-  assert.deepEqual(ws.exists("/workspace/a.txt", "/workspace"), { exists: false });
+  assert.deepEqual(ws.exists("/workspace/a.txt", "/workspace"), {
+    exists: false,
+  });
 
   // moduleSource() reports the same "not found" shape as an unknown module.
-  assert.deepEqual(ws.moduleSource("./a.txt", "/workspace/entry.js"), { ok: false });
+  assert.deepEqual(ws.moduleSource("./a.txt", "/workspace/entry.js"), {
+    ok: false,
+  });
 
   // Non-guest-facing helpers keep working while disabled.
-  assert.deepEqual(ws.normalize("/workspace/a", "/workspace").absolute, "/workspace/a");
+  assert.deepEqual(
+    ws.normalize("/workspace/a", "/workspace").absolute,
+    "/workspace/a",
+  );
   assert.ok(ws.manifest());
   assert.ok(ws.serialize());
   assert.ok(ws.changes());

@@ -1,6 +1,9 @@
 import wasm from "./engine.wasm";
 import build from "./engine-build.json";
-import { defineInterpreterRuntime, type Engine } from "@sandbox-workers/interpreter";
+import {
+  defineInterpreterRuntime,
+  type Engine,
+} from "@sandbox-workers/interpreter";
 import { javascriptRuntime } from "./metadata.js";
 import {
   runJavaScript,
@@ -15,8 +18,15 @@ const engine: Engine = {
   limits: javascriptRuntime.limits,
   run: (payload) => runJavaScript(wasm, payload, javascriptRuntime.limits),
   sessions: {
-    boot: (options) => createJavaScriptSession(wasm, options, javascriptRuntime.limits),
-    restore: (options, snapshot) => restoreJavaScriptSession(wasm, options, snapshot, javascriptRuntime.limits),
+    boot: (options) =>
+      createJavaScriptSession(wasm, options, javascriptRuntime.limits),
+    restore: (options, snapshot) =>
+      restoreJavaScriptSession(
+        wasm,
+        options,
+        snapshot,
+        javascriptRuntime.limits,
+      ),
   },
 };
 

@@ -51,14 +51,16 @@ export function budget(fuel = 100_000_000): Meter {
   let remaining = fuel;
   return {
     tick() {
-      if (--remaining < 0) throw new ExecutionLimitError("Execution fuel exhausted");
+      if (--remaining < 0)
+        throw new ExecutionLimitError("Execution fuel exhausted");
     },
     reset(newFuel: number) {
       limit = newFuel;
       remaining = newFuel;
     },
     usage(memory: WebAssembly.Memory) {
-      if (remaining < 0) throw new ExecutionLimitError("Execution fuel exhausted");
+      if (remaining < 0)
+        throw new ExecutionLimitError("Execution fuel exhausted");
       return {
         fuelConsumed: limit - remaining,
         fuelLimit: limit,
@@ -162,7 +164,10 @@ export function createWasi(
   options: CreateWasiOptions = {},
 ): WasiHost {
   const workspaceDisabled = options.workspaceDisabled ?? (() => false);
-  const chunks: { stdout: string[]; stderr: string[] } = { stdout: [], stderr: [] };
+  const chunks: { stdout: string[]; stderr: string[] } = {
+    stdout: [],
+    stderr: [],
+  };
   let size = 0;
   const capture = (level: "log" | "error", text: string) => {
     size += new TextEncoder().encode(text).length;
@@ -177,11 +182,15 @@ export function createWasi(
     for (const [name, data] of Object.entries(entries)) {
       if (name.endsWith("/")) continue;
       const parts = name.split("/").filter(Boolean);
-      if (parts.some((p) => p === "..")) throw new Error("Invalid archive path");
+      if (parts.some((p) => p === ".."))
+        throw new Error("Invalid archive path");
       let current: Map<string, Directory | File> = root;
       for (const part of parts.slice(0, -1)) {
         if (!current.has(part)) current.set(part, new Directory(new Map()));
-        current = (current.get(part) as Directory).contents as Map<string, Directory | File>;
+        current = (current.get(part) as Directory).contents as Map<
+          string,
+          Directory | File
+        >;
       }
       current.set(parts.at(-1) as string, new File(data, { readonly: true }));
     }
@@ -191,10 +200,14 @@ export function createWasi(
   // numbers in linear memory, so the order must not change once a session
   // can restore a snapshot.
   const preopens = [
-    new PreopenDirectory("/stdlib", root as unknown as Map<string, import("@bjorn3/browser_wasi_shim").Inode>),
+    new PreopenDirectory(
+      "/stdlib",
+      root as unknown as Map<string, import("@bjorn3/browser_wasi_shim").Inode>,
+    ),
     new PreopenDirectory("/dev", new Map([["null", new NullFile()]])),
   ];
-  if (workspaceDir) preopens.push(new MountedPreopenDirectory("/workspace", workspaceDir));
+  if (workspaceDir)
+    preopens.push(new MountedPreopenDirectory("/workspace", workspaceDir));
   const wasi = new WASI(
     ["sandbox"],
     Object.entries(envVars).map(([key, value]) => `${key}=${value}`),
@@ -214,11 +227,19 @@ export function createWasi(
   );
   const imports: any = {};
   for (const { module: ns, name, kind } of WebAssembly.Module.imports(module)) {
-    if (options.memory64 && ns === "env" && name === "__cpp_exception" && (kind as string) === "tag") {
-      (imports.env ??= {})[name] = new (WebAssembly as any).Tag({ parameters: ["i64"] });
+    if (
+      options.memory64 &&
+      ns === "env" &&
+      name === "__cpp_exception" &&
+      (kind as string) === "tag"
+    ) {
+      (imports.env ??= {})[name] = new (WebAssembly as any).Tag({
+        parameters: ["i64"],
+      });
       continue;
     }
-    if (kind !== "function") throw new Error(`Unsupported import ${ns}.${name}`);
+    if (kind !== "function")
+      throw new Error(`Unsupported import ${ns}.${name}`);
     (imports[ns] ??= {})[name] = () => {
       throw new Error(`Unsupported host capability: ${ns}.${name}`);
     };
@@ -246,7 +267,8 @@ export function createWasi(
     "path_rename",
   ];
   const gatedOriginals: Record<string, any> = {};
-  for (const name of workspaceGated) gatedOriginals[name] = imports.wasi_snapshot_preview1[name];
+  for (const name of workspaceGated)
+    gatedOriginals[name] = imports.wasi_snapshot_preview1[name];
   // In-memory, read-only library mount by default; no sockets, processes, or
   // waiting. path_link/path_symlink stay denied unconditionally (unused by
   // any supported guest); the four workspaceGated ops above are excluded
@@ -264,12 +286,25 @@ export function createWasi(
     EPERM = 63;
   // 0 = allowed; EPERM outside /workspace (e.g. /stdlib); EACCES inside
   // /workspace while the sandbox's File API is disabled.
-  const gate = (fd: number) => (!isWorkspaceFd(fd) ? EPERM : workspaceDisabled() ? EACCES : 0);
-  for (const name of ["path_create_directory", "path_unlink_file", "path_remove_directory"])
+  const gate = (fd: number) =>
+    !isWorkspaceFd(fd) ? EPERM : workspaceDisabled() ? EACCES : 0;
+  for (const name of [
+    "path_create_directory",
+    "path_unlink_file",
+    "path_remove_directory",
+  ])
     imports.wasi_snapshot_preview1[name] = (fd: number, ...rest: any[]) =>
       gate(fd) || gatedOriginals[name](fd, ...rest);
-  imports.wasi_snapshot_preview1.path_rename = (fd: number, oldPtr: number, oldLen: number, newFd: number, ...rest: any[]) =>
-    gate(fd) || gate(newFd) || gatedOriginals.path_rename(fd, oldPtr, oldLen, newFd, ...rest);
+  imports.wasi_snapshot_preview1.path_rename = (
+    fd: number,
+    oldPtr: number,
+    oldLen: number,
+    newFd: number,
+    ...rest: any[]
+  ) =>
+    gate(fd) ||
+    gate(newFd) ||
+    gatedOriginals.path_rename(fd, oldPtr, oldLen, newFd, ...rest);
   Object.assign((imports.env ??= {}), {
     getpid: () => 1,
     getuid: () => 1000,
@@ -298,7 +333,8 @@ export function createWasi(
   // four ops above, this can't be narrowed to just the write-ish oflags
   // because a plain read-only open must fail too.
   imports.wasi_snapshot_preview1.path_open = (...args: any[]) => {
-    if (isWorkspaceFd(args[0])) return workspaceDisabled() ? EACCES : open(...args);
+    if (isWorkspaceFd(args[0]))
+      return workspaceDisabled() ? EACCES : open(...args);
     return args[4] & 9 ? EPERM : open(...args);
   };
   const readdir = imports.wasi_snapshot_preview1.fd_readdir;
@@ -312,7 +348,10 @@ export function createWasi(
     imports: imports as WebAssembly.Imports,
     fdBase: 3 + preopens.length,
     get logs() {
-      return { stdout: splitLines(chunks.stdout), stderr: splitLines(chunks.stderr) };
+      return {
+        stdout: splitLines(chunks.stdout),
+        stderr: splitLines(chunks.stderr),
+      };
     },
     capture,
     resetLogs() {

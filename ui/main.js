@@ -450,7 +450,9 @@ function switchLanguage(next, restore = false) {
     `pnpm dlx @sandbox-workers/cli init ${next} my-sandbox\ncd my-sandbox\npnpm install\npnpm dry-run\npnpm run deploy`;
   $("binding-command").textContent = JSON.stringify(
     {
-      durable_objects: { bindings: [{ name: "Sandbox", class_name: "Sandbox" }] },
+      durable_objects: {
+        bindings: [{ name: "Sandbox", class_name: "Sandbox" }],
+      },
       migrations: [{ tag: "v1", new_sqlite_classes: ["Sandbox"] }],
       services: [{ binding: next.toUpperCase(), service: `sandbox-${next}` }],
     },
@@ -726,7 +728,8 @@ function sessionBaseUrl(lang, sid) {
 function updateWorkspaceTabVisibility() {
   const sid = sessionIdFor(language);
   $("workspace-tab").hidden = !(
-    effectiveMode() === "repl" && (sessionFileApi[sid] ?? true)
+    effectiveMode() === "repl" &&
+    (sessionFileApi[sid] ?? true)
   );
   if ($("workspace-tab").hidden && tab === "workspace") {
     tab = "result";
@@ -749,10 +752,13 @@ async function refreshSessionInfo() {
     info = null;
   }
   if (!(language === lang && sessionIds[lang] === sid)) return; // a newer run is now current
-  sessionFileApi[sid] = info ? info.fileApi !== false : (sessionFileApi[sid] ?? true);
+  sessionFileApi[sid] = info
+    ? info.fileApi !== false
+    : (sessionFileApi[sid] ?? true);
   renderSessionStrip(info);
   updateWorkspaceTabVisibility();
-  if (tab === "workspace" && (sessionFileApi[sid] ?? true)) void loadWorkspace();
+  if (tab === "workspace" && (sessionFileApi[sid] ?? true))
+    void loadWorkspace();
 }
 
 function relativeTime(ts) {

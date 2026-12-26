@@ -1,6 +1,9 @@
 import wasm from "./engine.wasm";
 import build from "./engine-build.json";
-import { defineInterpreterRuntime, type Engine } from "@sandbox-workers/interpreter";
+import {
+  defineInterpreterRuntime,
+  type Engine,
+} from "@sandbox-workers/interpreter";
 import { rubyRuntime } from "./metadata.js";
 import { runRuby } from "./engine.mjs";
 

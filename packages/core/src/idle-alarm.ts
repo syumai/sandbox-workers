@@ -99,7 +99,9 @@ export class IdleAlarm {
    * a no-op: the caller does nothing), `"rearmed"` when it re-armed instead
    * of expiring, or `"destroy"` when the caller should wipe itself.
    */
-  async onAlarm(lastUsedIso: string): Promise<"destroy" | "rearmed" | "disabled"> {
+  async onAlarm(
+    lastUsedIso: string,
+  ): Promise<"destroy" | "rearmed" | "disabled"> {
     if (this.ttlMs === 0) return "disabled";
     const deadline = Date.parse(lastUsedIso) + this.ttlMs;
     if (deadline > Date.now()) {

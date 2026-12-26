@@ -1,9 +1,15 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runJavaScript, createJavaScriptSession } from "../packages/javascript/src/engine.mjs";
+import {
+  runJavaScript,
+  createJavaScriptSession,
+} from "../packages/javascript/src/engine.mjs";
 import { ExecutionLimitError } from "@sandbox-workers/interpreter/wasi";
-import { transformForAsyncExecution, transformForRepl } from "../packages/javascript/src/transform.mjs";
+import {
+  transformForAsyncExecution,
+  transformForRepl,
+} from "../packages/javascript/src/transform.mjs";
 import { Workspace } from "@sandbox-workers/core";
 const module = new WebAssembly.Module(
   readFileSync(
@@ -94,12 +100,7 @@ test("fresh instance has no cross-request global state", () => {
 });
 
 test("all shipped examples execute without error", () => {
-  for (const name of [
-    "hello",
-    "modern-javascript",
-    "data-transform",
-    "intl",
-  ]) {
+  for (const name of ["hello", "modern-javascript", "data-transform", "intl"]) {
     const result = run(
       readFileSync(new URL(`../examples/${name}.js`, import.meta.url), "utf8"),
       { NAME: "world", WORDS: "hello,world,hello" },
@@ -162,7 +163,9 @@ test("SharedArrayBuffer and Atomics are removed before guest code runs", () => {
 });
 
 test("Temporal performs calendar arithmetic", () => {
-  const result = run('Temporal.PlainDate.from("2024-02-28").add({ days: 1 }).toString()');
+  const result = run(
+    'Temporal.PlainDate.from("2024-02-28").add({ days: 1 }).toString()',
+  );
   assert.deepEqual(result.results, [{ text: "'2024-02-29'" }]);
 });
 
@@ -229,7 +232,9 @@ test("transformForAsyncExecution strips TypeScript-only syntax and rewrites the 
     "(async () => {\nconst x = 1;\nreturn (x)\n})()",
   );
   assert.equal(
-    transformForAsyncExecution("interface P { n: number }\nconst p: P = { n: 1 }; p"),
+    transformForAsyncExecution(
+      "interface P { n: number }\nconst p: P = { n: 1 }; p",
+    ),
     "(async () => {\n\nconst p = { n: 1 }; return (p)\n})()",
   );
 });
@@ -274,16 +279,10 @@ test("the engine runs TypeScript by stripping types, with no type checking", () 
     run("enum Color { Red, Green }\nColor.Green").results[0].text,
     "1",
   );
-  assert.equal(
-    run('const s = "x" satisfies string; s').results[0].text,
-    "'x'",
-  );
+  assert.equal(run('const s = "x" satisfies string; s').results[0].text, "'x'");
   // Types are stripped, not checked: this is a type error, but it still
   // runs like any other dynamically-typed JavaScript mistake.
-  assert.equal(
-    run('const n: number = "s"; n').results[0].text,
-    "'s'",
-  );
+  assert.equal(run('const n: number = "s"; n').results[0].text, "'s'");
 });
 
 test("a TypeScript syntax error is reported as a guest-side SyntaxError", () => {
@@ -296,7 +295,10 @@ test("a TypeScript syntax error is reported as a guest-side SyntaxError", () => 
 test("transformForRepl only rewrites the last expression when there is no top-level await", () => {
   const result = transformForRepl("let x = 1; x + 1");
   assert.equal(result.mode, "capture");
-  assert.equal(result.code, "let x = 1; globalThis.__sandboxSession.setResult(x + 1);");
+  assert.equal(
+    result.code,
+    "let x = 1; globalThis.__sandboxSession.setResult(x + 1);",
+  );
 });
 
 test("transformForRepl hoists declarations into an async IIFE when top-level await is present", () => {
@@ -308,7 +310,10 @@ test("transformForRepl hoists declarations into an async IIFE when top-level awa
 });
 
 test("transformForRepl leaves a top-level return as raw source (a real SyntaxError from js_eval)", () => {
-  assert.deepEqual(transformForRepl("return 1"), { mode: "raw", code: "return 1" });
+  assert.deepEqual(transformForRepl("return 1"), {
+    mode: "raw",
+    code: "return 1",
+  });
   assert.deepEqual(transformForRepl("await 1; return 1"), {
     mode: "raw",
     code: "await 1; return 1",
@@ -334,7 +339,9 @@ function makeSession(cwd = "/workspace") {
 
 test("session: var/let/const/class declarations persist across executions", () => {
   const { session } = makeSession();
-  session.execute({ code: "var a = 1; let b = 2; const c = 3; class D { hi() { return 4; } }" });
+  session.execute({
+    code: "var a = 1; let b = 2; const c = 3; class D { hi() { return 4; } }",
+  });
   const result = session.execute({ code: "a + b + c + new D().hi()" });
   assert.deepEqual(result.results, [{ text: "10" }]);
 });
@@ -351,22 +358,25 @@ test("session: fs is backed by the shared workspace, visible to the HTTP files A
   session.execute({ code: 'fs.writeFileSync("/workspace/a.txt", "hi")' });
   assert.equal(workspace.read("/workspace/a.txt", "/workspace").content, "hi");
   workspace.write("/workspace/b.txt", "/workspace", "from host");
-  const result = session.execute({ code: 'fs.readFileSync("/workspace/b.txt", "utf8")' });
+  const result = session.execute({
+    code: 'fs.readFileSync("/workspace/b.txt", "utf8")',
+  });
   assert.deepEqual(result.results, [{ text: "'from host'" }]);
 });
 
 test("session: fs errors surface as real Error instances with a Node-style .code", () => {
   const { session } = makeSession();
   const result = session.execute({
-    code:
-      'let code; try { fs.readFileSync("/workspace/missing.txt", "utf8"); } catch (e) { code = e.code; } code',
+    code: 'let code; try { fs.readFileSync("/workspace/missing.txt", "utf8"); } catch (e) { code = e.code; } code',
   });
   assert.deepEqual(result.results, [{ text: "'ENOENT'" }]);
 });
 
 test("session: process.cwd()/chdir persist and call onCwdChange", () => {
   const { session, cwdChanges } = makeSession();
-  session.execute({ code: 'fs.mkdirSync("/workspace/sub"); process.chdir("sub")' });
+  session.execute({
+    code: 'fs.mkdirSync("/workspace/sub"); process.chdir("sub")',
+  });
   const result = session.execute({ code: "process.cwd()" });
   assert.deepEqual(result.results, [{ text: "'/workspace/sub'" }]);
   assert.equal(session.cwd, "/workspace/sub");
@@ -375,8 +385,12 @@ test("session: process.cwd()/chdir persist and call onCwdChange", () => {
 
 test("session: import() is served from the workspace", () => {
   const { session } = makeSession();
-  session.execute({ code: 'fs.writeFileSync("/workspace/lib.mjs", "export const v = 7;")' });
-  const result = session.execute({ code: 'const m = await import("./lib.mjs"); m.v' });
+  session.execute({
+    code: 'fs.writeFileSync("/workspace/lib.mjs", "export const v = 7;")',
+  });
+  const result = session.execute({
+    code: 'const m = await import("./lib.mjs"); m.v',
+  });
   assert.deepEqual(result.results, [{ text: "7" }]);
 });
 

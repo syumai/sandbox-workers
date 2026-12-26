@@ -38,5 +38,7 @@ if (engineBuild.sha256 !== expectedSha256)
 // engine-build.json.
 const workerSource = await readFile("dist/worker.js", "utf8");
 if (!workerSource.includes(expectedSha256))
-  throw new Error("dist/worker.js does not embed the current engine build hash; rerun build:packages");
+  throw new Error(
+    "dist/worker.js does not embed the current engine build hash; rerun build:packages",
+  );
 console.log("Runtime package verified");

@@ -5,7 +5,11 @@
 // via `./testing.ts`); this class only wires it to the real
 // `DurableObjectState`/RPC surface.
 import { DurableObject } from "cloudflare:workers";
-import type { InterpreterExecuteArgs, InterpreterExecuteRpcResult, GetWorkspaceFiles } from "@sandbox-workers/core";
+import type {
+  InterpreterExecuteArgs,
+  InterpreterExecuteRpcResult,
+  GetWorkspaceFiles,
+} from "@sandbox-workers/core";
 import type { Engine } from "./engine.js";
 import { InterpreterServer, type InterpreterEnv } from "./server.js";
 

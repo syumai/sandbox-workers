@@ -14,11 +14,17 @@ import {
   createJavaScriptSession,
   restoreJavaScriptSession,
 } from "../packages/javascript/src/engine.mjs";
-import { bootWasmifySession, restoreWasmifySession } from "@sandbox-workers/interpreter/wasmify";
+import {
+  bootWasmifySession,
+  restoreWasmifySession,
+} from "@sandbox-workers/interpreter/wasmify";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
-import { diffPages, memoryPageCount } from "@sandbox-workers/interpreter/snapshot";
+import {
+  diffPages,
+  memoryPageCount,
+} from "@sandbox-workers/interpreter/snapshot";
 
 // Each engine's own fuel limit (packages/<lang>/src/metadata.ts `limits.fuel`),
 // inlined here rather than importing the built dist/metadata.js so this test
@@ -28,11 +34,17 @@ const PYTHON_LIMITS = { fuel: 100_000_000 };
 const PERL_LIMITS = { fuel: 10_000_000 };
 
 const jsModule = new WebAssembly.Module(
-  readFileSync(new URL("../packages/javascript/dist/engine.wasm", import.meta.url)),
+  readFileSync(
+    new URL("../packages/javascript/dist/engine.wasm", import.meta.url),
+  ),
 );
-const pythonModule = new WebAssembly.Module(readFileSync("packages/python/dist/engine.wasm"));
+const pythonModule = new WebAssembly.Module(
+  readFileSync("packages/python/dist/engine.wasm"),
+);
 const pythonArchive = readFileSync("packages/python/dist/stdlib.bin");
-const perlModule = new WebAssembly.Module(readFileSync("packages/perl/dist/engine.wasm"));
+const perlModule = new WebAssembly.Module(
+  readFileSync("packages/perl/dist/engine.wasm"),
+);
 const perlArchive = readFileSync("packages/perl/dist/stdlib.bin");
 
 // Full first snapshot: diffPages() against an empty hash map returns every
@@ -56,7 +68,11 @@ function captureSnapshot(session) {
 
 test("javascript: a snapshot restores into a brand-new session with a fresh workspace", () => {
   const workspace = new Workspace();
-  const session = createJavaScriptSession(jsModule, { workspace, cwd: "/workspace" }, JAVASCRIPT_LIMITS);
+  const session = createJavaScriptSession(
+    jsModule,
+    { workspace, cwd: "/workspace" },
+    JAVASCRIPT_LIMITS,
+  );
   session.execute({
     code: "var counter = 1; function greet(name) { return 'hi ' + name; } class Box { constructor(v) { this.v = v; } get() { return this.v; } }",
   });
@@ -74,20 +90,34 @@ test("javascript: a snapshot restores into a brand-new session with a fresh work
     snapshot,
     JAVASCRIPT_LIMITS,
   );
-  const result = restored.execute({ code: "counter + 1 + '/' + greet('world') + '/' + new Box(42).get()" });
+  const result = restored.execute({
+    code: "counter + 1 + '/' + greet('world') + '/' + new Box(42).get()",
+  });
   assert.deepEqual(result.results, [{ text: "'2/hi world/42'" }]);
 
   // A further import(), from the fresh workspace, still works after restore.
-  freshWorkspace.write("/workspace/lib.mjs", "/workspace", "export const v = 7;");
-  const imported = restored.execute({ code: 'const m = await import("./lib.mjs"); m.v' });
+  freshWorkspace.write(
+    "/workspace/lib.mjs",
+    "/workspace",
+    "export const v = 7;",
+  );
+  const imported = restored.execute({
+    code: 'const m = await import("./lib.mjs"); m.v',
+  });
   assert.deepEqual(imported.results, [{ text: "7" }]);
 
-  console.log(`javascript: first snapshot took ${snapshotMs.toFixed(2)} ms (${snapshot.pageCount} pages)`);
+  console.log(
+    `javascript: first snapshot took ${snapshotMs.toFixed(2)} ms (${snapshot.pageCount} pages)`,
+  );
 });
 
 test("javascript: canSnapshot() is true after a fuel interrupt", () => {
   const workspace = new Workspace();
-  const session = createJavaScriptSession(jsModule, { workspace, cwd: "/workspace" }, JAVASCRIPT_LIMITS);
+  const session = createJavaScriptSession(
+    jsModule,
+    { workspace, cwd: "/workspace" },
+    JAVASCRIPT_LIMITS,
+  );
   session.execute({ code: "var survivor = 1" });
   const looped = session.execute({ code: "while (true) {}" });
   assert.equal(looped.error.name, "ExecutionLimitError");
@@ -99,7 +129,11 @@ test("javascript: canSnapshot() is true after a fuel interrupt", () => {
 
 test("javascript: page diff reports only the pages that actually changed", () => {
   const workspace = new Workspace();
-  const session = createJavaScriptSession(jsModule, { workspace, cwd: "/workspace" }, JAVASCRIPT_LIMITS);
+  const session = createJavaScriptSession(
+    jsModule,
+    { workspace, cwd: "/workspace" },
+    JAVASCRIPT_LIMITS,
+  );
   session.execute({ code: "var a = 1;" });
   const snap1 = session.snapshot();
   const first = diffPages(snap1.memory, new Map());
@@ -118,7 +152,9 @@ test("javascript: page diff reports only the pages that actually changed", () =>
   const incremental = diffPages(session.snapshot().memory, second.hashes);
   const incrementalMs = performance.now() - measured;
   assert.equal(incremental.changed.length, 0); // nothing ran since `second`
-  console.log(`javascript: incremental (no-op) diff took ${incrementalMs.toFixed(2)} ms`);
+  console.log(
+    `javascript: incremental (no-op) diff took ${incrementalMs.toFixed(2)} ms`,
+  );
 });
 
 // ---- Python -----------------------------------------------------------
@@ -132,7 +168,9 @@ test("python: a snapshot restores into a brand-new session with a fresh workspac
     { workspace, cwd: "/workspace" },
     PYTHON_LIMITS,
   );
-  session.execute({ code: "counter = 1\ndef greet(name):\n    return 'hi ' + name\n" });
+  session.execute({
+    code: "counter = 1\ndef greet(name):\n    return 'hi ' + name\n",
+  });
   assert.equal(session.canSnapshot(), true);
 
   const start = performance.now();
@@ -159,7 +197,9 @@ test("python: a snapshot restores into a brand-new session with a fresh workspac
   const imported = restored.execute({ code: "import lib2\nlib2.z" });
   assert.deepEqual(imported.results, [{ text: "9" }]);
 
-  console.log(`python: first snapshot took ${snapshotMs.toFixed(2)} ms (${snapshot.pageCount} pages)`);
+  console.log(
+    `python: first snapshot took ${snapshotMs.toFixed(2)} ms (${snapshot.pageCount} pages)`,
+  );
 });
 
 test("python: canSnapshot() is false after a fuel trap", () => {
@@ -217,7 +257,9 @@ test("perl: a snapshot restores into a brand-new session with a fresh workspace"
     { workspace, cwd: "/workspace" },
     PERL_LIMITS,
   );
-  session.execute({ code: "our $counter = 1; sub greet { return 'hi ' . $_[0]; } 1;" });
+  session.execute({
+    code: "our $counter = 1; sub greet { return 'hi ' . $_[0]; } 1;",
+  });
   assert.equal(session.canSnapshot(), true);
 
   const start = performance.now();
@@ -240,10 +282,14 @@ test("perl: a snapshot restores into a brand-new session with a fresh workspace"
   assert.deepEqual(called.results, [{ text: "hi world" }]);
 
   // Loading a module after restore still works (a fresh "import").
-  const used = restored.execute({ code: "use List::Util qw(max); max(1, 5, 3);" });
+  const used = restored.execute({
+    code: "use List::Util qw(max); max(1, 5, 3);",
+  });
   assert.deepEqual(used.results, [{ text: "5" }]);
 
-  console.log(`perl: first snapshot took ${snapshotMs.toFixed(2)} ms (${snapshot.pageCount} pages)`);
+  console.log(
+    `perl: first snapshot took ${snapshotMs.toFixed(2)} ms (${snapshot.pageCount} pages)`,
+  );
 });
 
 test("perl: canSnapshot() is false after a fuel trap", () => {
@@ -284,17 +330,31 @@ test("python: canSnapshot() is false while the guest holds an open file descript
 
 test("perl: open handles prevent snapshots and UTF-8 output survives restore", () => {
   const options = { workspace: new Workspace(), cwd: "/workspace" };
-  const session = bootWasmifySession(perlModule, perlArchive, perlDriver, options, PERL_LIMITS);
+  const session = bootWasmifySession(
+    perlModule,
+    perlArchive,
+    perlDriver,
+    options,
+    PERL_LIMITS,
+  );
   const opened = session.execute({
     code: 'our $fh; open($fh, ">", "out.txt") or die $!; print $fh "hello"; 1;',
   });
   assert.equal(opened.error, undefined);
   assert.equal(session.canSnapshot(), false);
-  assert.equal(session.execute({ code: "close($fh) or die $!; 1;" }).error, undefined);
+  assert.equal(
+    session.execute({ code: "close($fh) or die $!; 1;" }).error,
+    undefined,
+  );
   assert.equal(session.canSnapshot(), true);
 
   const restored = restoreWasmifySession(
-    perlModule, perlArchive, perlDriver, options, captureSnapshot(session), PERL_LIMITS,
+    perlModule,
+    perlArchive,
+    perlDriver,
+    options,
+    captureSnapshot(session),
+    PERL_LIMITS,
   );
   const read = restored.execute({
     code: 'open(my $f, "<", "out.txt") or die $!; print "世界"; [scalar <$f>, $ENV{NAME}];',

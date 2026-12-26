@@ -58,7 +58,11 @@ for (const [language, code] of [
   ["perl", "$ENV{X} ** 2;"],
   ["ruby", "ENV['X'].to_i ** 2"],
 ]) {
-  const r = await post({ code, envVars: { X: "12" } }, 200, `/execute/${language}`);
+  const r = await post(
+    { code, envVars: { X: "12" } },
+    200,
+    `/execute/${language}`,
+  );
   assert.deepEqual(r.results, [{ text: "144" }]);
   console.log(language + " HTTP passed");
 }

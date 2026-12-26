@@ -36,7 +36,10 @@ function isSelect(query: string): boolean {
  * persisted state survives eviction). `id` is fixed per DB, matching a real
  * Durable Object's stable `ctx.id`.
  */
-export function createTestState(options?: { id?: string; db?: DatabaseSync }): DurableObjectStateLike {
+export function createTestState(options?: {
+  id?: string;
+  db?: DatabaseSync;
+}): DurableObjectStateLike {
   const db = options?.db ?? new DatabaseSync(":memory:");
   const id = options?.id ?? "interpreter-key-1";
   let alarm: number | null = null;
@@ -47,7 +50,9 @@ export function createTestState(options?: { id?: string; db?: DatabaseSync }): D
         exec(query: string, ...params: unknown[]) {
           const stmt = db.prepare(query);
           if (isSelect(query))
-            return stmt.all(...(params as SqliteParam[])) as Iterable<Record<string, unknown>>;
+            return stmt.all(...(params as SqliteParam[])) as Iterable<
+              Record<string, unknown>
+            >;
           stmt.run(...(params as SqliteParam[]));
           return [];
         },
@@ -65,9 +70,12 @@ export function createTestState(options?: { id?: string; db?: DatabaseSync }): D
       },
       async deleteAll() {
         const tables = db
-          .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+          )
           .all() as Array<{ name: string }>;
-        for (const { name } of tables) db.exec(`DROP TABLE IF EXISTS "${name}"`);
+        for (const { name } of tables)
+          db.exec(`DROP TABLE IF EXISTS "${name}"`);
       },
       async getAlarm() {
         return alarm;
@@ -135,7 +143,12 @@ export interface ConformanceOptions {
   key?: string;
 }
 
-function conformanceRequest(method: string, path: string, key: string, body?: unknown): Request {
+function conformanceRequest(
+  method: string,
+  path: string,
+  key: string,
+  body?: unknown,
+): Request {
   const headers = new Headers({ [INTERPRETER_KEY_HEADER]: key });
   const init: RequestInit = { method, headers };
   if (body !== undefined) {
@@ -179,7 +192,10 @@ function unwrapExecute(
   res: InterpreterExecuteRpcResult,
   label: string,
 ): Extract<InterpreterExecuteRpcResult, { ok: true }> {
-  if (!res.ok) throw new Error(`${label} failed: ${JSON.stringify({ status: res.status, body: res.body })}`);
+  if (!res.ok)
+    throw new Error(
+      `${label} failed: ${JSON.stringify({ status: res.status, body: res.body })}`,
+    );
   return res;
 }
 
@@ -206,19 +222,28 @@ function unwrapExecute(
  * If `engine.sessions` is absent, only steps 1-2 run (a stateless-only
  * engine, e.g. this repo's Ruby, has nothing else to check).
  */
-export async function runEngineConformance(engine: Engine, options: ConformanceOptions): Promise<void> {
+export async function runEngineConformance(
+  engine: Engine,
+  options: ConformanceOptions,
+): Promise<void> {
   const { programs } = options;
   const key = options.key ?? "conformance";
 
   // --- 1. stateless engine.run() ------------------------------------------
 
-  const simpleOutcome = await engine.run({ code: programs.simple.code, envVars: {} });
+  const simpleOutcome = await engine.run({
+    code: programs.simple.code,
+    envVars: {},
+  });
   assert.equal(
     simpleOutcome.error,
     undefined,
     `programs.simple must not produce outcome.error (got ${JSON.stringify(simpleOutcome.error)})`,
   );
-  assert.ok(Array.isArray(simpleOutcome.results), "Engine.run()'s outcome.results must be an array");
+  assert.ok(
+    Array.isArray(simpleOutcome.results),
+    "Engine.run()'s outcome.results must be an array",
+  );
   if (programs.simple.expectResultText !== undefined) {
     assert.equal(
       simpleOutcome.results[0]?.text,
@@ -256,7 +281,10 @@ export async function runEngineConformance(engine: Engine, options: ConformanceO
 
   if (!engine.sessions) return; // stateless-only: nothing further to check.
 
-  assert.ok(programs.stateful, "options.programs.stateful is required for an Engine with sessions");
+  assert.ok(
+    programs.stateful,
+    "options.programs.stateful is required for an Engine with sessions",
+  );
   const { define, use, expectResultText } = programs.stateful!;
 
   // --- 3. code contexts ------------------------------------------------------
@@ -264,16 +292,27 @@ export async function runEngineConformance(engine: Engine, options: ConformanceO
   const db = options.db ?? new DatabaseSync(":memory:");
   const sandbox = conformanceSandboxSide();
 
-  const server1 = new InterpreterServer(createTestState({ db, id: "conformance" }), {}, () => engine);
+  const server1 = new InterpreterServer(
+    createTestState({ db, id: "conformance" }),
+    {},
+    () => engine,
+  );
   const created = await conformanceReadJson(
-    await server1.fetch(conformanceRequest("POST", "/contexts", key, { id: "ctx-1" })),
+    await server1.fetch(
+      conformanceRequest("POST", "/contexts", key, { id: "ctx-1" }),
+    ),
   );
   assert.equal(created.id, "ctx-1", "POST /contexts must echo the given id");
 
   const defineRes = unwrapExecute(
     await server1.executeInContext(
       key,
-      { contextId: "ctx-1", code: define, envVars: {}, workspace: sandbox.manifestArgs() },
+      {
+        contextId: "ctx-1",
+        code: define,
+        envVars: {},
+        workspace: sandbox.manifestArgs(),
+      },
       sandbox.getFiles,
     ),
     "programs.stateful.define",
@@ -287,7 +326,12 @@ export async function runEngineConformance(engine: Engine, options: ConformanceO
   const useRes = unwrapExecute(
     await server1.executeInContext(
       key,
-      { contextId: "ctx-1", code: use, envVars: {}, workspace: sandbox.manifestArgs() },
+      {
+        contextId: "ctx-1",
+        code: use,
+        envVars: {},
+        workspace: sandbox.manifestArgs(),
+      },
       sandbox.getFiles,
     ),
     "programs.stateful.use",
@@ -297,18 +341,34 @@ export async function runEngineConformance(engine: Engine, options: ConformanceO
     expectResultText,
     `programs.stateful.use did not observe .define's state (got ${JSON.stringify(useRes.result.results)})`,
   );
-  assert.ok(useRes.result.context.snapshot, "context.snapshot must be populated after a successful session execute()");
-  assert.equal(useRes.result.context.snapshot!.build, engine.build, "context.snapshot.build must match Engine.build");
+  assert.ok(
+    useRes.result.context.snapshot,
+    "context.snapshot must be populated after a successful session execute()",
+  );
+  assert.equal(
+    useRes.result.context.snapshot!.build,
+    engine.build,
+    "context.snapshot.build must match Engine.build",
+  );
 
   // Simulate eviction: a brand-new InterpreterServer over the same backing
   // store, with an empty in-memory workspace mirror (sandbox.getFiles still
   // answers from the sandbox-side workspace, so reconciliation just pulls
   // everything again) -- this is the whole point of memory snapshots.
-  const server2 = new InterpreterServer(createTestState({ db, id: "conformance" }), {}, () => engine);
+  const server2 = new InterpreterServer(
+    createTestState({ db, id: "conformance" }),
+    {},
+    () => engine,
+  );
   const afterEviction = unwrapExecute(
     await server2.executeInContext(
       key,
-      { contextId: "ctx-1", code: use, envVars: {}, workspace: sandbox.manifestArgs() },
+      {
+        contextId: "ctx-1",
+        code: use,
+        envVars: {},
+        workspace: sandbox.manifestArgs(),
+      },
       sandbox.getFiles,
     ),
     "programs.stateful.use (after simulated eviction)",
@@ -324,28 +384,60 @@ export async function runEngineConformance(engine: Engine, options: ConformanceO
   const errRes = unwrapExecute(
     await server2.executeInContext(
       key,
-      { contextId: "ctx-1", code: programs.error.code, envVars: {}, workspace: sandbox.manifestArgs() },
+      {
+        contextId: "ctx-1",
+        code: programs.error.code,
+        envVars: {},
+        workspace: sandbox.manifestArgs(),
+      },
       sandbox.getFiles,
     ),
     "programs.error (in a session)",
   );
-  assert.ok(errRes.result.error, "programs.error must still produce outcome.error inside a session");
-  assert.deepEqual(errRes.result.workspace.files, [], "a guest error must roll back reported workspace files");
-  assert.deepEqual(errRes.result.workspace.deleted, [], "a guest error must roll back reported workspace deletions");
+  assert.ok(
+    errRes.result.error,
+    "programs.error must still produce outcome.error inside a session",
+  );
+  assert.deepEqual(
+    errRes.result.workspace.files,
+    [],
+    "a guest error must roll back reported workspace files",
+  );
+  assert.deepEqual(
+    errRes.result.workspace.deleted,
+    [],
+    "a guest error must roll back reported workspace deletions",
+  );
 
   // Delete context.
-  const del = await server2.fetch(conformanceRequest("DELETE", "/contexts/ctx-1", key));
-  assert.equal(del.status, 200, "DELETE /contexts/:id on an existing context must succeed");
-  const afterDelete = await server2.fetch(conformanceRequest("DELETE", "/contexts/ctx-1", key));
-  assert.equal(afterDelete.status, 404, "DELETE /contexts/:id on a missing context must 404");
+  const del = await server2.fetch(
+    conformanceRequest("DELETE", "/contexts/ctx-1", key),
+  );
+  assert.equal(
+    del.status,
+    200,
+    "DELETE /contexts/:id on an existing context must succeed",
+  );
+  const afterDelete = await server2.fetch(
+    conformanceRequest("DELETE", "/contexts/ctx-1", key),
+  );
+  assert.equal(
+    afterDelete.status,
+    404,
+    "DELETE /contexts/:id on a missing context must 404",
+  );
 
   // DELETE / wipes everything.
   const created2 = await conformanceReadJson(
-    await server2.fetch(conformanceRequest("POST", "/contexts", key, { id: "ctx-2" })),
+    await server2.fetch(
+      conformanceRequest("POST", "/contexts", key, { id: "ctx-2" }),
+    ),
   );
   assert.equal(created2.id, "ctx-2");
   const wipe = await server2.fetch(conformanceRequest("DELETE", "/", key));
   assert.equal(wipe.status, 200, "DELETE / must succeed");
-  const afterWipe = await server2.fetch(conformanceRequest("DELETE", "/contexts/ctx-2", key));
+  const afterWipe = await server2.fetch(
+    conformanceRequest("DELETE", "/contexts/ctx-2", key),
+  );
   assert.equal(afterWipe.status, 404, "DELETE / must wipe every context");
 }

@@ -127,18 +127,26 @@ interface Resident {
 }
 
 function json(body: unknown, init: ResponseInit = {}): Response {
-  return Response.json(body, { headers: { "cache-control": "no-store" }, ...init });
+  return Response.json(body, {
+    headers: { "cache-control": "no-store" },
+    ...init,
+  });
 }
 
-async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BYTES): Promise<Record<string, unknown>> {
-  if (Number(request.headers.get("content-length")) > maxBytes) throw new ApiError(413, "Request too large");
+async function readJsonBody(
+  request: Request,
+  maxBytes = MAX_REQUEST_BYTES,
+): Promise<Record<string, unknown>> {
+  if (Number(request.headers.get("content-length")) > maxBytes)
+    throw new ApiError(413, "Request too large");
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     throw new ApiError(400, "Invalid JSON");
   }
-  if (!body || typeof body !== "object" || Array.isArray(body)) throw new ApiError(400, "Expected an object");
+  if (!body || typeof body !== "object" || Array.isArray(body))
+    throw new ApiError(400, "Expected an object");
   return body as Record<string, unknown>;
 }
 
@@ -149,20 +157,34 @@ async function readJsonBody(request: Request, maxBytes = MAX_REQUEST_BYTES): Pro
  * `getFiles` -- plus the `disabled` flag that gates all guest access to
  * /workspace for this execution (see `Workspace.disabled`).
  */
-function validateWorkspaceManifest(raw: unknown): { dirs: string[]; manifest: Record<string, string>; disabled: boolean } {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new ApiError(400, "workspace is required");
+function validateWorkspaceManifest(raw: unknown): {
+  dirs: string[];
+  manifest: Record<string, string>;
+  disabled: boolean;
+} {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw))
+    throw new ApiError(400, "workspace is required");
   const { dirs, manifest, disabled } = raw as Record<string, unknown>;
   if (!Array.isArray(dirs) || !dirs.every((d) => typeof d === "string"))
     throw new ApiError(400, "workspace.dirs must be an array of strings");
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest))
     throw new ApiError(400, "workspace.manifest must be an object");
-  for (const [path, hash] of Object.entries(manifest as Record<string, unknown>)) {
+  for (const [path, hash] of Object.entries(
+    manifest as Record<string, unknown>,
+  )) {
     if (typeof path !== "string" || typeof hash !== "string")
-      throw new ApiError(400, "workspace.manifest must map string paths to string hashes");
+      throw new ApiError(
+        400,
+        "workspace.manifest must map string paths to string hashes",
+      );
   }
   if (disabled !== undefined && typeof disabled !== "boolean")
     throw new ApiError(400, "workspace.disabled must be a boolean");
-  return { dirs, manifest: manifest as Record<string, string>, disabled: disabled === true };
+  return {
+    dirs,
+    manifest: manifest as Record<string, string>,
+    disabled: disabled === true,
+  };
 }
 
 /**
@@ -173,9 +195,16 @@ function validateWorkspaceManifest(raw: unknown): { dirs: string[]; manifest: Re
  * answer only what was asked, but an entry for anything else would still be
  * silently wrong to apply.
  */
-function validatePulledFiles(pulled: unknown, requested: string[]): asserts pulled is WorkspaceFileEntry[] {
+function validatePulledFiles(
+  pulled: unknown,
+  requested: string[],
+): asserts pulled is WorkspaceFileEntry[] {
   if (!Array.isArray(pulled))
-    throw new ApiError(500, "Sandbox returned an invalid workspace file list", ErrorCode.INTERNAL_ERROR);
+    throw new ApiError(
+      500,
+      "Sandbox returned an invalid workspace file list",
+      ErrorCode.INTERNAL_ERROR,
+    );
   const allowed = new Set(requested);
   for (const entry of pulled) {
     if (
@@ -186,7 +215,11 @@ function validatePulledFiles(pulled: unknown, requested: string[]): asserts pull
       typeof entry.updatedAt !== "number" ||
       !allowed.has(entry.path)
     )
-      throw new ApiError(500, "Sandbox returned an invalid workspace file entry", ErrorCode.INTERNAL_ERROR);
+      throw new ApiError(
+        500,
+        "Sandbox returned an invalid workspace file entry",
+        ErrorCode.INTERNAL_ERROR,
+      );
   }
 }
 
@@ -209,7 +242,9 @@ function buildWorkspaceResponse(
   return { dirs, files, deleted: fileDiff.deleted };
 }
 
-function snapshotInfo(snapshotMeta: SnapshotRecord): InterpreterExecuteResponse["context"]["snapshot"] {
+function snapshotInfo(
+  snapshotMeta: SnapshotRecord,
+): InterpreterExecuteResponse["context"]["snapshot"] {
   return {
     build: snapshotMeta.build,
     pages: snapshotMeta.pageCount,
@@ -244,7 +279,10 @@ export class InterpreterServer {
     // after an eviction too, so the next execute() for this interpreter
     // always carries a full sync payload to rebuild it.
     this.workspace = new Workspace();
-    this.idleAlarm = new IdleAlarm(state.storage, parseIdleTtlMs(env?.INTERPRETER_IDLE_TTL_MS, DEFAULT_IDLE_TTL_MS));
+    this.idleAlarm = new IdleAlarm(
+      state.storage,
+      parseIdleTtlMs(env?.INTERPRETER_IDLE_TTL_MS, DEFAULT_IDLE_TTL_MS),
+    );
     void state.blockConcurrencyWhile(() => this.ensureSchema());
   }
 
@@ -253,8 +291,12 @@ export class InterpreterServer {
   }
 
   private createTables(): void {
-    this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
-    this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS contexts (id TEXT PRIMARY KEY, value TEXT)");
+    this.state.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)",
+    );
+    this.state.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS contexts (id TEXT PRIMARY KEY, value TEXT)",
+    );
     // WITHOUT ROWID: an INSERT counts 1 row written instead of the 2 a
     // rowid table with a composite TEXT primary key costs (table + implicit
     // index) -- see docs/snapshot-cost-design.md, "Problem"/"Storage layout".
@@ -272,19 +314,33 @@ export class InterpreterServer {
   // start clean, exactly as every previous format change did.
   private async ensureSchema(): Promise<void> {
     const tableExists = (name: string): boolean =>
-      [...this.state.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", name)].length >
-      0;
+      [
+        ...this.state.storage.sql.exec(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+          name,
+        ),
+      ].length > 0;
     const hasFilesTable = tableExists("files");
     const hasPagesTable = tableExists("pages");
     const hasMetaTable = tableExists("meta");
     const legacyKey =
       hasMetaTable &&
-      [...this.state.storage.sql.exec("SELECT 1 FROM meta WHERE key IN ('sandbox', 'session')")].length > 0;
+      [
+        ...this.state.storage.sql.exec(
+          "SELECT 1 FROM meta WHERE key IN ('sandbox', 'session')",
+        ),
+      ].length > 0;
     const interpreterRow = hasMetaTable
-      ? [...this.state.storage.sql.exec("SELECT value FROM meta WHERE key = 'interpreter'")]
+      ? [
+          ...this.state.storage.sql.exec(
+            "SELECT value FROM meta WHERE key = 'interpreter'",
+          ),
+        ]
       : [];
     const format = interpreterRow.length
-      ? (JSON.parse((interpreterRow[0] as { value: string }).value).format as number | undefined)
+      ? (JSON.parse((interpreterRow[0] as { value: string }).value).format as
+          | number
+          | undefined)
       : undefined;
     const oldFormat = format !== undefined && format < 4;
     if (hasFilesTable || hasPagesTable || legacyKey || oldFormat) {
@@ -296,8 +352,14 @@ export class InterpreterServer {
   // --- interpreter meta ---------------------------------------------------
 
   private loadInterpreterMeta(): InterpreterMeta | null {
-    const rows = [...this.state.storage.sql.exec("SELECT value FROM meta WHERE key = 'interpreter'")];
-    return rows.length ? JSON.parse((rows[0] as { value: string }).value) : null;
+    const rows = [
+      ...this.state.storage.sql.exec(
+        "SELECT value FROM meta WHERE key = 'interpreter'",
+      ),
+    ];
+    return rows.length
+      ? JSON.parse((rows[0] as { value: string }).value)
+      : null;
   }
 
   private saveInterpreterMeta(meta: InterpreterMeta): void {
@@ -327,13 +389,20 @@ export class InterpreterServer {
   // --- contexts ------------------------------------------------------------
 
   private loadContextRow(id: string): ContextRow | null {
-    const rows = [...this.state.storage.sql.exec("SELECT value FROM contexts WHERE id = ?", id)];
-    return rows.length ? JSON.parse((rows[0] as { value: string }).value) : null;
+    const rows = [
+      ...this.state.storage.sql.exec(
+        "SELECT value FROM contexts WHERE id = ?",
+        id,
+      ),
+    ];
+    return rows.length
+      ? JSON.parse((rows[0] as { value: string }).value)
+      : null;
   }
 
   private loadAllContexts(): ContextRow[] {
-    return [...this.state.storage.sql.exec("SELECT value FROM contexts")].map((row) =>
-      JSON.parse((row as { value: string }).value),
+    return [...this.state.storage.sql.exec("SELECT value FROM contexts")].map(
+      (row) => JSON.parse((row as { value: string }).value),
     );
   }
 
@@ -352,12 +421,29 @@ export class InterpreterServer {
   // Context ids are minted by the sandbox and passed in -- no
   // crypto.randomUUID() here, and no language/envVars: those live only on
   // the sandbox's own context registry.
-  private createContextRecord({ id, cwd }: { id: string; cwd: string }): ContextRow {
+  private createContextRecord({
+    id,
+    cwd,
+  }: {
+    id: string;
+    cwd: string;
+  }): ContextRow {
     if (this.loadAllContexts().length >= MAX_CONTEXTS)
-      throw new ApiError(400, `Cannot create more than ${MAX_CONTEXTS} code contexts`);
-    if (this.loadContextRow(id)) throw new ApiError(400, `Code context '${id}' already exists`);
+      throw new ApiError(
+        400,
+        `Cannot create more than ${MAX_CONTEXTS} code contexts`,
+      );
+    if (this.loadContextRow(id))
+      throw new ApiError(400, `Code context '${id}' already exists`);
     const now = new Date().toISOString();
-    const context: ContextRow = { id, cwd, createdAt: now, lastUsed: now, executions: 0, snapshot: null };
+    const context: ContextRow = {
+      id,
+      cwd,
+      createdAt: now,
+      lastUsed: now,
+      executions: 0,
+      snapshot: null,
+    };
     this.saveContext(context);
     return context;
   }
@@ -365,7 +451,12 @@ export class InterpreterServer {
   private deleteContext(contextId: string): void {
     const context = this.loadContextRow(contextId);
     if (!context)
-      throw new ApiError(404, `Code context '${contextId}' not found`, ErrorCode.CONTEXT_NOT_FOUND, { contextId });
+      throw new ApiError(
+        404,
+        `Code context '${contextId}' not found`,
+        ErrorCode.CONTEXT_NOT_FOUND,
+        { contextId },
+      );
     if (this.resident?.contextId === contextId) {
       this.resident.instance.close?.();
       this.resident = null;
@@ -392,13 +483,22 @@ export class InterpreterServer {
   // branch): saving it here too would be a wasted row write. With no row
   // read/write left to keep atomic with the DELETE, a bare `.sql.exec()` (a
   // single statement, already atomic) replaces `transactionSync`.
-  private dropStoredSnapshot(contextId: string, { saveRow = true }: { saveRow?: boolean } = {}): void {
+  private dropStoredSnapshot(
+    contextId: string,
+    { saveRow = true }: { saveRow?: boolean } = {},
+  ): void {
     if (!saveRow) {
-      this.state.storage.sql.exec("DELETE FROM chunks WHERE context_id = ?", contextId);
+      this.state.storage.sql.exec(
+        "DELETE FROM chunks WHERE context_id = ?",
+        contextId,
+      );
       return;
     }
     this.state.storage.transactionSync(() => {
-      this.state.storage.sql.exec("DELETE FROM chunks WHERE context_id = ?", contextId);
+      this.state.storage.sql.exec(
+        "DELETE FROM chunks WHERE context_id = ?",
+        contextId,
+      );
       const context = this.loadContextRow(contextId);
       if (context && context.snapshot) {
         context.snapshot = null;
@@ -416,7 +516,11 @@ export class InterpreterServer {
   // flush -- and this context is booted or restored from its own snapshot
   // rows.
   private ensureInstance(context: ContextRow): SessionInstance {
-    if (this.resident && this.resident.contextId === context.id && !this.resident.instance.invalid)
+    if (
+      this.resident &&
+      this.resident.contextId === context.id &&
+      !this.resident.instance.invalid
+    )
       return this.resident.instance;
     if (this.resident) {
       this.resident.instance.close?.();
@@ -427,7 +531,11 @@ export class InterpreterServer {
       // Should never happen: InterpreterServer is only ever bound for an
       // Engine that supports code contexts (see Engine.sessions's doc
       // comment) -- a defensive guard, not a real code path.
-      throw new ApiError(500, "This engine has no session support", ErrorCode.INTERNAL_ERROR);
+      throw new ApiError(
+        500,
+        "This engine has no session support",
+        ErrorCode.INTERNAL_ERROR,
+      );
     const onCwdChange = (cwd: string) => {
       context.cwd = cwd;
     };
@@ -445,10 +553,16 @@ export class InterpreterServer {
       // was taken) reads back as `undefined`, which restore already treats
       // as "leave zero".
       const rows = [
-        ...this.state.storage.sql.exec("SELECT chunk, data FROM chunks WHERE context_id = ?", context.id),
+        ...this.state.storage.sql.exec(
+          "SELECT chunk, data FROM chunks WHERE context_id = ?",
+          context.id,
+        ),
       ] as Array<{ chunk: number; data: Uint8Array | ArrayBuffer }>;
       const byChunk = new Map<number, Uint8Array>(
-        rows.map((row) => [row.chunk, row.data instanceof Uint8Array ? row.data : new Uint8Array(row.data)]),
+        rows.map((row) => [
+          row.chunk,
+          row.data instanceof Uint8Array ? row.data : new Uint8Array(row.data),
+        ]),
       );
       instance = sessions.restore(
         { workspace: this.workspace, cwd: context.cwd, onCwdChange },
@@ -480,11 +594,20 @@ export class InterpreterServer {
         this.dropStoredSnapshot(context.id, { saveRow: false });
         context.snapshot = null;
       }
-      instance = sessions.boot({ workspace: this.workspace, cwd: context.cwd, onCwdChange });
+      instance = sessions.boot({
+        workspace: this.workspace,
+        cwd: context.cwd,
+        onCwdChange,
+      });
       prevPageHashes = new Map();
       chunkIds = new Set();
     }
-    this.resident = { contextId: context.id, instance, prevPageHashes, chunkIds };
+    this.resident = {
+      contextId: context.id,
+      instance,
+      prevPageHashes,
+      chunkIds,
+    };
     return instance;
   }
 
@@ -500,7 +623,10 @@ export class InterpreterServer {
     meta: InterpreterMeta | null,
     contextWrite: {
       context: ContextRow;
-      chunkWrites: { upsert: Array<[number, Uint8Array]>; remove: number[] } | null;
+      chunkWrites: {
+        upsert: Array<[number, Uint8Array]>;
+        remove: number[];
+      } | null;
       snapshotRecord: SnapshotRecord | null;
     } | null,
   ): void {
@@ -511,7 +637,11 @@ export class InterpreterServer {
           // A chunk that went entirely back to zero is deleted rather than
           // stored (same rule format <= 2 applied per page).
           for (const chunk of chunkWrites.remove)
-            this.state.storage.sql.exec("DELETE FROM chunks WHERE context_id = ?1 AND chunk = ?2", context.id, chunk);
+            this.state.storage.sql.exec(
+              "DELETE FROM chunks WHERE context_id = ?1 AND chunk = ?2",
+              context.id,
+              chunk,
+            );
           for (const [chunk, data] of chunkWrites.upsert) {
             this.state.storage.sql.exec(
               "INSERT INTO chunks (context_id, chunk, data) VALUES (?1, ?2, ?3) ON CONFLICT(context_id, chunk) DO UPDATE SET data = ?3",
@@ -565,7 +695,8 @@ export class InterpreterServer {
   async alarm(): Promise<void> {
     const meta = this.loadInterpreterMeta();
     if (meta == null) return;
-    if ((await this.idleAlarm.onAlarm(meta.lastUsed)) === "destroy") await this.destroy();
+    if ((await this.idleAlarm.onAlarm(meta.lastUsed)) === "destroy")
+      await this.destroy();
   }
 
   // --- HTTP surface and RPC entrypoint --------------------------------------
@@ -597,7 +728,8 @@ export class InterpreterServer {
   private async handle(request: Request): Promise<Response> {
     try {
       const key = request.headers.get(INTERPRETER_KEY_HEADER) ?? "";
-      if (!INTERPRETER_KEY_PATTERN.test(key)) throw new ApiError(400, "Invalid interpreter key");
+      if (!INTERPRETER_KEY_PATTERN.test(key))
+        throw new ApiError(400, "Invalid interpreter key");
       const path = new URL(request.url).pathname;
       const method = request.method;
 
@@ -608,7 +740,8 @@ export class InterpreterServer {
 
       const meta = this.ensureInterpreterMeta(key);
 
-      if (method === "POST" && path === "/contexts") return await this.createContext(request, meta);
+      if (method === "POST" && path === "/contexts")
+        return await this.createContext(request, meta);
       const contextMatch = /^\/contexts\/([^/]+)$/.exec(path);
       if (method === "DELETE" && contextMatch) {
         this.deleteContext(decodeURIComponent(contextMatch[1]));
@@ -618,27 +751,41 @@ export class InterpreterServer {
 
       throw new ApiError(404, "Not found", ErrorCode.VALIDATION_FAILED);
     } catch (error) {
-      if (error instanceof WorkspaceError) return errnoErrorResponse(error.code, error.message, {});
+      if (error instanceof WorkspaceError)
+        return errnoErrorResponse(error.code, error.message, {});
       return errorResponse(error);
     }
   }
 
-  private async createContext(request: Request, meta: InterpreterMeta): Promise<Response> {
+  private async createContext(
+    request: Request,
+    meta: InterpreterMeta,
+  ): Promise<Response> {
     const body = await readJsonBody(request);
     if (typeof body.id !== "string" || !body.id || body.id.length > 128)
-      throw new ApiError(400, "id must be a non-empty string of at most 128 characters");
+      throw new ApiError(
+        400,
+        "id must be a non-empty string of at most 128 characters",
+      );
     let cwd = "/workspace";
     if (body.cwd !== undefined) {
-      if (typeof body.cwd !== "string" || !body.cwd) throw new ApiError(400, "cwd must be a non-empty string");
+      if (typeof body.cwd !== "string" || !body.cwd)
+        throw new ApiError(400, "cwd must be a non-empty string");
       try {
         cwd = this.workspace.normalize(body.cwd, "/workspace").absolute;
       } catch (error) {
-        throw new ApiError(400, error instanceof WorkspaceError ? error.message : "Invalid cwd");
+        throw new ApiError(
+          400,
+          error instanceof WorkspaceError ? error.message : "Invalid cwd",
+        );
       }
     }
     const context = this.createContextRecord({ id: body.id, cwd });
     await this.touchAlarm(meta);
-    return json({ id: context.id, cwd: context.cwd, createdAt: context.createdAt }, { status: 201 });
+    return json(
+      { id: context.id, cwd: context.cwd, createdAt: context.createdAt },
+      { status: 201 },
+    );
   }
 
   // RPC method the runtime Worker's `executeInContext` forwards to (see
@@ -657,11 +804,14 @@ export class InterpreterServer {
     getFiles: GetWorkspaceFiles,
   ): Promise<InterpreterExecuteRpcResult> {
     try {
-      if (!INTERPRETER_KEY_PATTERN.test(key)) throw new ApiError(400, "Invalid interpreter key");
+      if (!INTERPRETER_KEY_PATTERN.test(key))
+        throw new ApiError(400, "Invalid interpreter key");
       const meta = this.ensureInterpreterMeta(key);
 
-      if (typeof args?.code !== "string" || !args.code.trim()) throw new ApiError(400, "Non-empty code is required");
-      if (new TextEncoder().encode(args.code).length > MAX_CODE_BYTES) throw new ApiError(413, "Code exceeds 64 KiB");
+      if (typeof args?.code !== "string" || !args.code.trim())
+        throw new ApiError(400, "Non-empty code is required");
+      if (new TextEncoder().encode(args.code).length > MAX_CODE_BYTES)
+        throw new ApiError(413, "Code exceeds 64 KiB");
       const envVars = validateEnvVarsObject(args?.envVars) ?? {};
       if (typeof args?.contextId !== "string" || !args.contextId)
         throw new ApiError(400, "contextId must be a non-empty string");
@@ -669,9 +819,14 @@ export class InterpreterServer {
 
       const context = this.loadContextRow(args.contextId);
       if (!context)
-        throw new ApiError(404, `Code context '${args.contextId}' not found`, ErrorCode.CONTEXT_NOT_FOUND, {
-          contextId: args.contextId,
-        });
+        throw new ApiError(
+          404,
+          `Code context '${args.contextId}' not found`,
+          ErrorCode.CONTEXT_NOT_FOUND,
+          {
+            contextId: args.contextId,
+          },
+        );
 
       // Must be set before run() -> ensureInstance() boots/restores the
       // instance and wires the engine's WASI host workspaceDisabled getter
@@ -703,7 +858,11 @@ export class InterpreterServer {
           manifest: workspaceManifest.manifest,
         }));
         if (missing.length > 0)
-          throw new ApiError(500, `Sandbox did not provide ${missing.length} workspace file(s)`, ErrorCode.INTERNAL_ERROR);
+          throw new ApiError(
+            500,
+            `Sandbox did not provide ${missing.length} workspace file(s)`,
+            ErrorCode.INTERNAL_ERROR,
+          );
       }
 
       const result = this.run(context, args.code, envVars);
@@ -742,7 +901,11 @@ export class InterpreterServer {
   //   4. A guest error (`outcome.error` present) still rolls the workspace
   //      mirror back with `restoreFrom(before)`, same as before.
   //   5. `outcome.cwd` feeds `context.cwd`.
-  private run(context: ContextRow, code: string, envVars: Record<string, string>): InterpreterExecuteResponse {
+  private run(
+    context: ContextRow,
+    code: string,
+    envVars: Record<string, string>,
+  ): InterpreterExecuteResponse {
     // The response `workspace` diff is taken from right after
     // reconciliation, not from whatever this context's mirror looked like
     // before -- reconciliation itself is not "this execution's changes".
@@ -774,7 +937,11 @@ export class InterpreterServer {
     // seeing the same object) -- but an ordinary guest exception does NOT
     // invalidate the instance or block a memory snapshot, only invalid does
     // (handled below).
-    let fileDiff: { created: string[]; updated: string[]; deleted: string[] } | null = null;
+    let fileDiff: {
+      created: string[];
+      updated: string[];
+      deleted: string[];
+    } | null = null;
     if (outcome.error) {
       this.workspace.restoreFrom(before);
     } else {
@@ -782,17 +949,21 @@ export class InterpreterServer {
     }
 
     // Rule 2.
-    if (instance.invalid && this.resident?.contextId === context.id) this.resident = null;
+    if (instance.invalid && this.resident?.contextId === context.id)
+      this.resident = null;
 
     // Rule 3.
     let snapshotMs: number | undefined;
-    const resident = this.resident?.contextId === context.id ? this.resident : null;
+    const resident =
+      this.resident?.contextId === context.id ? this.resident : null;
     const limited = outcome.error?.name === "ExecutionLimitError";
     const live = limited ? null : resident?.instance;
     if (live && resident && live.canSnapshot()) {
       const start = performance.now();
       const snap = live.snapshot();
-      const memoryPages = Math.round(snap.memory.buffer.byteLength / PAGE_BYTES);
+      const memoryPages = Math.round(
+        snap.memory.buffer.byteLength / PAGE_BYTES,
+      );
       const pageDiff = diffPages(snap.memory, resident.prevPageHashes);
       resident.prevPageHashes = pageDiff.hashes;
       // Page diff -> chunk writes (docs/snapshot-cost-design.md decision 1):
@@ -804,7 +975,10 @@ export class InterpreterServer {
       for (const chunk of remove) resident.chunkIds.delete(chunk);
       for (const chunk of upsert) resident.chunkIds.add(chunk);
       const chunkWrites = {
-        upsert: upsert.map((chunk): [number, Uint8Array] => [chunk, readChunk(snap.memory, chunk, memoryPages)]),
+        upsert: upsert.map((chunk): [number, Uint8Array] => [
+          chunk,
+          readChunk(snap.memory, chunk, memoryPages),
+        ]),
         remove,
       };
       const snapshotRecord: SnapshotRecord = {
@@ -832,8 +1006,13 @@ export class InterpreterServer {
       // all (dropped above), leave the existing snapshot record untouched
       // -- it still describes a genuinely valid prior state.
       const existing = live ? context.snapshot : null;
-      const staleRecord = existing && !existing.stale ? { ...existing, stale: true } : null;
-      this.persist(null, { context, chunkWrites: null, snapshotRecord: staleRecord });
+      const staleRecord =
+        existing && !existing.stale ? { ...existing, stale: true } : null;
+      this.persist(null, {
+        context,
+        chunkWrites: null,
+        snapshotRecord: staleRecord,
+      });
     }
 
     const { cwd: _cwd, ...outcomeFields } = outcome;

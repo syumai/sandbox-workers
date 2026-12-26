@@ -19,7 +19,9 @@ async function writeEngineBuild(language) {
     `packages/${language}/src/engine-build.json`,
     JSON.stringify({ sha256, bytes: bytes.length }) + "\n",
   );
-  console.log(`Wrote packages/${language}/src/engine-build.json (${sha256.slice(0, 12)}…, ${bytes.length} bytes)`);
+  console.log(
+    `Wrote packages/${language}/src/engine-build.json (${sha256.slice(0, 12)}…, ${bytes.length} bytes)`,
+  );
 }
 
 const args = process.argv.slice(2);

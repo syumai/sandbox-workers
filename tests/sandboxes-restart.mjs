@@ -24,7 +24,11 @@ if (phase !== "1" && phase !== "2") throw new Error("PHASE must be 1 or 2");
 
 // Fixed (not time-random) ids: phase 2 must address the exact same sandboxes
 // phase 1 created.
-const ids = { javascript: "restart-js", python: "restart-py", perl: "restart-pl" };
+const ids = {
+  javascript: "restart-js",
+  python: "restart-py",
+  perl: "restart-pl",
+};
 
 function sandboxUrl(language, id, subpath = "") {
   return `${base}/languages/${language}/sandboxes/${id}${subpath}`;
@@ -48,7 +52,11 @@ async function readFile(language, id, path) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ op: "read", path }),
   });
-  assert.equal(res.status, 200, `read ${language}/${id}${path}: unexpected status`);
+  assert.equal(
+    res.status,
+    200,
+    `read ${language}/${id}${path}: unexpected status`,
+  );
   return res.json();
 }
 
@@ -58,7 +66,11 @@ async function filesOp(language, id, body, status = 200) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  assert.equal(res.status, status, `files ${language}/${id}: unexpected status`);
+  assert.equal(
+    res.status,
+    status,
+    `files ${language}/${id}: unexpected status`,
+  );
   return res.json();
 }
 
@@ -82,10 +94,14 @@ function check(condition, message) {
 // full command).
 const probeInfo = await info("javascript", ids.javascript);
 const fileApi = probeInfo.fileApi !== false;
-console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base} (PHASE=${phase})`);
+console.log(
+  `file API ${fileApi ? "enabled" : "disabled"} on ${base} (PHASE=${phase})`,
+);
 
 if (phase === "1") {
-  console.log(`PHASE 1: defining state in sandboxes ${JSON.stringify(ids)} against ${base}`);
+  console.log(
+    `PHASE 1: defining state in sandboxes ${JSON.stringify(ids)} against ${base}`,
+  );
 
   const jsCode = fileApi
     ? "var counter = 41; function inc(n) { return n + 1; } " +
@@ -96,14 +112,20 @@ if (phase === "1") {
       "let fsCode; try { fs.writeFileSync('/workspace/marker.txt', 'phase1'); fsCode = 'wrote'; } catch (e) { fsCode = e.code; } fsCode";
   const js = await execute("javascript", ids.javascript, { code: jsCode });
   if (fileApi) {
-    check(js.results?.[0]?.text === "'defined'", "javascript: definitions + file write executed");
+    check(
+      js.results?.[0]?.text === "'defined'",
+      "javascript: definitions + file write executed",
+    );
   } else {
     check(
       js.results?.[0]?.text === "'EACCES'",
       "javascript: definitions executed; guest file write is EACCES with the File API disabled",
     );
   }
-  check(typeof js.context.snapshotMs === "number", "javascript: execute() reports context.snapshotMs");
+  check(
+    typeof js.context.snapshotMs === "number",
+    "javascript: execute() reports context.snapshotMs",
+  );
 
   const pyCode = fileApi
     ? "class Box:\n    def __init__(self, v):\n        self.v = v\n    def get(self):\n        return self.v\n" +
@@ -114,14 +136,20 @@ if (phase === "1") {
       "try:\n    open('/workspace/marker.txt', 'w')\n    r = 'wrote'\nexcept PermissionError as e:\n    r = 'perm'\nr";
   const py = await execute("python", ids.python, { code: pyCode });
   if (fileApi) {
-    check(py.results?.[0]?.text === "'defined'", "python: definitions + file write executed");
+    check(
+      py.results?.[0]?.text === "'defined'",
+      "python: definitions + file write executed",
+    );
   } else {
     check(
       py.results?.[0]?.text === "'perm'",
       "python: definitions executed; guest file write raises PermissionError with the File API disabled",
     );
   }
-  check(typeof py.context.snapshotMs === "number", "python: execute() reports context.snapshotMs");
+  check(
+    typeof py.context.snapshotMs === "number",
+    "python: execute() reports context.snapshotMs",
+  );
 
   const plCode = fileApi
     ? "our $counter = 41; sub inc { return $_[0] + 1; } " +
@@ -131,45 +159,70 @@ if (phase === "1") {
       "open(my $fh, '>', '/workspace/marker.txt') ? 'wrote' : $!;";
   const pl = await execute("perl", ids.perl, { code: plCode });
   if (fileApi) {
-    check(pl.results?.[0]?.text === "defined", "perl: definitions + file write executed");
+    check(
+      pl.results?.[0]?.text === "defined",
+      "perl: definitions + file write executed",
+    );
   } else {
     check(
       /Permission denied/.test(pl.results?.[0]?.text ?? ""),
       "perl: definitions executed; guest file write fails with Permission denied with the File API disabled",
     );
   }
-  check(typeof pl.context.snapshotMs === "number", "perl: execute() reports context.snapshotMs");
+  check(
+    typeof pl.context.snapshotMs === "number",
+    "perl: execute() reports context.snapshotMs",
+  );
 
   for (const [language, id] of Object.entries(ids)) {
     const snapshotInfo = await info(language, id);
     const snapshot = snapshotInfo.contexts?.[0]?.snapshot;
-    check(!!snapshot && snapshot.pages > 0, `${language}: GET info reports a snapshot before restart`);
+    check(
+      !!snapshot && snapshot.pages > 0,
+      `${language}: GET info reports a snapshot before restart`,
+    );
   }
 
-  console.log(`PHASE 1 complete: ${checks} checks passed. Stop wrangler dev, start a new instance, then run PHASE=2.`);
+  console.log(
+    `PHASE 1 complete: ${checks} checks passed. Stop wrangler dev, start a new instance, then run PHASE=2.`,
+  );
 } else {
-  console.log(`PHASE 2: verifying state survived a wrangler dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`);
+  console.log(
+    `PHASE 2: verifying state survived a wrangler dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
+  );
 
   const js = await execute("javascript", ids.javascript, {
     code: "counter + '/' + inc(1) + '/' + new Greeter().hello('world')",
   });
-  check(!js.error, `javascript: execution after restart did not error (${js.error ? JSON.stringify(js.error) : ""})`);
   check(
-    JSON.stringify(js.results) === JSON.stringify([{ text: "'41/2/hello world'" }]),
+    !js.error,
+    `javascript: execution after restart did not error (${js.error ? JSON.stringify(js.error) : ""})`,
+  );
+  check(
+    JSON.stringify(js.results) ===
+      JSON.stringify([{ text: "'41/2/hello world'" }]),
     `javascript: variable, function, and a class method call all survived the restart (got ${JSON.stringify(js.results)})`,
   );
 
   const py = await execute("python", ids.python, {
     code: "str(counter) + '/' + str(inc(1)) + '/' + str(b.get())",
   });
-  check(!py.error, `python: execution after restart did not error (${py.error ? JSON.stringify(py.error) : ""})`);
+  check(
+    !py.error,
+    `python: execution after restart did not error (${py.error ? JSON.stringify(py.error) : ""})`,
+  );
   check(
     JSON.stringify(py.results) === JSON.stringify([{ text: "'41/2/9'" }]),
     `python: variable, function, and a class method call all survived the restart (got ${JSON.stringify(py.results)})`,
   );
 
-  const pl = await execute("perl", ids.perl, { code: "$counter . '/' . inc(1);" });
-  check(!pl.error, `perl: execution after restart did not error (${pl.error ? JSON.stringify(pl.error) : ""})`);
+  const pl = await execute("perl", ids.perl, {
+    code: "$counter . '/' . inc(1);",
+  });
+  check(
+    !pl.error,
+    `perl: execution after restart did not error (${pl.error ? JSON.stringify(pl.error) : ""})`,
+  );
   check(
     JSON.stringify(pl.results) === JSON.stringify([{ text: "41/2" }]),
     `perl: our variable and a sub survived the restart (got ${JSON.stringify(pl.results)})`,
@@ -178,9 +231,17 @@ if (phase === "1") {
   for (const [language, id] of Object.entries(ids)) {
     if (fileApi) {
       const file = await readFile(language, id, "/workspace/marker.txt");
-      check(file.content === "phase1", `${language}: /workspace/marker.txt survived the restart`);
+      check(
+        file.content === "phase1",
+        `${language}: /workspace/marker.txt survived the restart`,
+      );
     } else {
-      const denied = await filesOp(language, id, { op: "read", path: "/workspace/marker.txt" }, 403);
+      const denied = await filesOp(
+        language,
+        id,
+        { op: "read", path: "/workspace/marker.txt" },
+        403,
+      );
       check(
         denied.code === "NOT_SUPPORTED",
         `${language}: /files stays 403 NOT_SUPPORTED after restart with the File API disabled`,
@@ -188,5 +249,7 @@ if (phase === "1") {
     }
   }
 
-  console.log(`PHASE 2 complete: ${checks} checks passed. Durable sandboxes survived a full wrangler dev restart.`);
+  console.log(
+    `PHASE 2 complete: ${checks} checks passed. Durable sandboxes survived a full wrangler dev restart.`,
+  );
 }
