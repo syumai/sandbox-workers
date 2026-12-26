@@ -24,7 +24,7 @@
     "@sandbox-engines/core": "workspace:*"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node build.mjs",
+    "build": "tsc -p tsconfig.json && node ../build.mjs",
     "prepack": "pnpm run build"
   }
 }
