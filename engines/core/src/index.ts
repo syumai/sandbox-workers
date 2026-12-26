@@ -38,6 +38,8 @@ export type EvaluationResult = { stdout: string; stderr: string } & (
 );
 
 export interface Sandbox extends Disposable, AsyncDisposable {
+  /** Whether guest variables survive across evaluations. */
+  readonly stateful: boolean;
   readonly invalid: boolean;
   evaluate(code: string): Promise<EvaluationResult>;
   close(): void;

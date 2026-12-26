@@ -19,6 +19,10 @@
     "./protobuf": {
       "types": "./dist/protobuf.d.ts",
       "import": "./dist/protobuf.js"
+    },
+    "./sandbox": {
+      "types": "./dist/sandbox.d.ts",
+      "import": "./dist/sandbox.js"
     }
   },
   "dependencies": {
