@@ -27,11 +27,6 @@
   {
     "file": "php.wasm",
     "archive": "engine/php/php.wasm.gz",
-    "sha256": "f98cbdba91f74a6be3d4f15da9d6bab2406636953105fdb407097307ce159a48"
-  },
-  {
-    "file": "php.js",
-    "archive": "engine/php/php.js.gz",
-    "sha256": "0ff246423c1b313da6e85ba24665cb3470f96497efe12ff2f671f879607f8432"
+    "sha256": "10f0693c160a753bce293a9dff08391ea918fbb93691e5f8e83c49d5c1d5d5ef"
   }
 ]

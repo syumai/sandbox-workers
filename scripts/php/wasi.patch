@@ -1,0 +1,78 @@
+diff --git a/document.c b/document.c
+index fda5783..57bfaef 100644
+--- a/document.c
++++ b/document.c
+@@ -1,7 +1,7 @@
+ #include "sapi/embed/php_embed.h"
+ #include <stdint.h>
+
+-#define LIMIT (8u << 20)
++#define LIMIT (32u << 10)
+ static char buffer[LIMIT + 8], errors[LIMIT];
+ static uint32_t written, logged;
+ static int overflow;
+diff --git a/prepare.sh b/prepare.sh
+index 95f8594..dcdaccf 100644
+--- a/prepare.sh
++++ b/prepare.sh
+@@ -50,3 +50,14 @@ echo 'void syslog(int, const char *, ...);' >> main/php_config.h
+ sed -i.bak '/context->stack = zend_fiber_stack_allocate(stack_size);/i\
+     zend_error_noreturn(E_ERROR, "Fibers are not supported in this build");
+ ' Zend/zend_fibers.c
++python3 - <<'PY'
++from pathlib import Path
++path = Path("sapi/embed/php_embed.c")
++text = path.read_text()
++old = r'"max_input_time=-1\n\0";'
++assert old in text
++path.write_text(text.replace(old, r'''"max_input_time=-1\n"
++    "\nallow_url_fopen=0\nallow_url_include=0\nenable_dl=0\nvariables_order=EGPCS\n"
++    "open_basedir=/tmp\nmemory_limit=48M\n"
++    "disable_functions=exec,shell_exec,passthru,system,popen,proc_open,pcntl_exec,dl,fsockopen,pfsockopen,stream_socket_client,stream_socket_server,mail,sleep,usleep,time_nanosleep,time_sleep_until\n";'''))
++PY
+diff --git a/source.sh b/source.sh
+index 7ced316..cb1bb45 100644
+--- a/source.sh
++++ b/source.sh
+@@ -6,12 +6,12 @@ export WASI_SDK_PATH="$root/.wasmify/wasi-sdk"
+ export PATH="$root/.wasmify:$WASI_SDK_PATH/bin:$PATH"
+ export WASMIFY_NON_INTERACTIVE=1 WASMIFY_NO_POSIX_COMPAT=1 WASMIFY_NO_EMSCRIPTEN_DEFINE=1
+
+-archive=.wasmify/php-8.5.0.tar.xz
++archive=.wasmify/php-8.5.14.tar.xz
+ if [ ! -f "$archive" ]; then
+-    curl -fSL --retry 3 https://www.php.net/distributions/php-8.5.0.tar.xz -o "$archive.tmp"
++    curl -fSL --retry 3 https://www.php.net/distributions/php-8.5.14.tar.xz -o "$archive.tmp"
+     mv "$archive.tmp" "$archive"
+ fi
+-echo "39cb6e4acd679b574d3d3276f148213e935fc25f90403eb84fb1b836a806ef1e  $archive" | shasum -a 256 -c -
++echo "1aa2b57cb65747377cb76c54c21780b6fb5b1906af431f8e2812e5ab3435e17e  $archive" | shasum -a 256 -c -
+ # Wasmify writes phase timestamps, CI scaffolding and generated bridge files.
+ # Keep these in a disposable workspace.
+ work="$root/.wasmify/source"
+diff --git a/wasi-test.mjs b/wasi-test.mjs
+index 3b1375b..8be46d0 100644
+--- a/wasi-test.mjs
++++ b/wasi-test.mjs
+@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
+ import { run } from './wasi.mjs';
+
+ assert.deepEqual(run('<?= PHP_VERSION ?> Total ✓ <?= 6*7 ?>'),
+-  {status: 0, stdout: '8.5.0 Total ✓ 42', stderr: ''});
++  {status: 0, stdout: '8.5.14 Total ✓ 42', stderr: ''});
+ assert.match(run('<?php echo ;').stderr, /Parse error/);
+ assert.match(run('<?php throw new Exception("oops");').stderr, /oops/);
+ assert.equal(run('<?php echo strlen(random_bytes(32));').stdout, '32');
+diff --git a/wasmify.json b/wasmify.json
+index 080b5a0..1faa5e3 100644
+--- a/wasmify.json
++++ b/wasmify.json
+@@ -2,7 +2,7 @@
+   "version": "1.0",
+   "upstream": {
+     "path": "./php-src",
+-    "branch": "php-8.5.0"
++    "branch": "php-8.5.14"
+   },
+   "project": {
+     "name": "php",

@@ -30,10 +30,3 @@ for (const source of sources) {
     await copyFile(path, `packages/${lang}/dist/stdlib.bin`);
   }
 }
-if (sources.some((s) => s.file === "php.js")) {
-  const { phpLoader } = await import("./php-loader.mjs");
-  await writeFile(
-    "engine/.build/languages/php-loader.mjs",
-    phpLoader(await readFile("engine/.build/languages/php.js", "utf8")),
-  );
-}

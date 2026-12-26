@@ -3,7 +3,7 @@ title: PHP
 description: Run a PHP script in a fresh, metered WebAssembly instance.
 ---
 
-The experimental Worker uses [PHP 8.5.14](https://www.php.net/releases/8_5_14.php), compiled from stable source with the [PHP Playground](https://github.com/glassmonkey/php-playground) Web SAPI. It supports [stateless execution](/stateless) and reports `contexts: false`. Every request starts a new instance. The runtime is available from the source tree.
+The experimental Worker uses [PHP 8.5.14](https://www.php.net/releases/8_5_14.php), compiled from stable source with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI. It supports [stateless execution](/stateless) and reports `contexts: false`. Every request starts a new instance. The runtime is available from the source tree.
 
 ## Example
 
@@ -19,6 +19,8 @@ The greeting appears in stdout. The last expression returns a JSON object. Scala
 
 ## Limits
 
-The Worker uses 64 MiB of linear memory and 10 million fuel ticks. It supports request-local environment values via `getenv()` and `$_ENV` and temporary files under `/tmp`. Files disappear after execution. Network access, subprocesses, Composer installs and external extensions are unavailable.
+The Worker uses up to 64 MiB of linear memory and 10 million fuel ticks. It supports request-local environment values via `getenv()` and `$_ENV` and temporary files under `/tmp`. Files disappear after execution. Network access, subprocesses, Composer installs and external extensions are unavailable.
+
+The WASI build includes Core, date, pcre, ctype, hash, json, lexbor, random, Reflection, uri, SPL, tokenizer and standard. Scripts that rely on other extensions such as mbstring, SQLite, OpenSSL or zip need changes. Fibers are unsupported.
 
 The Zend Engine is freely available at http://www.zend.com

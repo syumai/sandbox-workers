@@ -8,7 +8,7 @@ description: Engine budgets, request and workspace limits, and the PHP runtime.
 | @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.76 MiB        | 64 MiB          | 50,000,000  |
 | @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.02 MiB                           | 64 MiB          | 100,000,000 |
 | @sandbox-workers/perl       | Perl 5.44.0 / goccy v0.3.2     | 19.35 MiB                          | 64 MiB          | 10,000,000  |
-| @sandbox-workers/php | PHP 8.5.14 | ~11.87 MiB | 64 MiB | 10,000,000 |
+| @sandbox-workers/php | PHP 8.5.14 | ~5.03 MiB | 64 MiB | 10,000,000 |
 | @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.27 MiB                          | 96 MiB          | 30,000,000  |
 
 Sizes were measured with `cf deploy --dry-run` using Cloudflare Vite plugin 2.2.3 on December 26, 2026. The gateway is approximately 84 KiB. Each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
@@ -29,7 +29,7 @@ Each execution creates a fresh Wasm instance and memory; no context persists bet
 
 ## PHP runtime
 
-The experimental runtime builds on stable PHP 8.5.14 and the PHP Playground Web SAPI. The compiler sets the initial linear memory to 64 MiB. The adapter caps it at 64 MiB, restricts files to the instance's virtual temporary directory, and disables socket creation. Each call is stateless. The previous php-wasm@0.1.0 evaluation used a different build.
+The experimental runtime uses stable PHP 8.5.14 with [syumai/php-wasm](https://github.com/syumai/php-wasm) and the Embed SAPI. Each call starts a fresh WASI instance with a 64 MiB linear memory cap, a private temporary directory and no network access. The build includes ctype and tokenizer. Extensions such as mbstring, SQLite and OpenSSL are unavailable.
 
 ## Validation scope
 

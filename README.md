@@ -22,10 +22,10 @@ The PHP runtime is experimental and available from this source tree. JavaScript,
 - [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 — SpiderMonkey 162
 - [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0 — CPython 3.14.6
 - [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2 — Perl 5.44.0
-- [PHP 8.5.14](https://www.php.net/releases/8_5_14.php) compiled with the [PHP Playground](https://github.com/glassmonkey/php-playground) Web SAPI (stateless)
+- [PHP 8.5.14](https://www.php.net/releases/8_5_14.php) compiled with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI (stateless)
 - [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 — CRuby 4.0.0
 
-The build verifies pinned interpreters, adds fuel metering and memory caps with Binaryen, and wraps each engine in a Worker. PHP uses a [local Wasm build of the stable PHP release](scripts/php/README.md) so the standard build needs no Docker toolchain.
+The build verifies pinned interpreters, adds fuel metering and memory caps with Binaryen, and wraps each engine in a Worker. PHP uses a [local Wasm build of the stable PHP release](scripts/php/README.md) so the standard build needs no WASI SDK.
 
 ## Deploy to Cloudflare
 
@@ -167,7 +167,7 @@ The Playground uses [Cloudflare Vite plugin v2](https://developers.cloudflare.co
 
 After building, run `pnpm run dev:cf` on port 8787 or `pnpm run dev:workspace` to enable the local File API. The default configuration disables the File API. Local state lives under `deploy/gateway/.cloudflare/`.
 
-The local PHP artifacts and the Python and Perl downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
+The local PHP artifact and the Python and Perl downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
 
 Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), `ENV["NAME"]` (Ruby), or `getenv("NAME")` (PHP). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
 
