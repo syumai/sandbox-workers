@@ -205,11 +205,13 @@ pnpm run dry-run
 
 ## Release
 
-Releases are automated with [tagpr](https://github.com/Songmu/tagpr), configured in `.tagpr`. Every pull request merged to `main` may carry a `minor` or `major` label; a PR with neither label produces a patch release.
+The [standalone engines](engines/README.md#release-order) have a separate manual release cycle. Publish the required version of `@sandbox-engines/core` before merging a Workers release PR.
 
-1. Merge pull requests as usual, adding a `minor` or `major` label when a change should bump beyond a patch. tagpr keeps a "Release vX.Y.Z" pull request open and up to date, bumping the version across all seven `packages/*/package.json` files and each runtime's `src/metadata.ts`, and updating `CHANGELOG.md`.
+Worker releases are automated with [tagpr](https://github.com/Songmu/tagpr), configured in `.tagpr`. Every pull request merged to `main` may carry a `minor` or `major` label; a PR with neither label produces a patch release.
+
+1. Merge pull requests as usual, adding a `minor` or `major` label when a change should bump beyond a patch. tagpr keeps a "Release vX.Y.Z" pull request open and up to date, bumping the version across all eight `packages/*/package.json` files and each runtime's `src/metadata.ts`, and updating `CHANGELOG.md`.
 2. Review the open release pull request: check `CHANGELOG.md`, the bumped version files, and — for any runtime whose engine changed — that runtime's `THIRD_PARTY_NOTICES.md`.
-3. Merge the release pull request. `.github/workflows/release.yml` rebuilds and validates the merge commit (`build:languages`, `build:packages`, `check`, `test`, `scripts/pack.mjs`, `test:package`), tags `vX.Y.Z`, creates a GitHub Release with the seven tarballs attached, publishes `@sandbox-workers/{core,interpreter,javascript,python,perl,ruby,cli}` to npm using npm trusted publishing (OIDC; no long-lived npm token is stored), and re-pins `templates/*` (the "Deploy to Cloudflare" buttons) to the new tag, pushing that as a follow-up commit to `main`.
+3. Merge the release pull request. `.github/workflows/release.yml` rebuilds and validates the merge commit (`build:languages`, `build:packages`, `check`, `test`, `scripts/pack.mjs`, `test:package`), tags `vX.Y.Z`, creates a GitHub Release with the tested tarballs attached, publishes `@sandbox-workers/{core,interpreter,javascript,python,perl,ruby,php,cli}` to npm using npm trusted publishing (OIDC; no long-lived npm token is stored), and re-pins `templates/*` (the "Deploy to Cloudflare" buttons) to the new tag, pushing that as a follow-up commit to `main`.
 
 To re-pin the templates by hand, run `pnpm templates:pin <ref>` (e.g. a tag) and commit the result. `pnpm test:templates` verifies a pin end to end by building and dry-running all four templates in isolation (four full engine builds, several minutes).
 

@@ -40,3 +40,31 @@ higher host budget is supplied.
 Node.js loads local assets. The workerd entry point expects a bundler that
 imports Wasm as compiled modules and standard library archives as data. Each
 package includes its own engine. No Service Binding or Durable Object is needed.
+
+## Release order
+
+The six `@sandbox-engines` package versions are independent of the Workers
+tag. They start at `0.0.1`. Bump the versions of packages whose published
+contents change, including changes to their pinned dependencies. A core bump
+also changes the dependency in every engine tarball.
+
+1. Run `pnpm run build:languages`, `pnpm run build:packages`, `pnpm run check`
+   and `pnpm test` from a clean checkout of the intended revision.
+2. Run `node scripts/pack.mjs` and `pnpm run test:package`. The tests install the
+   tarballs in a temporary project and execute all five languages. Review
+   package contents with `tar -tzf dist/sandbox-engines-core-0.0.1.tgz`,
+   substituting the desired package and version.
+3. Publish the tested core tarball manually before the language packages.
+   Use the tarballs from step 2 so the workspace dependencies have already
+   been replaced by exact versions. For the first release, the core command
+   is `npm publish ./dist/sandbox-engines-core-0.0.1.tgz --access public`.
+   Repeat for the language tarballs that are ready to ship.
+4. The Workers release job checks the core dependency recorded in the packed
+   Workers SDK before publishing any Workers package. If this check fails,
+   verify registry access and the exact core version, then re-run the existing
+   release workflow for that tag.
+
+The existing `release.yml` uses npm Trusted Publishing for the Workers scope.
+It does not publish the engines scope. Adding the npm organization alone
+does not configure [Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+for individual engine packages.
