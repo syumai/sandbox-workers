@@ -1,0 +1,63 @@
+// Run installed tarballs outside the workspace so missing assets, exports and
+// accidentally retained Worker imports cannot resolve from the source tree.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, writeFile, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const languages = ["javascript", "python", "perl", "ruby", "php"];
+const versions = new Map();
+const tarballs = [];
+for (const language of ["core", ...languages]) {
+  const { version } = JSON.parse(
+    await readFile(`engines/${language}/package.json`, "utf8"),
+  );
+  versions.set(language, version);
+  tarballs.push(resolve(`dist/sandbox-engines-${language}-${version}.tgz`));
+}
+const dir = await mkdtemp(join(tmpdir(), "sandbox-engines-"));
+try {
+  await writeFile(
+    join(dir, "package.json"),
+    '{"private":true,"type":"module"}',
+  );
+  execFileSync(
+    "npm",
+    ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs],
+    { cwd: dir, stdio: "inherit", timeout: 120000 },
+  );
+  for (const [name, version] of versions) {
+    const path = join(dir, "node_modules/@sandbox-engines", name);
+    const pkg = JSON.parse(await readFile(join(path, "package.json"), "utf8"));
+    assert.equal(pkg.name, "@sandbox-engines/" + name);
+    assert.equal(pkg.version, version);
+    assert.equal(pkg.repository.directory, "engines/" + name);
+    assert.ok(
+      (await readFile(join(path, "README.md"), "utf8")).includes(pkg.name),
+    );
+    if (name === "core") continue;
+    assert.deepEqual(pkg.dependencies, {
+      "@sandbox-engines/core": versions.get("core"),
+    });
+    assert.deepEqual(
+      (await readdir(join(path, "licenses"))).sort(),
+      (await readdir(`packages/${name}/licenses`)).sort(),
+    );
+    const code = `
+     import assert from "node:assert/strict";
+     import {createSandbox} from "${pkg.name}";
+     using sandbox=await createSandbox();
+     const result=await sandbox.evaluate("40 + 2");
+     assert.equal(result.value,42,JSON.stringify(result));
+   `;
+    execFileSync(process.execPath, ["--input-type=module", "-e", code], {
+      cwd: dir,
+      stdio: "inherit",
+      timeout: 30000,
+    });
+    console.log(pkg.name + " verified");
+  }
+} finally {
+  await rm(dir, { recursive: true, force: true });
+}
