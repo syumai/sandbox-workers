@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 const sources = JSON.parse(
   await readFile(new URL("./runtime-sources.json", import.meta.url), "utf8"),
@@ -12,9 +13,13 @@ for (const source of sources) {
   } catch {}
   const hash = (data) => createHash("sha256").update(data).digest("hex");
   if (!bytes || hash(bytes) !== source.sha256) {
-    const response = await fetch(source.url);
-    if (!response.ok) throw new Error(`Download failed: ${source.url}`);
-    bytes = Buffer.from(await response.arrayBuffer());
+    if (source.archive) {
+      bytes = gunzipSync(await readFile(source.archive));
+    } else {
+      const response = await fetch(source.url);
+      if (!response.ok) throw new Error(`Download failed: ${source.url}`);
+      bytes = Buffer.from(await response.arrayBuffer());
+    }
     if (hash(bytes) !== source.sha256)
       throw new Error(`Checksum mismatch: ${source.file}`);
     await writeFile(path, bytes);

@@ -3,7 +3,7 @@ export const phpRuntime = {
   name: "PHP",
   package: "@sandbox-workers/php",
   version: "0.2.1",
-  engine: "PHP 8.5.13-dev / php-playground",
+  engine: "PHP 8.5.14 / Emscripten 6.0.13",
   enabled: true,
   mode: "script",
   capabilities: [

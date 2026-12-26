@@ -3,7 +3,7 @@ title: PHP
 description: Run a PHP script in a fresh, metered WebAssembly instance.
 ---
 
-The experimental PHP runtime uses [PHP Playground](https://php-play.dev/)'s PHP 8.5.13-dev build. It supports [stateless execution](/stateless) and reports `contexts: false`. Every request starts a new instance. The runtime is available from the source tree.
+The experimental Worker uses [PHP 8.5.14](https://www.php.net/releases/8_5_14.php), compiled from stable source with the [PHP Playground](https://github.com/glassmonkey/php-playground) Web SAPI. It supports [stateless execution](/stateless) and reports `contexts: false`. Every request starts a new instance. The runtime is available from the source tree.
 
 ## Example
 

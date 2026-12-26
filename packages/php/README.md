@@ -1,6 +1,6 @@
 # sandbox-workers for PHP
 
-Experimental stateless runtime based on PHP Playground (PHP 8.5.13-dev). Every call starts a new interpreter with 64 MiB linear memory and 10 million fuel ticks. Public network access, host files, process creation, Composer installs and persistent code contexts are unavailable.
+Experimental stateless runtime compiled from the official PHP 8.5.14 release with PHP Playground’s Web SAPI. Every call starts a new interpreter with 64 MiB linear memory and 10 million fuel ticks. Public network access, host files, process creation, Composer installs and persistent code contexts are unavailable.
 
 Bind the private Worker as PHP and call it from a Worker with the shared client.
 

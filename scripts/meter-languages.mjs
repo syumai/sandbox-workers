@@ -50,7 +50,6 @@ for (const language of languages) {
       path,
       `packages/${language}/dist/engine.wasm`,
       language === "ruby" ? 1536 : 1024,
-      language === "php",
     );
   }
   await writeEngineBuild(language);

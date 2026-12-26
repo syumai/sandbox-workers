@@ -82,3 +82,9 @@ test("PHP: sample programs", () => {
     { json: { a: 2, b: 1 } },
   ]);
 });
+
+test("PHP: compiled interpreter matches the pinned stable release", () => {
+  const result = run("[PHP_VERSION, PHP_VERSION_ID, PHP_EXTRA_VERSION]");
+  assert.deepEqual(result.results, [{ json: ["8.5.14", 80514, ""] }]);
+  assert.ok(phpRuntime.engine.startsWith("PHP 8.5.14 /"));
+});

@@ -92,7 +92,7 @@ Every sandbox owns a writable `/workspace` directory, reachable from guest code 
 | [JavaScript](/runtimes/javascript) | SpiderMonkey 162 via [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 | `process.env.NAME`    |
 | [Python](/runtimes/python)         | CPython 3.14.6 via [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0   | `os.environ["NAME"]`  |
 | [Perl](/runtimes/perl)             | Perl 5.44.0 via [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2          | `$ENV{NAME}`           |
-| [PHP](/runtimes/php) | PHP 8.5.13-dev via [PHP Playground](https://php-play.dev/) | `getenv("NAME")` |
+| [PHP](/runtimes/php) | [PHP 8.5.14](https://www.php.net/releases/8_5_14.php) with PHP Playground Web SAPI | `getenv("NAME")` |
 | [Ruby](/runtimes/ruby)             | CRuby 4.0.0 via [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1                 | `ENV["NAME"]`          |
 
 Every run creates a fresh Wasm instance unless it runs in a code context. Fuel, memory, and output bounds limit guest execution. Standard libraries depend on the selected engine; host networking, host files, and package installation are unavailable. **Ruby and PHP are stateless-only** and report `contexts: false`. These engines are upstream Wasm builds; sandbox-workers adds fuel metering and the Worker wrapper around them.

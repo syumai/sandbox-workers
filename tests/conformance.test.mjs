@@ -206,7 +206,7 @@ test("php engine (stateless-only) passes runEngineConformance", async () => {
   const limits = phpRuntime.limits;
   const engine = {
     language: "php",
-    engineName: "PHP 8.5.13-dev",
+    engineName: phpRuntime.engine,
     build: loadBuild("php"),
     limits,
     run: (payload) => runPHP(wasm, payload, limits),
