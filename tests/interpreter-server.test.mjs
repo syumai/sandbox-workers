@@ -14,7 +14,7 @@
 // `cloudflare:workers` -- not resolvable under plain Node. Run
 // `pnpm --filter @sandbox-workers/interpreter build` first (and
 // `@sandbox-workers/core build`, which it depends on).
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { InterpreterServer } from "../packages/interpreter/dist/server.js";
@@ -154,9 +154,6 @@ function readCmd() {
 }
 function writeCmd(path, content, thenError = false) {
   return JSON.stringify({ op: "write", path, content, thenError });
-}
-function errorCmd() {
-  return JSON.stringify({ op: "error" });
 }
 function limitCmd() {
   return JSON.stringify({ op: "limit" });

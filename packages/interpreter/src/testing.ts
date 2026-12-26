@@ -232,7 +232,7 @@ export async function runEngineConformance(engine: Engine, options: ConformanceO
     errorOutcome = await engine.run({ code: programs.error.code, envVars: {} });
   } catch (thrown) {
     throw new Error(
-      `Engine.run() must not throw for a guest-level error -- return it as outcome.error instead (threw ${thrown instanceof Error ? thrown.message : thrown})`,
+      `Engine.run() must not throw for a guest-level error -- return it as outcome.error instead (threw ${thrown instanceof Error ? thrown.message : String(thrown)})`,
     );
   }
   assert.ok(errorOutcome.error, "programs.error must produce outcome.error");

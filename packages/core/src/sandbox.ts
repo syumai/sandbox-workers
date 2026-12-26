@@ -194,7 +194,7 @@ function computeExecutionEnv(
   const merged: Record<string, string | null | undefined> = {
     ...sandboxEnvVars,
     ...contextEnvVars,
-    ...(callEnvVars ?? {}),
+    ...callEnvVars,
   };
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(merged)) {
@@ -275,7 +275,7 @@ export class Sandbox {
       state.storage,
       parseIdleTtlMs(env.SANDBOX_IDLE_TTL_MS, DEFAULT_IDLE_TTL_MS),
     );
-    state.blockConcurrencyWhile(async () => {
+    void state.blockConcurrencyWhile(async () => {
       await this.ensureSchema();
     });
   }

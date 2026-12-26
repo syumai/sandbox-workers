@@ -40,7 +40,7 @@ export interface EngineUsage {
 
 /** A simple fuel meter: `tick()` is wired to the guest's `sandbox.tick` import. */
 export interface Meter {
-  tick(): void;
+  tick(this: void): void;
   /** Sessions reuse one instance across many executions and reset the budget at the start of each one. */
   reset(newFuel: number): void;
   usage(memory: WebAssembly.Memory): EngineUsage;

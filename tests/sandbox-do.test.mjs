@@ -6,7 +6,7 @@
 // bindings that record/replay `/interpreter` and `/interpreters/...`
 // requests. Run `pnpm --filter @sandbox-workers/core build` first; this
 // imports the built package, not the TypeScript source.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { Sandbox, Workspace } from "../packages/core/dist/index.js";
@@ -366,7 +366,7 @@ test("context creation and GET /contexts", async () => {
 
   // The interpreter itself was told to register the context, keyed by the
   // sandbox's own id.
-  assert.equal(js.calls.filter((c) => c.method === "POST" && /\/contexts$/.test(c.path)).length, 1);
+  assert.equal(js.calls.filter((c) => c.method === "POST" && c.path.endsWith("/contexts")).length, 1);
 });
 
 test("default context is reused per binding and created only once", async () => {

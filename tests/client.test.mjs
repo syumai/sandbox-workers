@@ -1,7 +1,7 @@
 // Pure Node tests for the Sandbox SDK 1.0 typed client (see
 // docs/sandbox-1-0-design.md). Run `pnpm --filter @sandbox-workers/core
 // build` first; this imports the built package, not the TypeScript source.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   getSandbox,
@@ -733,7 +733,7 @@ test("createErrorFromResponse maps each ErrorCode to its class", () => {
   ];
   for (const [code, Class] of cases) {
     const err = createErrorFromResponse(errorResponseBody(code));
-    assert.ok(err instanceof Class, `${code} should map to ${Class.name}`);
+    assert.ok(err instanceof Class, `${String(code)} should map to ${Class.name}`);
     assert.ok(err instanceof SandboxError);
     assert.equal(err.name, Class.name);
     assert.equal(err.code, code);
@@ -885,7 +885,7 @@ test("HTTP status matches the SDK's ERROR_STATUS_MAP for every shared code", () 
       context: {},
       timestamp: iso(),
     });
-    assert.equal(err.httpStatus, status, `${code} should map to ${status}`);
+    assert.equal(err.httpStatus, status, `${String(code)} should map to ${status}`);
   }
 });
 

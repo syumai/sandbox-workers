@@ -229,7 +229,7 @@ export class InterpreterServer {
 
   constructor(
     private readonly state: DurableObjectStateLike,
-    private readonly env: InterpreterEnv,
+    env: InterpreterEnv,
     /**
      * A getter, not a value: the Durable Object wrapper (`InterpreterDurableObject`)
      * constructs `InterpreterServer` inside its own constructor, before the
@@ -245,7 +245,7 @@ export class InterpreterServer {
     // always carries a full sync payload to rebuild it.
     this.workspace = new Workspace();
     this.idleAlarm = new IdleAlarm(state.storage, parseIdleTtlMs(env?.INTERPRETER_IDLE_TTL_MS, DEFAULT_IDLE_TTL_MS));
-    state.blockConcurrencyWhile(() => this.ensureSchema());
+    void state.blockConcurrencyWhile(() => this.ensureSchema());
   }
 
   private get engine(): Engine {

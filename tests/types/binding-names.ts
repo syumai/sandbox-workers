@@ -46,7 +46,7 @@ const typedSandbox: SandboxClient<"PYTHON" | "JAVASCRIPT"> = getSandbox<Env>(ns,
 // Plain `getSandbox()` (no `Env`) keeps today's `string` behavior.
 const untypedSandbox: SandboxClient<string> = getSandbox(ns, "s");
 
-async function createContexts() {
+export async function createContexts() {
   // Valid binding names type-check.
   await typedSandbox.interpreter.createCodeContext({ binding: "PYTHON" });
   await typedSandbox.interpreter.createCodeContext({ binding: "JAVASCRIPT" });
@@ -60,7 +60,7 @@ async function createContexts() {
   await typedSandbox.interpreter.createCodeContext({ binding: "Sandbox" });
 }
 
-async function runCodeChecks() {
+export async function runCodeChecks() {
   // Valid binding name type-checks.
   await typedSandbox.interpreter.runCode("1+1", { binding: "PYTHON" });
 
@@ -72,7 +72,7 @@ async function runCodeChecks() {
   await typedSandbox.interpreter.runCode("1+1", { context });
 }
 
-async function untypedAcceptsAnyString() {
+export async function untypedAcceptsAnyString() {
   // Without an `Env` type argument, `binding` is plain `string` -- any
   // string type-checks, exactly as before this feature existed.
   await untypedSandbox.interpreter.createCodeContext({ binding: "ANYTHING" });

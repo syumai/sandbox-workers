@@ -68,6 +68,7 @@ async function runScenario(sandbox: SandboxClient<ServiceBindingName<Env>>) {
   // ValidationFailedError for an unknown binding.
   let unknownBinding: ErrorSummary | undefined;
   try {
+    // @ts-expect-error Deliberately exercise runtime validation for an invalid binding.
     await sandbox.interpreter.createCodeContext({ binding: "UNKNOWN" });
   } catch (error) {
     unknownBinding = summarizeError(error, ValidationFailedError);

@@ -7,7 +7,7 @@
 // Unlike tests/engine.test.mjs / tests/languages.test.mjs (one process-wide
 // module per language), this file also measures a snapshot's own cost, so it
 // loads each engine.wasm itself rather than sharing state with those files.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -18,7 +18,7 @@ import { bootWasmifySession, restoreWasmifySession } from "@sandbox-workers/inte
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
-import { diffPages, memoryPageCount, PAGE_BYTES } from "@sandbox-workers/interpreter/snapshot";
+import { diffPages, memoryPageCount } from "@sandbox-workers/interpreter/snapshot";
 
 // Each engine's own fuel limit (packages/<lang>/src/metadata.ts `limits.fuel`),
 // inlined here rather than importing the built dist/metadata.js so this test

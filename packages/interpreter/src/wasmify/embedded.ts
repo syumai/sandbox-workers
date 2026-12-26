@@ -255,7 +255,7 @@ export function restoreWasmifySession(
   const instance = new WebAssembly.Instance(module, host.imports);
   (host.wasi as any).inst = instance;
 
-  const { handle, memoryPages, readPage: readSnapshotPage } = snapshot;
+  const { handle, memoryPages } = snapshot;
   const memory = memoryOf(instance);
   const currentPages = memoryPageCount(memory);
   if (memoryPages > currentPages) {
@@ -264,7 +264,7 @@ export function restoreWasmifySession(
     else memory.grow(delta);
   }
   for (let page = 0; page < memoryPages; page++) {
-    const data = readSnapshotPage(page);
+    const data = snapshot.readPage(page);
     if (data) writePage(memory, page, data);
   }
 

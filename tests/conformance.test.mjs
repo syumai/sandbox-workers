@@ -12,7 +12,7 @@
 // `src/` so this file doesn't require `build:packages` to have run first --
 // only `@sandbox-workers/interpreter` itself needs to be built (`pnpm test`'s
 // own pre-step already does that).
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import { readFileSync } from "node:fs";
 import { runEngineConformance } from "@sandbox-workers/interpreter/testing";
 import { runWasmify, bootWasmifySession, restoreWasmifySession } from "@sandbox-workers/interpreter/wasmify";

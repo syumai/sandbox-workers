@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { tools, cloudflareConfig, wranglerConfig } from "./config.mjs";
+import { pnpmConfig, tools, cloudflareConfig, wranglerConfig } from "./config.mjs";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 const [command, runtimeArg, ...rest] = process.argv.slice(2);
@@ -216,6 +216,7 @@ files["package.json"] =
   JSON.stringify(
     {
       name: "sandbox-runtimes",
+      packageManager: "pnpm@12.31.0",
       private: true,
       type: "module",
       engines: { node: ">=24" },
@@ -236,6 +237,7 @@ files["package.json"] =
     null,
     2,
   ) + "\n";
+files["pnpm-workspace.yaml"] = pnpmConfig;
 files["README.md"] = buildReadme();
 files[".gitignore"] =
   "node_modules/\n.cloudflare/\n.wrangler/\n.dev.vars\ndist/\n";

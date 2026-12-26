@@ -4,7 +4,7 @@
 // runtime Worker" and tmp/interpreter-core-split-design.md 5.4). Run
 // `pnpm --filter @sandbox-workers/core build` first; this imports the built
 // package, not the TypeScript source.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   ApiError,

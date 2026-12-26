@@ -1,22 +1,25 @@
-import { build } from "esbuild";
+import { build } from "vite-plus/pack";
 import { mkdir, writeFile } from "node:fs/promises";
 for (const language of ["javascript", "python", "perl", "ruby"]) {
   await mkdir(`packages/${language}/dist`, { recursive: true });
   await build({
-    entryPoints: [
+    entry: [
       `packages/${language}/src/worker.ts`,
       `packages/${language}/src/metadata.ts`,
     ],
-    outdir: `packages/${language}/dist`,
-    bundle: true,
-    format: "esm",
+    outDir: `packages/${language}/dist`,
+    // Preserve the metered engine and stdlib already in dist.
+    clean: false,
+    fixedExtension: false,
+    dts: false,
     platform: "neutral",
+    inputOptions: { resolve: { mainFields: ["module", "main"] } },
     target: "es2022",
-    external: ["*.wasm", "*.bin", "cloudflare:*"],
-    // "neutral" has no default mainFields, so plain CommonJS dependencies
-    // without an "exports" map (e.g. sucrase and its own dependencies)
-    // would otherwise fail to resolve.
-    mainFields: ["module", "main"],
+    deps: {
+      neverBundle: [/^cloudflare:/, /\.(wasm|bin)$/],
+      alwaysBundle: /^[^./]/,
+      onlyBundle: false,
+    },
   });
   const supportsContexts = language !== "ruby";
   await writeFile(

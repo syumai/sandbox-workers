@@ -8,7 +8,7 @@ import { instrument } from "./instrument.mjs";
 // whether a stored snapshot still matches the running engine. Written next
 // to worker.ts (packages/<language>/src) rather than dist/ so the plain
 // relative `import build from "./engine-build.json"` in worker.ts resolves
-// at bundle time (see scripts/build-packages.mjs, which esbuild-inlines it
+// at bundle time (see scripts/build-packages.mjs, which inlines it
 // into dist/worker.js like any other JSON import).
 async function writeEngineBuild(language) {
   const wasmPath = `packages/${language}/dist/engine.wasm`;

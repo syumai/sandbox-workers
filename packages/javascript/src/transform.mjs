@@ -5,7 +5,7 @@ import * as acorn from "acorn";
 // reachable from this module's import graph: sucrase's separate CLI
 // entry points (bin/sucrase, dist/cli.js) and their extra dependencies
 // (commander, mz, pirates, tinyglobby) are never referenced and so never
-// get bundled by esbuild.
+// get bundled by Rolldown.
 import { transform as sucraseTransform } from "sucrase";
 const EMPTY = "(async () => {})()";
 const ILLEGAL_RETURN =

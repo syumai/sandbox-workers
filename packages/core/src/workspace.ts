@@ -577,8 +577,7 @@ export class Workspace {
   // loader. `referrer` is informational: the engine already resolved `./`
   // and `../` against it before calling the host, so `spec` here only needs
   // interpreting relative to the workspace root.
-  moduleSource(spec: string, referrer: string): ModuleSourceResult {
-    void referrer;
+  moduleSource(spec: string, _referrer: string): ModuleSourceResult {
     if (this.disabled) return { ok: false };
     if (!/\.(m?js|json)$/i.test(spec)) return { ok: false };
     let segments: string[];

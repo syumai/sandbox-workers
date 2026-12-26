@@ -4,7 +4,7 @@
 // packages/interpreter/src/server.ts) -- see docs/snapshot-cost-design.md,
 // "Alarm policy". Run `pnpm --filter @sandbox-workers/core build` first;
 // this imports the built package, not the TypeScript source.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { IdleAlarm } from "../packages/core/dist/index.js";
 

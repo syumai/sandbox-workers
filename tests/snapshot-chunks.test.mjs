@@ -6,7 +6,7 @@
 // script, section D) proving a chunk-keyed `readPage` closure like
 // @sandbox-workers/interpreter's server.ts's `ensureInstance` builds is a
 // drop-in replacement for the old page-keyed one.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {

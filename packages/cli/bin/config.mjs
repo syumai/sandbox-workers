@@ -36,3 +36,8 @@ ${standalone ? '  build: { command: "node build.mjs" },\n' : ""}  rules: [{ type
 });
 `;
 }
+
+export const pnpmConfig = `allowBuilds:
+  esbuild: true
+  workerd: true
+`;

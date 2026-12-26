@@ -1,5 +1,5 @@
 // Pure Node unit tests for @sandbox-workers/core's Workspace. No Workers runtime needed.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { Workspace, WorkspaceError, LIMITS } from "@sandbox-workers/core";
 

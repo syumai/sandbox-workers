@@ -477,7 +477,7 @@ function createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, fuel)
   });
   host.imports.wasi_snapshot_preview1.random_get = randomGetOverride(getInstance);
 
-  return { host, meter, fuel, box };
+  return { host, meter, box };
 }
 
 // The session object returned by both createJavaScriptSession and
@@ -486,7 +486,7 @@ function createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, fuel)
 // execute() persist to the next because user code is handed to js_eval
 // directly (see transformForRepl); fs/process are host functions backed by
 // the shared `workspace`; import() is served from it too.
-function buildSessionApi({ instance, handle, meter, fuel, host, workspace, getCwd, setCwd, onCwdChange, interrupt }) {
+function buildSessionApi({ instance, handle, meter, fuel, host, getCwd, interrupt }) {
   let closed = false;
   // Set only by a trap (the hard fuel backstop in createMeter, tagged
   // `.trap`) caught inside execute() below -- see the SessionInstance
@@ -606,7 +606,7 @@ export function createJavaScriptSession(module, options, limits) {
   const setCwd = (next) => {
     cwd = next;
   };
-  const { host, meter, fuel, box } = createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, limits.fuel);
+  const { host, meter, box } = createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, limits.fuel);
 
   const instance = new WebAssembly.Instance(module, host.imports);
   box.instance = instance;
@@ -646,10 +646,7 @@ export function createJavaScriptSession(module, options, limits) {
     meter,
     fuel: limits.fuel,
     host,
-    workspace,
     getCwd,
-    setCwd,
-    onCwdChange,
     interrupt: { addr, bitsAddr, bits },
   });
 }
@@ -679,7 +676,7 @@ export function restoreJavaScriptSession(module, options, snapshot, limits) {
   const setCwd = (next) => {
     cwd = next;
   };
-  const { host, meter, fuel, box } = createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, limits.fuel);
+  const { host, meter, box } = createSessionHost(module, workspace, getCwd, setCwd, onCwdChange, limits.fuel);
 
   const instance = new WebAssembly.Instance(module, host.imports);
   box.instance = instance;
@@ -701,10 +698,7 @@ export function restoreJavaScriptSession(module, options, snapshot, limits) {
     meter,
     fuel: limits.fuel,
     host,
-    workspace,
     getCwd,
-    setCwd,
-    onCwdChange,
     interrupt: { addr: extra.interruptAddr, bitsAddr: extra.interruptBitsAddr, bits: extra.interruptBits },
   });
 }

@@ -3,10 +3,12 @@ packages:
   - website
   - deploy/*
 
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
-  - workerd
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+  blume: false
+  skills: false
 
 overrides:
   # Keep Blume's Markdown and React tooling within their peers' supported ranges.
@@ -15,3 +17,7 @@ overrides:
   'blume@2.3.2>@vitejs/plugin-react': '6.4.0'
   '@tailwindcss/typography>postcss-selector-parser': '^6.1.6'
   '@vercel/routing-utils>path-to-regexp@6.1.0': '6.3.0'
+  vite@*: 'catalog:'
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0

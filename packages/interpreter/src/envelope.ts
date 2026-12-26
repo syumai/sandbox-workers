@@ -38,6 +38,8 @@ export function executionEnvelope(
 export function engineErrorOutcome(error: unknown): EngineOutcome {
   const limited = error instanceof ExecutionLimitError;
   const message =
+    // Preserve guest-defined string conversions for non-Error throws.
+    // oxlint-disable-next-line typescript/no-base-to-string
     error instanceof Error ? error.message : String(error ?? "Execution failed");
   return {
     logs: { stdout: [], stderr: [] },
