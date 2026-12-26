@@ -23,6 +23,7 @@ export default defineConfig({
       PERL: bindings.worker({
         worker: "sandbox-engine-perl",
       }),
+      PHP: bindings.worker({ worker: "sandbox-engine-php" }),
       RUBY: bindings.worker({
         worker: "sandbox-engine-ruby",
       }),

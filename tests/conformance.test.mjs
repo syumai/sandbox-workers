@@ -1,9 +1,11 @@
+import { runPHP } from "../packages/php/src/engine.mjs";
+import { phpRuntime } from "../packages/php/src/metadata.ts";
 // Runs @sandbox-workers/interpreter's `runEngineConformance` (packages/
 // interpreter/src/testing.ts) against the real `Engine` each of this repo's
-// four language packages builds -- constructed exactly the way each
+// five language packages builds -- constructed exactly the way each
 // packages/<lang>/src/worker.ts does (see tmp/interpreter-core-split-design.md
 // section 5.1/8 phase 5). This both exercises the conformance suite itself
-// against real Wasm engines and gives the four in-repo packages the same
+// against real Wasm engines and gives the five in-repo packages the same
 // contract check a third-party runtime is meant to run.
 //
 // Like tests/sessions.test.mjs/tests/languages.test.mjs, engine.wasm/
@@ -195,6 +197,24 @@ test("ruby engine (stateless-only) passes runEngineConformance", async () => {
     programs: {
       simple: { code: "1 + 1", expectResultText: "2" },
       error: { code: 'raise "boom"' },
+    },
+  });
+});
+
+test("php engine (stateless-only) passes runEngineConformance", async () => {
+  const wasm = loadWasm("php");
+  const limits = phpRuntime.limits;
+  const engine = {
+    language: "php",
+    engineName: phpRuntime.engine,
+    build: loadBuild("php"),
+    limits,
+    run: (payload) => runPHP(wasm, payload, limits),
+  };
+  await runEngineConformance(engine, {
+    programs: {
+      simple: { code: "1 + 1", expectResultText: "2" },
+      error: { code: 'throw new Exception("boom");' },
     },
   });
 });

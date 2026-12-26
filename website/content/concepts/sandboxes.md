@@ -35,9 +35,9 @@ Any request that touches the sandbox (`sandbox.interpreter.runCode`, `getInfo`, 
 
 A sandbox can be destroyed explicitly at any time: the typed client's `sandbox.destroy()`. Destruction wipes storage, drops every live context's registry entry, and best-effort calls `DELETE /interpreters/<key>` on every binding a context referenced, wiping that context's memory snapshots on its runtime Worker too.
 
-## Ruby is stateless-only
+## Ruby and PHP are stateless-only
 
-Ruby's runtime Worker always reports `contexts: false` from `GET /interpreter` — the same as any runtime Worker deployed with `--stateless`. A sandbox can still exist and hold contexts bound to other languages; `createCodeContext({ binding: "RUBY" })` simply fails, and `runCode({ binding: "RUBY" })` runs statelessly instead.
+The Ruby and PHP Workers always report `contexts: false` from `GET /interpreter` — the same as any runtime Worker deployed with `--stateless`. A sandbox can still exist and hold contexts bound to other languages; `createCodeContext({ binding: "RUBY" })` simply fails, and `runCode({ binding: "RUBY" })` runs statelessly instead.
 
 ## Related resources
 

@@ -14,6 +14,7 @@ for (const name of [
   "python",
   "perl",
   "ruby",
+  "php",
 ])
   execFileSync("pnpm", ["pack", "--pack-destination", resolve("dist")], {
     cwd: `packages/${name}`,

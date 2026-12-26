@@ -1,3 +1,6 @@
+import { php } from "@codemirror/lang-php";
+import phpHello from "../examples/php/hello.php?raw";
+import phpWords from "../examples/php/words.php?raw";
 import { Compartment, Prec } from "@codemirror/state";
 import { StreamLanguage } from "@codemirror/language";
 import { python } from "@codemirror/lang-python";
@@ -52,6 +55,14 @@ const library = {
       envVars: { WORDS: "hello,world,hello,perl" },
     },
   ],
+  php: [
+    { name: "Hello, PHP", code: phpHello, envVars: { NAME: "world" } },
+    {
+      name: "Word counts",
+      code: phpWords,
+      envVars: { WORDS: "php,wasm,php,workers" },
+    },
+  ],
   ruby: [
     { name: "Hello, Ruby", code: rbHello, envVars: { NAME: "world" } },
     {
@@ -65,18 +76,20 @@ const envNames = {
   javascript: "process.env",
   python: "os.environ",
   perl: "$ENV",
+  php: "getenv",
   ruby: "ENV",
 };
 const clientSnippets = {
   javascript: "const x = Number(process.env.X);\nx ** 2",
   python: 'import os\nx = int(os.environ["X"])\nx ** 2',
   perl: "my $x = $ENV{X};\n$x ** 2",
+  php: '(int) getenv("X") ** 2;',
   ruby: 'x = ENV["X"].to_i\nx ** 2',
 };
 // REPL SNIPPETS: one-liners inserted into the prompt on click (never
 // auto-evaluated). The first entry in each list is the declaration
 // template that fills the prompt on REPL entry / runtime switch — see
-// fillReplPrompt(). Ruby has no REPL mode, so it has no snippet list.
+// fillReplPrompt(). Ruby and PHP have no REPL mode, so they have no snippet lists.
 const snippetLibrary = {
   javascript: [
     "let count = 1",
@@ -116,6 +129,7 @@ const modes = {
   javascript: javascript({ typescript: true }),
   python: python(),
   perl: StreamLanguage.define(perl),
+  php: php({ plain: true }),
   ruby: StreamLanguage.define(ruby),
 };
 let language = "javascript",
@@ -139,7 +153,7 @@ try {
 // persist()), never the REPL prompt.
 let scriptDraft = typeof saved?.code === "string" ? saved.code : hello;
 // REPL mode: line-at-a-time evaluation against a durable sandbox code context.
-// `userMode` is the mode the user picked ("script" or "repl"); Ruby has no
+// `userMode` is the mode the user picked ("script" or "repl"); Ruby and PHP have no
 // REPL mode, so the *effective* mode (effectiveMode()) forces "script" there
 // without losing the user's preference for the other languages. `sessionIds`
 // maps each language to one Playground-generated sandbox id, persisted
@@ -206,7 +220,7 @@ let workspaceOpenPath = null;
 // see run(), runScript() and runReplCell().
 let generation = 0;
 function effectiveMode() {
-  return language === "ruby" ? "script" : userMode;
+  return !snippetLibrary[language] ? "script" : userMode;
 }
 function newSessionId() {
   return `pg-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -669,13 +683,13 @@ function setMode(next) {
 // Reconciles every mode-dependent bit of the UI with the current language +
 // userMode. Called after switchLanguage() and setMode().
 function syncModeUI() {
-  const isRuby = language === "ruby";
+  const stateless = !snippetLibrary[language];
   const isRepl = effectiveMode() === "repl";
   $("mode-script").setAttribute("aria-pressed", String(!isRepl));
   $("mode-session").setAttribute("aria-pressed", String(isRepl));
-  $("mode-session").disabled = isRuby;
-  $("mode-session").title = isRuby
-    ? "REPL mode is not available for Ruby (sessions aren't supported)"
+  $("mode-session").disabled = stateless;
+  $("mode-session").title = stateless
+    ? "REPL mode is not available for this runtime (sessions aren't supported)"
     : "Evaluate code in a durable, per-browser REPL session";
   $("session-bar").hidden = !isRepl;
   $("session-strip").hidden = !isRepl;
@@ -686,7 +700,7 @@ function syncModeUI() {
   $("repl-clear").hidden = !isRepl;
   $("filename").textContent = isRepl
     ? "repl"
-    : `experiment.${{ javascript: "js", python: "py", perl: "pl", ruby: "rb" }[language]}`;
+    : `experiment.${{ javascript: "js", python: "py", perl: "pl", ruby: "rb", php: "php" }[language]}`;
   $("run").innerHTML = isRepl
     ? `↵ Eval <kbd>↵</kbd>`
     : `▶ Run code <kbd>⌘ ↵</kbd>`;

@@ -1,0 +1,62 @@
+[
+  {
+    "file": "php.tar.xz",
+    "url": "https://www.php.net/distributions/php-8.5.14.tar.xz",
+    "sha256": "1aa2b57cb65747377cb76c54c21780b6fb5b1906af431f8e2812e5ab3435e17e"
+  },
+  {
+    "file": "Dockerfile",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/src/wasm/Dockerfile",
+    "sha256": "db3e2b090168869c1bde9948bcfbabcdd703dcda25c2461e5f8a39ce797e6842"
+  },
+  {
+    "file": "build-assets/php8.4.patch",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/src/wasm/build-assets/php8.4.patch",
+    "sha256": "c5a6bad99072a6cdbb2d69848f3eda2f7a21a3fe66868ced732415922cf48702"
+  },
+  {
+    "file": "build-assets/php_wasm.c",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/src/wasm/build-assets/php_wasm.c",
+    "sha256": "3703492997af7de83f1dbf5a682882d4d4a67cb72f1aafcc71e7b8d94cff337f"
+  },
+  {
+    "file": "build-assets/phpwasm-emscripten-library.js",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/src/wasm/build-assets/phpwasm-emscripten-library.js",
+    "sha256": "e4eba75aa38e419a31600f25504b743c3cc11b15c69a9b1d266c66fc207a81f5"
+  },
+  {
+    "file": "build-assets/replace.sh",
+    "url": "https://raw.githubusercontent.com/glassmonkey/php-playground/ac012dee580d831af344d0c2288d9aeb80fab145/src/wasm/build-assets/replace.sh",
+    "sha256": "f21fe4af8af8373d167e92d5e3d94d80f6dc6f18f1700b1dbf2af9c284204a84"
+  },
+  {
+    "file": "sources/libpng.tar.gz",
+    "url": "https://codeload.github.com/pnggroup/libpng/tar.gz/refs/tags/v1.6.39",
+    "sha256": "a00e9d2f2f664186e4202db9299397f851aea71b36a35e74910b8820e380d441"
+  },
+  {
+    "file": "sources/sqlite.tar.gz",
+    "url": "https://www.sqlite.org/2022/sqlite-autoconf-3400100.tar.gz",
+    "sha256": "2c5dea207fa508d765af1ef620b637dcb06572afa6f01f0815bd5bbf864b33d9"
+  },
+  {
+    "file": "sources/libxml2.tar.gz",
+    "url": "https://codeload.github.com/GNOME/libxml2/tar.gz/refs/tags/v2.9.10",
+    "sha256": "3bdffb4d728e4dc135b3210bf2a2cebb76548b820a5617c68abb7b83654066dd"
+  },
+  {
+    "file": "sources/openssl.tar.gz",
+    "url": "https://www.openssl.org/source/old/1.1.1/openssl-1.1.1w.tar.gz",
+    "sha256": "cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8"
+  },
+  {
+    "file": "sources/libzip.tar.gz",
+    "url": "https://libzip.org/download/libzip-1.9.2.tar.gz",
+    "sha256": "fd6a7f745de3d69cf5603edc9cb33d2890f0198e415255d0987a0cf10d824c6f"
+  },
+  {
+    "file": "sources/zlib.tar.gz",
+    "url": "https://zlib.net/fossils/zlib-1.3.2.tar.gz",
+    "sha256": "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16"
+  }
+]

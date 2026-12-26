@@ -1,6 +1,6 @@
 # @sandbox-workers/cli
 
-One initializer for JavaScript, Python, Perl, and Ruby sandbox Workers.
+One initializer for JavaScript, Python, Perl, Ruby, and PHP sandbox Workers.
 
 ```sh
 pnpm dlx @sandbox-workers/cli init python,javascript my-runtimes
@@ -10,7 +10,7 @@ pnpm dry-run
 pnpm run deploy
 ```
 
-Usage: `sandbox-workers init <runtime>[,<runtime>...] [directory] [--stateless]`. `<runtime>` is a comma-separated list drawn from `javascript`, `python`, `perl`, `ruby` (order preserved, no duplicates, at least one required). Omit the directory to use `sandbox-runtimes`. `--stateless` applies to every runtime in the list, and may appear before or after the directory. `--help` lists supported runtimes.
+Usage: `sandbox-workers init <runtime>[,<runtime>...] [directory] [--stateless]`. `<runtime>` is a comma-separated list drawn from `javascript`, `python`, `perl`, `ruby`, `php` (order preserved, no duplicates, at least one required). Omit the directory to use `sandbox-runtimes`. `--stateless` applies to every runtime in the list, and may appear before or after the directory. `--help` lists supported runtimes.
 
 Use Node.js 24 or newer. The generated `cloudflare.config.ts` selects a runtime with `cf deploy --mode <runtime>`. The CLI creates one Worker entrypoint (`<runtime>.js`) and one Cloudflare configuration (`<runtime>.config.ts`) per selected runtime, plus a single package manifest whose `dev`/`deploy`/`dry-run` scripts cover every runtime, a README, and an ignore file — the same shape whether one or several runtimes were requested. It refuses to overwrite existing files, including symlinks. It never installs dependencies or deploys automatically. Public and preview URLs are disabled. Choose unique Worker names and bind your application to each of them after deployment.
 

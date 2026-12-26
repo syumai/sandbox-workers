@@ -9,7 +9,7 @@ import {
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 const [command, runtimeArg, ...rest] = process.argv.slice(2);
-const supportedRuntimes = ["javascript", "python", "perl", "ruby"];
+const supportedRuntimes = ["javascript", "python", "perl", "ruby", "php"];
 // <runtime> is a comma-separated list, order preserved, no duplicates, every
 // entry one of supportedRuntimes, at least one entry required.
 const runtimeList = (runtimeArg ?? "").split(",");
@@ -31,7 +31,7 @@ for (const arg of rest) {
 }
 if (command !== "init" || !validRuntimeList || invalidArgs) {
   console.log(
-    "Usage: sandbox-workers init <javascript|python|perl|ruby>[,<javascript|python|perl|ruby>...] [directory] [--stateless]\nCreates a private Worker project, one Worker per runtime. Review each runtime's LICENSE and THIRD_PARTY_NOTICES.md before use or redistribution.",
+    "Usage: sandbox-workers init <javascript|python|perl|ruby|php>[,<javascript|python|perl|ruby|php>...] [directory] [--stateless]\nCreates a private Worker project, one Worker per runtime. Review each runtime's LICENSE and THIRD_PARTY_NOTICES.md before use or redistribution.",
   );
   process.exit(command === "--help" ? 0 : 1);
 }
@@ -40,13 +40,14 @@ const { version } = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
 );
 // Code contexts (an Interpreter Durable Object backing memory snapshots) are
-// not supported for Ruby: its initial memory and RubyVM's host-side state
+// not supported for Ruby or PHP. RubyVM host state and PHP request state
 // rule out the memory-snapshot mechanism the other languages use (see
 // docs/sessions-design.md). --stateless opts any runtime out the same way,
 // producing a code-execution-only Worker (see docs/sandbox-1-0-design.md,
 // "Ruby" / stateless deployments). --stateless applies to every runtime in
 // the list.
-const supportsContexts = (runtime) => runtime !== "ruby" && !stateless;
+const supportsContexts = (runtime) =>
+  !["ruby", "php"].includes(runtime) && !stateless;
 const contextRuntimes = runtimeList.filter(supportsContexts);
 const statelessRuntimes = runtimeList.filter((r) => !supportsContexts(r));
 const anyContexts = contextRuntimes.length > 0;
