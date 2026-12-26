@@ -266,9 +266,24 @@ importers:
       '@ruby/wasm-wasi':
         specifier: 2.10.1
         version: 2.10.1
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:engines/core
+      '@sandbox-engines/javascript':
+        specifier: workspace:*
+        version: link:engines/javascript
       '@sandbox-engines/perl':
         specifier: workspace:*
         version: link:engines/perl
+      '@sandbox-engines/php':
+        specifier: workspace:*
+        version: link:engines/php
+      '@sandbox-engines/python':
+        specifier: workspace:*
+        version: link:engines/python
+      '@sandbox-engines/ruby':
+        specifier: workspace:*
+        version: link:engines/ruby
       binaryen:
         specifier: ^134.0.0
         version: 134.0.0
@@ -369,7 +384,31 @@ importers:
         specifier: ^0.8.4
         version: 0.8.4
 
+  engines/javascript:
+    dependencies:
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../core
+
   engines/perl:
+    dependencies:
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../core
+
+  engines/php:
+    dependencies:
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../core
+
+  engines/python:
+    dependencies:
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../core
+
+  engines/ruby:
     dependencies:
       '@sandbox-engines/core':
         specifier: workspace:*

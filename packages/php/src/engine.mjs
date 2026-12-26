@@ -1,5 +1,5 @@
 import createPHP from "../../../engine/.build/languages/php-loader.mjs";
-import { budget, ExecutionLimitError } from "@sandbox-workers/interpreter/wasi";
+import { budget, ExecutionLimitError } from "@sandbox-engines/core/wasi";
 import { driver } from "./driver.mjs";
 
 const ini = [
@@ -24,6 +24,7 @@ function lines(value) {
 
 export function runPHP(module, payload, limits) {
   const meter = budget(limits.fuel);
+  const maxOutput = limits.outputBytes ?? 32768;
   let memory, violation;
   let files = 0,
     allocated = 0,
@@ -52,7 +53,7 @@ export function runPHP(module, payload, limits) {
     writeFile(node, position, length) {
       const name = node.name;
       if (name === "stdout" || name === "stderr") {
-        if ((output += length) > 32768) stop("Output limit exceeded");
+        if ((output += length) > maxOutput) stop("Output limit exceeded");
       }
       if (name === "result.json" && position + length > 65536)
         stop("Result limit exceeded");
@@ -88,13 +89,16 @@ export function runPHP(module, payload, limits) {
       stop("Invalid PHP output file");
     return runtime.FS.readFile(path, { encoding: "utf8" });
   }
-  const logs = {
-    stdout: lines(read("stdout", 32768)),
-    stderr: lines(read("stderr", 32768)),
+  const streams = {
+    stdout: read("stdout", maxOutput),
+    stderr: read("stderr", maxOutput),
   };
-  if (logs.stdout.length + logs.stderr.length > 200)
+  const logs = { stdout: lines(streams.stdout), stderr: lines(streams.stderr) };
+  const direct = payload.direct ? { output: streams } : {};
+  if (logs.stdout.length + logs.stderr.length > (limits.outputChunks ?? 200))
     stop("Output limit exceeded");
   const failure = (name, message) => ({
+    ...direct,
     usage,
     logs,
     results: [],
@@ -114,7 +118,7 @@ export function runPHP(module, payload, limits) {
       logs.stderr.join("\n") || "PHP exited with status " + status,
     );
   if (!runtime.FS.analyzePath("/tmp/result.json").exists)
-    return { usage, logs, results: [] };
+    return { ...direct, usage, logs, results: [] };
   const result = JSON.parse(read("result.json", 65536));
   if (typeof result?.name === "string" && typeof result.message === "string")
     return failure(result.name, result.message);
@@ -122,6 +126,10 @@ export function runPHP(module, payload, limits) {
   const results =
     value == null
       ? []
-      : [typeof value === "object" ? { json: value } : { text: String(value) }];
-  return { usage, logs, results };
+      : [
+          payload.direct || typeof value === "object"
+            ? { json: value }
+            : { text: String(value) },
+        ];
+  return { ...direct, usage, logs, results };
 }

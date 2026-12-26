@@ -31,7 +31,7 @@
     "templates:pin": "node scripts/pin-templates.mjs",
     "test:templates": "node scripts/test-templates.mjs",
     "dev:cf": "vp run -F @sandbox-workers/playground-gateway dev",
-    "build:shared": "vp run -F @sandbox-engines/core build && vp run -F @sandbox-workers/core build && vp run -F @sandbox-workers/interpreter build && vp run -F @sandbox-engines/perl build",
+    "build:shared": "vp run -F @sandbox-engines/core build && vp run -F @sandbox-workers/core build && vp run -F @sandbox-workers/interpreter build && vp run -F @sandbox-engines/perl build && vp run -F @sandbox-engines/python build && vp run -F @sandbox-engines/javascript build && vp run -F @sandbox-engines/ruby build && vp run -F @sandbox-engines/php build",
     "lint": "vp lint",
     "fmt": "vp fmt",
     "dev:workspace": "pnpm --dir deploy/gateway exec cf dev --mode workspace -- --port 8787 --strictPort"
@@ -66,7 +66,12 @@
     "typescript": "^7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "@sandbox-engines/perl": "workspace:*"
+    "@sandbox-engines/perl": "workspace:*",
+    "@sandbox-engines/core": "workspace:*",
+    "@sandbox-engines/python": "workspace:*",
+    "@sandbox-engines/javascript": "workspace:*",
+    "@sandbox-engines/ruby": "workspace:*",
+    "@sandbox-engines/php": "workspace:*"
   },
   "license": "MIT",
   "packageManager": "pnpm@12.31.0",

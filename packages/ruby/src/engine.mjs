@@ -3,7 +3,7 @@ import {
   createWasi,
   budget,
   ExecutionLimitError,
-} from "@sandbox-workers/interpreter/wasi";
+} from "@sandbox-engines/core/wasi";
 const encoder = new TextEncoder();
 // Hex-encodes the code so it can be embedded as a Ruby string literal
 // without worrying about quoting/escaping; the driver script decodes it
@@ -25,7 +25,10 @@ export function runRuby(module, payload, limits) {
 }
 async function execute(module, payload, limits) {
   const meter = budget(limits.fuel),
-    host = createWasi(module, null, meter, payload.envVars ?? {}),
+    host = createWasi(module, null, meter, payload.envVars ?? {}, null, {
+      outputBytes: limits.outputBytes,
+      outputChunks: limits.outputChunks,
+    }),
     vm = new RubyVM();
   vm.addToImports(host.imports);
   // Ruby's JS bridge otherwise exposes the Worker global, eval, and fetch.
@@ -50,7 +53,7 @@ begin
   __sandbox_value = eval(__sandbox_source, TOPLEVEL_BINDING.dup, "(sandbox)", 1)
   if __sandbox_value.nil?
     __sandbox_results = []
-  elsif __sandbox_value.is_a?(Hash) || __sandbox_value.is_a?(Array)
+  elsif ${payload.direct === true} || __sandbox_value.is_a?(Hash) || __sandbox_value.is_a?(Array)
     begin
       JSON.generate(__sandbox_value)
       __sandbox_results = [{ json: __sandbox_value }]
@@ -84,6 +87,7 @@ JSON.generate(__sandbox_envelope)`;
       throw error;
     return {
       logs: host.logs,
+      ...(payload.direct ? { output: host.output } : {}),
       results: [],
       error: { name: "LocalJumpError", message, traceback: [] },
       usage: meter.usage(instance.exports.memory),
@@ -94,6 +98,7 @@ JSON.generate(__sandbox_envelope)`;
   const envelope = JSON.parse(raw);
   return {
     logs: host.logs,
+    ...(payload.direct ? { output: host.output } : {}),
     results: envelope.results,
     ...(envelope.error ? { error: envelope.error } : {}),
     usage: meter.usage(instance.exports.memory),
