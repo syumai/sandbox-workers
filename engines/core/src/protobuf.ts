@@ -1,6 +1,11 @@
 // The minimal protobuf-subset ABI ("wasmify") the goccy spidermonkey-wasm,
 // Python and Perl Wasm builds all expose: varint and length-delimited
 // fields, just enough to call a `w_0_N` export and decode its response.
+export class ResponseLimitError extends Error {
+  constructor() {
+    super("Interpreter response limit exceeded");
+  }
+}
 const encoder = new TextEncoder();
 
 function varint(value: number | bigint): number[] {
@@ -81,10 +86,12 @@ export function invoke(
   e.wasm_free(ptr);
   const out = Number(packed >> 32n),
     len = Number(packed & 0xffffffffn);
-  if (len > 131072) throw new Error("Interpreter response limit exceeded");
-  const result = decode(new Uint8Array(e.memory.buffer, out, len));
-  e.wasm_free(out);
-  return result;
+  try {
+    if (len > 131072) throw new ResponseLimitError();
+    return decode(new Uint8Array(e.memory.buffer, out, len));
+  } finally {
+    e.wasm_free(out);
+  }
 }
 
 // wasmify's memory64 bridge returns a pointer to two little-endian u64s.
@@ -108,8 +115,7 @@ export function invoke64(
   const out = view.getBigUint64(0, true);
   const len = view.getBigUint64(8, true);
   try {
-    if (len > BigInt(maxResponseBytes))
-      throw new Error("Interpreter response limit exceeded");
+    if (len > BigInt(maxResponseBytes)) throw new ResponseLimitError();
     return decode(new Uint8Array(e.memory.buffer, Number(out), Number(len)));
   } finally {
     e.wasm_free(out);

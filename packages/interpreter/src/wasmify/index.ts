@@ -5,6 +5,7 @@
 // `packages/perl/src/engine.mjs` for the language-specific `WasmifyDriver`
 // each build.
 export {
+  ResponseLimitError,
   message,
   invoke,
   invoke64,

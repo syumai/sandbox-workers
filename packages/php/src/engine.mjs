@@ -1,100 +1,90 @@
-import createPHP from "../../../engine/.build/languages/php-loader.mjs";
-import { budget, ExecutionLimitError } from "@sandbox-engines/core/wasi";
+import { WorkspaceDirectory } from "@sandbox-engines/core/files";
+import {
+  budget,
+  createWasi,
+  ExecutionLimitError,
+} from "@sandbox-engines/core/wasi";
+import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
 import { driver } from "./driver.mjs";
 
-const ini = [
-  "display_errors=0",
-  "log_errors=1",
-  "html_errors=0",
-  "memory_limit=48M",
-  "allow_url_fopen=0",
-  "allow_url_include=0",
-  "open_basedir=/tmp",
-  "enable_dl=0",
-  "variables_order=EGPCS",
-  "disable_functions=exec,shell_exec,passthru,system,popen,proc_open,pcntl_exec,dl,fsockopen,pfsockopen,stream_socket_client,stream_socket_server,mail,sleep,usleep,time_nanosleep,time_sleep_until",
-].join("\n");
+function stop(message) {
+  throw new ExecutionLimitError(message);
+}
 
-function lines(value) {
-  if (!value) return [];
-  const parts = value.split("\n");
-  if (!parts.at(-1)) parts.pop();
-  return parts;
+// WASI files live on the host heap. Charge writes (including holes) before
+// the shim allocates, even when a file is later truncated or deleted.
+function temporaryDirectory() {
+  let entries = 0,
+    bytes = 0;
+  function limitDirectory(dir) {
+    const create = dir.create_entry_for_path.bind(dir);
+    dir.create_entry_for_path = (path, isDir) => {
+      const result = create(path, isDir);
+      if (result.entry) {
+        if (++entries > 512) stop("Filesystem limit exceeded");
+        if (isDir) limitDirectory(result.entry);
+        else limitFile(result.entry);
+      }
+      return result;
+    };
+    return dir;
+  }
+  function limitFile(file) {
+    const open = file.path_open.bind(file);
+    file.path_open = (...args) => {
+      const result = open(...args);
+      const fd = result.fd_obj;
+      if (!fd) return result;
+      const write = fd.fd_write.bind(fd);
+      fd.fd_write = (data) => {
+        bytes +=
+          data.length + Math.max(0, Number(fd.file_pos) - file.data.length);
+        if (bytes > 2097152) stop("Filesystem limit exceeded");
+        return write(data);
+      };
+      return result;
+    };
+  }
+  return limitDirectory(new WorkspaceDirectory(new Map()));
 }
 
 export function runPHP(module, payload, limits) {
   const meter = budget(limits.fuel);
-  const maxOutput = limits.outputBytes ?? 32768;
-  let memory, violation;
-  let files = 0,
-    allocated = 0,
-    output = 0;
-  function stop(message) {
-    violation = new ExecutionLimitError(message);
-    throw violation;
-  }
-  // PHP's virtual files are allocated by Emscripten on the JS heap.
-  function allocate(size) {
-    if (
-      !Number.isSafeInteger(size) ||
-      size < 0 ||
-      (allocated += size) > 2_097_152
-    )
-      stop("Filesystem limit exceeded");
-  }
-  const runtime = createPHP("WEB", {
-    ENV: payload.envVars ?? {},
-    print() {},
-    printErr() {},
-    allocate,
-    allocateNode() {
-      if (++files > 512) stop("Filesystem limit exceeded");
-    },
-    writeFile(node, position, length) {
-      const name = node.name;
-      if (name === "stdout" || name === "stderr") {
-        if ((output += length) > maxOutput) stop("Output limit exceeded");
-      }
-      if (name === "result.json" && position + length > 65536)
-        stop("Result limit exceeded");
-      // A seek past EOF also allocates the hole in MEMFS.
-      allocate(length + Math.max(0, position - node.usedBytes));
-      if (position + length > 2_097_152) stop("Filesystem limit exceeded");
-    },
-    instantiate(imports) {
-      imports.sandbox = { tick: meter.tick };
-      const { exports } = new WebAssembly.Instance(module, imports);
-      memory = Object.values(exports).find(
-        (x) => x instanceof WebAssembly.Memory,
-      );
-      return exports;
-    },
+  const tmp = temporaryDirectory();
+  const host = createWasi(module, null, meter, payload.envVars, tmp, {
+    workspacePath: "/tmp",
+    outputBytes: limits.outputBytes,
+    outputChunks: limits.outputChunks,
   });
-  const set = (key, value) =>
-    runtime.ccall("wasm_set_" + key, null, ["string"], [value]);
-  set("phpini_entries", ini);
-  runtime.ccall("php_wasm_init", null, [], []);
-  set("path_translated", "/tmp/index.php");
-  set("request_uri", "/");
-  set("request_method", "GET");
-  set("request_host", "localhost");
-  set("php_code", driver(payload.code));
-  const status = runtime.ccall("wasm_sapi_handle_request", "number", [], []);
-  if (violation) throw violation;
-  const usage = meter.usage(memory);
-  function read(name, max) {
-    const path = "/tmp/" + name;
-    const file = runtime.FS.lstat(path);
-    if (!runtime.FS.isFile(file.mode) || file.size > max)
-      stop("Invalid PHP output file");
-    return runtime.FS.readFile(path, { encoding: "utf8" });
+  const instance = new WebAssembly.Instance(module, host.imports);
+  host.wasi.initialize(instance);
+  instance.exports.wasm_init();
+  // The upstream reactor can return up to 8 MiB of stdout and stderr.
+  // Wasmify rejects large messages before copying them to the host heap.
+  let response;
+  try {
+    response = invoke(instance, "w_0_0", [[1, driver(payload.code)]])[1];
+  } catch (error) {
+    if (error instanceof ResponseLimitError) stop("Output limit exceeded");
+    throw error;
   }
-  const streams = {
-    stdout: read("stdout", maxOutput),
-    stderr: read("stderr", maxOutput),
-  };
-  const logs = { stdout: lines(streams.stdout), stderr: lines(streams.stderr) };
-  const direct = payload.direct ? { output: streams } : {};
+  const usage = meter.usage(instance.exports.memory);
+  // php-wasm/document.c returns two little-endian words and raw output.
+  const header = new DataView(
+    response.buffer,
+    response.byteOffset,
+    response.length,
+  );
+  const status = header.getUint32(0, true);
+  const size = header.getUint32(4, true);
+  if (status === 3 || response.length - 8 > (limits.outputBytes ?? 32768))
+    stop("Output limit exceeded");
+  if (size > response.length - 8) throw new Error("Invalid PHP output");
+  const decoder = new TextDecoder();
+  host.capture("log", decoder.decode(response.subarray(8, 8 + size)));
+  host.capture("error", decoder.decode(response.subarray(8 + size)));
+  const logs = host.logs;
+  const direct = payload.direct ? { output: host.output } : {};
   if (logs.stdout.length + logs.stderr.length > (limits.outputChunks ?? 200))
     stop("Output limit exceeded");
   const failure = (name, message) => ({
@@ -108,7 +98,8 @@ export function runPHP(module, payload, limits) {
     status &&
     logs.stderr.some(
       (line) =>
-        line.includes("Allowed memory size") && line.includes("exhausted"),
+        (line.includes("Allowed memory size") && line.includes("exhausted")) ||
+        line.includes("PHP Fatal error:  Out of memory"),
     )
   )
     stop("Memory limit exceeded");
@@ -117,9 +108,10 @@ export function runPHP(module, payload, limits) {
       "PHPError",
       logs.stderr.join("\n") || "PHP exited with status " + status,
     );
-  if (!runtime.FS.analyzePath("/tmp/result.json").exists)
-    return { ...direct, usage, logs, results: [] };
-  const result = JSON.parse(read("result.json", 65536));
+  const file = tmp.contents.get("result.json");
+  if (!file) return { ...direct, usage, logs, results: [] };
+  if (!file.data || file.data.length > 65536) stop("Result limit exceeded");
+  const result = JSON.parse(decoder.decode(file.data));
   if (typeof result?.name === "string" && typeof result.message === "string")
     return failure(result.name, result.message);
   const value = result?.value;

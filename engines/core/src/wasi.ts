@@ -140,6 +140,7 @@ export interface WasiHost {
 
 export interface CreateWasiOptions {
   memory64?: boolean;
+  workspacePath?: "/workspace" | "/tmp";
   mounts?: Record<string, ReadonlyMount>;
   outputBytes?: number;
   outputChunks?: number;
@@ -208,14 +209,15 @@ export function createWasi(
     ),
     new PreopenDirectory("/dev", new Map([["null", new NullFile()]])),
   ];
+  const workspacePath = options.workspacePath ?? "/workspace";
   if (workspaceDir)
-    preopens.push(new MountedPreopenDirectory("/workspace", workspaceDir));
+    preopens.push(new MountedPreopenDirectory(workspacePath, workspaceDir));
   // Append extra preopens. Existing workspace snapshots rely on fds 3, 4 and 5.
   const mountFds = new Map([
     ["stdlib", 3],
     ["dev", 4],
   ]);
-  if (workspaceDir) mountFds.set("workspace", 5);
+  if (workspaceDir) mountFds.set(workspacePath.slice(1), 5);
   for (const [path, mount] of Object.entries(options.mounts ?? {})) {
     if (
       !/^\/[a-zA-Z0-9_-]+$/.test(path) ||
