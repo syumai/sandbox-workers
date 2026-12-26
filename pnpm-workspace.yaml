@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - website
+  - deploy/*
 
 onlyBuiltDependencies:
   - esbuild

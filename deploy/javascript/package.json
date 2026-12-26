@@ -1,0 +1,12 @@
+{
+  "name": "@sandbox-workers/playground-javascript",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev -- --port 8788 --inspector-port 19231"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "wrangler": "4.177.0"
+  }
+}

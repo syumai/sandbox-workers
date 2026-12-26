@@ -124,7 +124,7 @@ One sandbox can hold contexts of several languages at once, all sharing the same
 Use Node.js 24 or later for development and tests (the Perl engine uses WebAssembly memory64) and pnpm 10.34.10.
 
 ```sh
-ppnpm add --frozen-lockfile
+pnpm install --frozen-lockfile
 pnpm run dev
 # http://localhost:8787
 ```
@@ -134,19 +134,22 @@ pnpm run dev
 ```sh
 pnpm run build:ui        # UI changes
 pnpm run build:packages  # Host/core changes; no Wasm rebuild
-pnpm run build:engine    # JavaScript guest or instrumentation changes
-pnpm run build:languages # Download, verify, and instrument Python, Perl, and Ruby
+pnpm run build:languages # Download, verify, and instrument all four engines
 pnpm run check
 pnpm test
 pnpm run test:http      # HTTP checks for all four languages; requires a running Playground
 pnpm run dry-run        # Rebuild and inspect all five Workers without deploying
 ```
 
+The Playground uses the [Cloudflare CLI](https://developers.cloudflare.com/cf/) from each workspace under `deploy/`. Each Worker has its own `cloudflare.config.ts`. Wrangler handles bundling, including the gateway assets and the engines' binary modules. Keep the development ports 8787–8791 and inspector ports 19230–19234 free. Wait for all four services to connect before running the HTTP tests.
+
+After the first build, `pnpm run dev:cf` starts the servers without rebuilding the packages. The previous single-process setup remains available via `pnpm run dev:wrangler` for local overrides and test fixtures. Each setup uses its own local state. The published CLI and standalone templates still use Wrangler.
+
 Python and Perl release downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
 
 Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), or `ENV["NAME"]` (Ruby). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
 
-The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. Ruby has no REPL mode, since code contexts aren't supported for Ruby. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `wrangler.jsonc`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `wrangler dev` with `--var SANDBOX_FILE_API:enabled` to try the file features locally.
+The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. Ruby has no REPL mode, since code contexts aren't supported for Ruby. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:wrangler --var SANDBOX_FILE_API:enabled` to try the file features locally.
 
 The JavaScript runtime also accepts TypeScript automatically: no `language` option, no separate mode — code is parsed as JavaScript first, and only code that fails to parse falls back to stripping TypeScript-only syntax (types, `interface`, generics, `as`/`satisfies`, `enum`) before running. Types are stripped, not checked, so a type error still runs like any other JavaScript mistake. `import`/`export` remain unsupported.
 

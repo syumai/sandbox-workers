@@ -1,0 +1,12 @@
+{
+  "name": "@sandbox-workers/playground-perl",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev -- --port 8790 --inspector-port 19233"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "wrangler": "4.177.0"
+  }
+}
