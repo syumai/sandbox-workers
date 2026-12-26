@@ -4,7 +4,7 @@
 
 Deploy this directory as a standalone project. It creates a private {{language}} Worker for Service Bindings. A Workers Paid plan is required by the configured CPU limit.
 
-The build downloads a pinned source archive, verifies its SHA-256 digest, installs locked dependencies, and builds this runtime. It does not require the npm packages or sibling directories. Initial builds take several minutes. `runtime-source.json` records the source revision and digest; update both together to upgrade. The pinned historical source uses npm internally, independently of the current repository's pnpm workspace.
+The build downloads a pinned source archive, verifies its SHA-256 digest, installs locked dependencies, and builds this runtime. It does not require the npm packages or sibling directories. Initial builds take several minutes. `runtime-source.json` records the source revision and digest; update both together to upgrade. Use Node.js 24 or later and pnpm. The Cloudflare CLI (cf) runs the build through the custom build hook in `wrangler.config.ts`.
 
 ## Local development
 
@@ -37,7 +37,7 @@ Public and preview URLs are disabled. Deploying the runtime does not deploy the 
 {{#sessions}}
 ## Sandboxes and code contexts
 
-This template's `wrangler.jsonc` includes an `INTERPRETER` Durable Object binding (`Interpreter`, with a `new_sqlite_classes` migration), so your own Worker (the caller) can host a `Sandbox` Durable Object (from `@sandbox-workers/core`) and open a durable sandbox with one or more named **code contexts** bound to this Worker by name, instead of the stateless `runCode` above:
+This template's `cloudflare.config.ts` includes an `INTERPRETER` Durable Object binding (`Interpreter`, with SQLite storage), so your own Worker (the caller) can host a `Sandbox` Durable Object (from `@sandbox-workers/core`) and open a durable sandbox with one or more named **code contexts** bound to this Worker by name, instead of the stateless `runCode` above:
 
 ```jsonc
 // your wrangler.jsonc
@@ -63,13 +63,11 @@ await sandbox.interpreter.runCode(code, { context: ctx });
 
 A code context keeps top-level variables and functions alive across calls, surviving Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution; a `/workspace` is shared by every context in the sandbox, including contexts bound to other runtime Workers. See [the sandboxes and code contexts guide](https://github.com/syumai/sandbox-workers/blob/main/website/content/stateful/code-contexts.md) for language-specific REPL semantics, the files API, the snapshot mechanism, and limits.
 
-An idle sandbox is deleted automatically by your caller's own `Sandbox` Durable Object, based on `SANDBOX_IDLE_TTL_MS` (milliseconds, as a string) under `vars` in *your* `wrangler.jsonc` — it defaults to 24 hours (`86400000`) if unset, and `"0"` disables expiry entirely. This Worker's own `Interpreter` Durable Object (holding each context's memory snapshot) expires independently via `INTERPRETER_IDLE_TTL_MS` under `vars` in *this* `wrangler.jsonc`, with the same defaults — set it to at least `SANDBOX_IDLE_TTL_MS`, or a context's globals can already be gone (`ContextNotFoundError`) while the sandbox still lists it. For example:
+An idle sandbox is deleted automatically by your caller's own `Sandbox` Durable Object, based on `SANDBOX_IDLE_TTL_MS` (milliseconds, as a string) under `vars` in *your* `wrangler.jsonc` — it defaults to 24 hours (`86400000`) if unset, and `"0"` disables expiry entirely. This Worker's own `Interpreter` Durable Object (holding each context's memory snapshot) expires independently via `INTERPRETER_IDLE_TTL_MS` under `worker.env` in *this* `cloudflare.config.ts`, with the same defaults — set it to at least `SANDBOX_IDLE_TTL_MS`, or a context's globals can already be gone (`ContextNotFoundError`) while the sandbox still lists it. For example:
 
-```jsonc
-// this Worker's wrangler.jsonc
-{
-  "vars": { "INTERPRETER_IDLE_TTL_MS": "3600000" }, // 1 hour; "0" disables expiry
-}
+```ts
+// Add this field to worker.env in cloudflare.config.ts
+INTERPRETER_IDLE_TTL_MS: bindings.text("3600000"), // 1 hour
 ```
 {{/sessions}}
 {{^sessions}}

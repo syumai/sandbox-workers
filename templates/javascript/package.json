@@ -6,14 +6,15 @@
   "packageManager": "pnpm@10.34.10",
   "scripts": {
     "build": "node build.mjs",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "dry-run": "wrangler deploy --dry-run"
+    "dev": "cf dev",
+    "deploy": "cf deploy",
+    "dry-run": "cf deploy --dry-run"
   },
   "devDependencies": {
+    "cf": "1.4.0",
     "wrangler": "4.177.0"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24"
   }
 }

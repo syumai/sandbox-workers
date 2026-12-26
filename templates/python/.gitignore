@@ -1,5 +1,6 @@
 node_modules/
 .runtime-build/
 runtime/
+.cloudflare/
 .wrangler/
 .dev.vars

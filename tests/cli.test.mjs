@@ -16,32 +16,28 @@ for (const runtime of ["javascript", "python", "perl", "ruby"])
       dir = join(root, runtime);
     const output = run("init", runtime, dir);
     assert.match(output, /LICENSE and THIRD_PARTY_NOTICES/);
-    const config = JSON.parse(
-      readFileSync(join(dir, `wrangler.${runtime}.jsonc`), "utf8"),
-    );
-    assert.equal(config.name, `sandbox-${runtime}`);
-    assert.equal(config.main, `${runtime}.js`);
-    assert.equal(config.workers_dev, false);
-    assert.equal(config.preview_urls, false);
+    const config = readFileSync(join(dir, `${runtime}.config.ts`), "utf8");
+    assert.ok(config.includes(`const name = "sandbox-${runtime}"`));
+    assert.ok(config.includes(`entrypoint: "./${runtime}.js"`));
+    assert.match(config, /workersDev: false/);
+    assert.match(config, /previewUrls: false/);
     const indexSource = readFileSync(join(dir, `${runtime}.js`), "utf8");
     assert.match(indexSource, new RegExp("@sandbox-workers/" + runtime));
     // Code contexts (an Interpreter Durable Object backing memory
     // snapshots) are wired for every language except Ruby; see
     // docs/sandbox-1-0-design.md.
     if (runtime === "ruby") {
-      assert.equal(config.durable_objects, undefined);
-      assert.equal(config.migrations, undefined);
+      assert.doesNotMatch(config, /Interpreter|durableObject/);
       assert.doesNotMatch(indexSource, /Interpreter\b/);
     } else {
-      assert.deepEqual(config.durable_objects, {
-        bindings: [{ name: "INTERPRETER", class_name: "Interpreter" }],
-      });
-      assert.deepEqual(config.migrations, [
-        { tag: "v1", new_sqlite_classes: ["Interpreter"] },
-      ]);
+      assert.match(config, /INTERPRETER: bindings.durableObject/);
+      assert.match(config, /Interpreter: exports.durableObject/);
       assert.match(indexSource, /Interpreter/);
       const readme = readFileSync(join(dir, "README.md"), "utf8");
-      assert.match(readme, /export \{ Sandbox \} from "@sandbox-workers\/core";/);
+      assert.match(
+        readme,
+        /export \{ Sandbox \} from "@sandbox-workers\/core";/,
+      );
       assert.match(readme, /getSandbox<Env>\(env\.Sandbox, "user-42"\)/);
       assert.match(
         readme,
@@ -55,7 +51,10 @@ for (const runtime of ["javascript", "python", "perl", "ruby"])
     if (runtime === "ruby") {
       const readme = readFileSync(join(dir, "README.md"), "utf8");
       assert.match(readme, /this Worker only serves stateless execution/);
-      assert.match(readme, /import \{ runCode \} from "@sandbox-workers\/core";/);
+      assert.match(
+        readme,
+        /import \{ runCode \} from "@sandbox-workers\/core";/,
+      );
       assert.match(readme, /runCode\(env\.RUBY, "1 \+ 1"\)/);
     }
     assert.match(
@@ -73,17 +72,17 @@ for (const runtime of ["javascript", "python", "perl"])
     const afterDir = join(root, `${runtime}-after`);
     const output = run("init", runtime, afterDir, "--stateless");
     for (const dir of [beforeDir, afterDir]) {
-      const config = JSON.parse(
-        readFileSync(join(dir, `wrangler.${runtime}.jsonc`), "utf8"),
-      );
-      assert.equal(config.durable_objects, undefined);
-      assert.equal(config.migrations, undefined);
+      const config = readFileSync(join(dir, `${runtime}.config.ts`), "utf8");
+      assert.doesNotMatch(config, /Interpreter|durableObject/);
       const indexSource = readFileSync(join(dir, `${runtime}.js`), "utf8");
       assert.doesNotMatch(indexSource, /Interpreter\b/);
       assert.match(indexSource, new RegExp("@sandbox-workers/" + runtime));
       const readme = readFileSync(join(dir, "README.md"), "utf8");
       assert.match(readme, /this Worker only serves stateless execution/);
-      assert.match(readme, /import \{ runCode \} from "@sandbox-workers\/core";/);
+      assert.match(
+        readme,
+        /import \{ runCode \} from "@sandbox-workers\/core";/,
+      );
       assert.match(
         readme,
         new RegExp(`runCode\\(env\\.${runtime.toUpperCase()}, "1 \\+ 1"\\)`),
@@ -103,40 +102,46 @@ test("shared CLI: init javascript,python generates one config pair per runtime",
   const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-")),
     dir = join(root, "runtimes");
   run("init", "javascript,python", dir);
-  const jsConfig = JSON.parse(
-    readFileSync(join(dir, "wrangler.javascript.jsonc"), "utf8"),
-  );
-  const pyConfig = JSON.parse(
-    readFileSync(join(dir, "wrangler.python.jsonc"), "utf8"),
-  );
-  assert.equal(jsConfig.name, "sandbox-javascript");
-  assert.equal(pyConfig.name, "sandbox-python");
+  const jsConfig = readFileSync(join(dir, "javascript.config.ts"), "utf8");
+  const pyConfig = readFileSync(join(dir, "python.config.ts"), "utf8");
+  assert.match(jsConfig, /sandbox-javascript/);
+  assert.match(pyConfig, /sandbox-python/);
   readFileSync(join(dir, "javascript.js"), "utf8");
   readFileSync(join(dir, "python.js"), "utf8");
   const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
   assert.deepEqual(pkg.dependencies, {
-    "@sandbox-workers/javascript": pkg.dependencies["@sandbox-workers/javascript"],
+    "@sandbox-workers/javascript":
+      pkg.dependencies["@sandbox-workers/javascript"],
     "@sandbox-workers/python": pkg.dependencies["@sandbox-workers/python"],
   });
-  assert.equal(
+  assert.match(
     pkg.scripts.dev,
-    "wrangler dev -c wrangler.javascript.jsonc -c wrangler.python.jsonc",
+    /cf dev --mode javascript.*cf dev --mode python/,
   );
   assert.equal(
     pkg.scripts.deploy,
-    "wrangler deploy -c wrangler.javascript.jsonc && wrangler deploy -c wrangler.python.jsonc",
+    "cf deploy --mode javascript && cf deploy --mode python",
   );
   assert.equal(
     pkg.scripts["dry-run"],
-    "wrangler deploy --dry-run -c wrangler.javascript.jsonc --outdir dist/javascript && wrangler deploy --dry-run -c wrangler.python.jsonc --outdir dist/python",
+    "cf deploy --mode javascript --dry-run && cf deploy --mode python --dry-run",
   );
+  const config = readFileSync(join(dir, "cloudflare.config.ts"), "utf8");
+  assert.match(config, /case "javascript": return javascript/);
+  assert.match(config, /case "python": return python/);
   const readme = readFileSync(join(dir, "README.md"), "utf8");
-  assert.match(readme, /"binding": "JAVASCRIPT", "service": "sandbox-javascript"/);
+  assert.match(
+    readme,
+    /"binding": "JAVASCRIPT", "service": "sandbox-javascript"/,
+  );
   assert.match(readme, /"binding": "PYTHON", "service": "sandbox-python"/);
   assert.match(readme, /createCodeContext\(\{ binding: "JAVASCRIPT" \}\)/);
   assert.match(readme, /createCodeContext\(\{ binding: "PYTHON" \}\)/);
   assert.match(readme, /\/workspace\/result\.json/);
-  assert.match(readme, /fs\.readFileSync\('\/workspace\/result\.json', 'utf8'\)/);
+  assert.match(
+    readme,
+    /fs\.readFileSync\('\/workspace\/result\.json', 'utf8'\)/,
+  );
 });
 
 test("shared CLI: init javascript,ruby documents contexts for javascript and stateless runCode for ruby", () => {
@@ -148,10 +153,8 @@ test("shared CLI: init javascript,ruby documents contexts for javascript and sta
   assert.match(readme, /createCodeContext\(\{ binding: "JAVASCRIPT" \}\)/);
   assert.match(readme, /runCode\(env\.RUBY, "1 \+ 1"\)/);
   assert.match(readme, /this Worker only serves stateless execution/);
-  const rubyConfig = JSON.parse(
-    readFileSync(join(dir, "wrangler.ruby.jsonc"), "utf8"),
-  );
-  assert.equal(rubyConfig.durable_objects, undefined);
+  const rubyConfig = readFileSync(join(dir, "ruby.config.ts"), "utf8");
+  assert.doesNotMatch(rubyConfig, /Interpreter|durableObject/);
 });
 
 test("shared CLI: rejects a duplicate runtime in the list", () => {
@@ -174,11 +177,8 @@ test("shared CLI: --stateless before or after the directory disables contexts fo
   run("init", "javascript,python", afterDir, "--stateless");
   for (const dir of [beforeDir, afterDir]) {
     for (const runtime of ["javascript", "python"]) {
-      const config = JSON.parse(
-        readFileSync(join(dir, `wrangler.${runtime}.jsonc`), "utf8"),
-      );
-      assert.equal(config.durable_objects, undefined);
-      assert.equal(config.migrations, undefined);
+      const config = readFileSync(join(dir, `${runtime}.config.ts`), "utf8");
+      assert.doesNotMatch(config, /Interpreter|durableObject/);
       const source = readFileSync(join(dir, `${runtime}.js`), "utf8");
       assert.doesNotMatch(source, /Interpreter\b/);
     }
