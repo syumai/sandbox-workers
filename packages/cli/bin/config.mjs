@@ -1,6 +1,10 @@
 // Shared by the npm initializer and the standalone source templates.
 export const packageManager = "pnpm@12.31.0";
-export const tools = { cf: "1.4.0", wrangler: "4.177.0" };
+export const tools = {
+  cf: "1.4.0",
+  "@cloudflare/vite-plugin": "2.2.3",
+  vite: "8.4.6",
+};
 
 export function cloudflareConfig(language, contexts, standalone = false) {
   return `import { ${contexts ? "bindings, defineConfig, exports" : "defineConfig"} } from "cf/config";
@@ -29,16 +33,25 @@ ${standalone ? "    limits: { cpuMs: 2000 },\n" : ""}${
 `;
 }
 
-export function wranglerConfig(standalone = false) {
-  return `import { defineWranglerConfig } from "wrangler/experimental-config";
+export function viteConfig(standalone = false, multi = false) {
+  return `import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite";
+${
+  standalone
+    ? `import { execFileSync } from "node:child_process";
 
-export default defineWranglerConfig({
-${standalone ? '  build: { command: "node build.mjs" },\n' : ""}  rules: [{ type: "Data", globs: ["**/*.bin"], fallthrough: true }],
+// cf build also runs directly on Cloudflare, without package scripts.
+execFileSync(process.execPath, ["build.mjs"], { stdio: "inherit" });
+`
+    : ""
+}
+export default defineConfig({
+  plugins: [cloudflare({ inspectorPort: false${multi ? ", types: { generate: false }" : ""} })],
+  publicDir: false,
 });
 `;
 }
 
 export const pnpmConfig = `allowBuilds:
-  esbuild: true
   workerd: true
 `;

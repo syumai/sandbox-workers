@@ -1,8 +1,8 @@
 // End-to-end test for the typed @sandbox-workers/core client against a real
-// `wrangler dev` process, using tests/fixtures/caller as the caller Worker
+// `Vite dev` process, using tests/fixtures/caller as the caller Worker
 // (hosting its own Sandbox Durable Object) bound to two runtime Workers,
-// engine/wrangler.jsonc (sandbox-engine-javascript, JAVASCRIPT) and
-// engine/wrangler-python.jsonc (sandbox-engine-python, PYTHON). See
+// deploy/javascript/cloudflare.config.ts (sandbox-engine-javascript, JAVASCRIPT) and
+// deploy/python/cloudflare.config.ts (sandbox-engine-python, PYTHON). See
 // docs/sandbox-1-0-design.md, "Model" and "Tests".
 //
 // How to run:

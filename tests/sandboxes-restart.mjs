@@ -1,18 +1,18 @@
 // End-to-end acceptance test for phase 2 (memory snapshots): a sandbox must
-// survive a Durable Object eviction across a full `wrangler dev` process
+// survive a Durable Object eviction across a full `Vite dev` process
 // restart, not just quick in-memory reuse. Unlike tests/sandboxes.mjs (which
-// runs entirely against one `wrangler dev` process and never exercises a
+// runs entirely against one `Vite dev` process and never exercises a
 // restore from storage), this file is meant to be run TWICE against two
-// separate `wrangler dev` processes that share the same --persist-to state:
+// separate `Vite dev` processes that share the same local state:
 //
-//   PHASE=1 node tests/sandboxes-restart.mjs   # while wrangler dev #1 is up
-//   <stop wrangler dev #1>
-//   <start wrangler dev #2, same --persist-to>
-//   PHASE=2 node tests/sandboxes-restart.mjs   # while wrangler dev #2 is up
+//   PHASE=1 node tests/sandboxes-restart.mjs   # while Vite dev #1 is up
+//   <stop Vite dev #1>
+//   <start Vite dev #2, same state directory>
+//   PHASE=2 node tests/sandboxes-restart.mjs   # while Vite dev #2 is up
 //
 // PHASE=1 defines a variable, a function, and (for JavaScript and Python) a
 // class in one sandbox's default context per language, and writes a file.
-// PHASE=2 -- run against a brand-new wrangler dev process, so every Sandbox
+// PHASE=2 -- run against a brand-new Vite dev process, so every Sandbox
 // Durable Object instance's in-memory interpreter is gone -- checks that the
 // variable, the function, a class method call, and the file are all still
 // there, restored from the snapshot taken during PHASE=1.
@@ -87,10 +87,10 @@ function check(condition, message) {
   console.log(`  ok - ${message}`);
 }
 
-// GET / reports fileApi (SandboxInfo); the Playground's own wrangler.jsonc
+// GET / reports fileApi (SandboxInfo); the Playground's own deploy/gateway/cloudflare.config.ts
 // now sets SANDBOX_FILE_API=disabled, so this probe determines which branch
 // below to run in each phase. To exercise the enabled branch, start both
-// wrangler dev processes without that var (see tests/sandboxes.mjs for the
+// servers with pnpm run dev:workspace (see tests/sandboxes.mjs for the
 // full command).
 const probeInfo = await info("javascript", ids.javascript);
 const fileApi = probeInfo.fileApi !== false;
@@ -184,11 +184,11 @@ if (phase === "1") {
   }
 
   console.log(
-    `PHASE 1 complete: ${checks} checks passed. Stop wrangler dev, start a new instance, then run PHASE=2.`,
+    `PHASE 1 complete: ${checks} checks passed. Stop Vite dev, start a new instance, then run PHASE=2.`,
   );
 } else {
   console.log(
-    `PHASE 2: verifying state survived a wrangler dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
+    `PHASE 2: verifying state survived a Vite dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
   );
 
   const js = await execute("javascript", ids.javascript, {
@@ -250,6 +250,6 @@ if (phase === "1") {
   }
 
   console.log(
-    `PHASE 2 complete: ${checks} checks passed. Durable sandboxes survived a full wrangler dev restart.`,
+    `PHASE 2 complete: ${checks} checks passed. Durable sandboxes survived a full Vite dev restart.`,
   );
 }

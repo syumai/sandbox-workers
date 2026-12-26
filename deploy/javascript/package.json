@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "cf dev -- --port 8788 --inspector-port 19231"
+    "dev": "cf dev -- --port 8788 --strictPort"
   },
   "devDependencies": {
     "cf": "1.4.0",
-    "wrangler": "4.177.0"
+    "@cloudflare/vite-plugin": "2.2.3",
+    "vite": "npm:vite@8.4.6"
   }
 }

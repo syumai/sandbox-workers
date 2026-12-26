@@ -28,8 +28,8 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
       ? [
           "declare const worker: { fetch(request: Request): Promise<Response> };",
           "export default worker;",
-          "// Bind this in the consuming Worker's wrangler config as INTERPRETER to use",
-          '// code contexts: { durable_objects: { bindings: [{ name: "INTERPRETER", class_name: "Interpreter" }] } }.',
+          "// Bind this in the consuming Worker's cloudflare.config.ts as INTERPRETER to use",
+          "// code contexts. Declare the Interpreter export with SQLite storage.",
           "// INTERPRETER is optional: deployed without it, this Worker still serves plain",
           "// /execute (stateless mode); GET /interpreter reports { contexts: false }.",
           "export interface Env {",

@@ -112,8 +112,15 @@ test("shared CLI: init javascript,python generates one config pair per runtime",
   const workspace = JSON.parse(readFileSync("package.json", "utf8"));
   assert.equal(pkg.packageManager, workspace.packageManager);
   assert.equal(pkg.devDependencies.cf, workspace.devDependencies.cf);
+  assert.equal(
+    pkg.devDependencies["@cloudflare/vite-plugin"],
+    workspace.devDependencies["@cloudflare/vite-plugin"],
+  );
+  assert.match(
+    readFileSync(join(dir, "vite.config.ts"), "utf8"),
+    /@cloudflare\/vite-plugin/,
+  );
   const permissions = readFileSync(join(dir, "pnpm-workspace.yaml"), "utf8");
-  assert.match(permissions, /esbuild: true/);
   assert.match(permissions, /workerd: true/);
   assert.deepEqual(pkg.dependencies, {
     "@sandbox-workers/javascript":
@@ -136,11 +143,8 @@ test("shared CLI: init javascript,python generates one config pair per runtime",
   assert.match(config, /case "javascript": return javascript/);
   assert.match(config, /case "python": return python/);
   const readme = readFileSync(join(dir, "README.md"), "utf8");
-  assert.match(
-    readme,
-    /"binding": "JAVASCRIPT", "service": "sandbox-javascript"/,
-  );
-  assert.match(readme, /"binding": "PYTHON", "service": "sandbox-python"/);
+  assert.match(readme, /JAVASCRIPT: bindings\.worker.*"sandbox-javascript"/);
+  assert.match(readme, /PYTHON: bindings\.worker.*"sandbox-python"/);
   assert.match(readme, /createCodeContext\(\{ binding: "JAVASCRIPT" \}\)/);
   assert.match(readme, /createCodeContext\(\{ binding: "PYTHON" \}\)/);
   assert.match(readme, /\/workspace\/result\.json/);
