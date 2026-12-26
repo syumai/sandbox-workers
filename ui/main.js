@@ -448,17 +448,15 @@ function switchLanguage(next, restore = false) {
   $("env-name").textContent = envNames[next];
   $("install-command").textContent =
     `pnpm dlx @sandbox-workers/cli init ${next} my-sandbox\ncd my-sandbox\npnpm install\npnpm dry-run\npnpm run deploy`;
-  $("binding-command").textContent = JSON.stringify(
-    {
-      durable_objects: {
-        bindings: [{ name: "Sandbox", class_name: "Sandbox" }],
-      },
-      migrations: [{ tag: "v1", new_sqlite_classes: ["Sandbox"] }],
-      services: [{ binding: next.toUpperCase(), service: `sandbox-${next}` }],
-    },
-    null,
-    2,
-  );
+  $("binding-command").textContent = `// In worker in cloudflare.config.ts
+// Import { bindings, exports } from "cf/config".
+env: {
+  Sandbox: bindings.durableObject({ worker: "my-app", exportName: "Sandbox" }),
+  ${next.toUpperCase()}: bindings.worker({ worker: "sandbox-${next}" }),
+},
+exports: {
+  Sandbox: exports.durableObject({ storage: "sqlite" }),
+},`;
   $("client-command").textContent =
     `export { Sandbox } from "@sandbox-workers/core";\n\nimport { getSandbox } from "@sandbox-workers/core";\n\nconst sandbox = getSandbox(env.Sandbox, "user-42");\nconst output = await sandbox.interpreter.runCode(\n  ${JSON.stringify(clientSnippets[next])},\n  { binding: "${next.toUpperCase()}", envVars: { X: "12" } },\n);\n// { results: [{ text: "144" }], ... }`;
   response = undefined;

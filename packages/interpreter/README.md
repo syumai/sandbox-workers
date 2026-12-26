@@ -32,16 +32,26 @@ const engine: Engine = {
 export default defineInterpreterRuntime(engine).Worker;
 ```
 
-```jsonc
-// wrangler.jsonc
-{ "name": "sandbox-calc", "main": "src/index.ts", "compatibility_date": "2026-09-04", "workers_dev": false }
+```ts
+// cloudflare.config.ts
+import { defineConfig } from "cf/config";
+
+export default defineConfig({
+  worker: {
+    name: "sandbox-calc",
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    workersDev: false,
+    previewUrls: false,
+  },
+});
 ```
 
-Deploy it (`wrangler deploy`), then bind it as a Service Binding from your caller Worker:
+Deploy it (`pnpm exec cf deploy`), then bind it as a Service Binding from your caller Worker:
 
-```jsonc
-// your caller's wrangler.jsonc
-{ "services": [{ "binding": "CALC", "service": "sandbox-calc" }] }
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+CALC: bindings.worker({ worker: "sandbox-calc" }),
 ```
 
 ```ts
@@ -73,13 +83,28 @@ If your caller already hosts a `Sandbox` Durable Object (`getSandbox(env.Sandbox
 
 ## Code contexts
 
-To support durable code contexts, add the `sessions` field to your `Engine` and export the `Interpreter` class `defineInterpreterRuntime` returns. Bind it in the *caller's* wrangler config as a Durable Object, with the class name and binding name unchanged:
+To support durable code contexts, add the `sessions` field to your `Engine` and export the `Interpreter` class `defineInterpreterRuntime` returns. Bind it in the *runtime Worker’s* `cloudflare.config.ts` as a Durable Object, with the class name and binding name unchanged:
 
-```jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "INTERPRETER", "class_name": "Interpreter" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Interpreter"] }]
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "sandbox-calc";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    workersDev: false,
+    previewUrls: false,
+    env: {
+      INTERPRETER: bindings.durableObject({ worker: name, exportName: "Interpreter" }),
+    },
+    exports: {
+      Interpreter: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 `INTERPRETER_IDLE_TTL_MS` (a string env var on the runtime Worker) controls how long an idle `Interpreter` Durable Object stays resident before wiping itself; unset defaults to 24 hours, `"0"` disables expiry. This should be at least as large as the caller-side `Sandbox`'s own `SANDBOX_IDLE_TTL_MS`, or a context's state can be gone while the sandbox still lists it.

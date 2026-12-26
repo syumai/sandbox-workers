@@ -33,22 +33,42 @@ ${standalone ? "    limits: { cpuMs: 2000 },\n" : ""}${
 `;
 }
 
-export function viteConfig(standalone = false, multi = false) {
-  return `import { cloudflare } from "@cloudflare/vite-plugin";
-import { defineConfig } from "vite";
-${
-  standalone
-    ? `import { execFileSync } from "node:child_process";
+export function viteConfig(runtimes = []) {
+  const multi = runtimes.length > 1;
+  const prepare = runtimes.length
+    ? ""
+    : `import { execFileSync } from "node:child_process";
 
 // cf build also runs directly on Cloudflare, without package scripts.
 execFileSync(process.execPath, ["build.mjs"], { stdio: "inherit" });
+`;
+  const packages = runtimes.map((r) => "@sandbox-workers/" + r);
+  const optimize = runtimes.length
+    ? `  // Let the Worker environment load Wasm and binary modules directly.
+  environments: {
+    ssr: { optimizeDeps: { exclude: ${JSON.stringify(packages)} } },
+  },
 `
-    : ""
-}
-export default defineConfig({
-  plugins: [cloudflare({ inspectorPort: false${multi ? ", types: { generate: false }" : ""} })],
+    : "";
+  // Each simultaneous dev server needs its own Vite cache and local SQLite files.
+  const isolation = multi
+    ? `  cacheDir: "node_modules/.vite/" + mode,
+`
+    : "";
+  const options = multi
+    ? `
+    inspectorPort: false,
+    persistState: { path: ".cloudflare/state/" + mode },
+    types: { generate: false },
+  `
+    : " inspectorPort: false ";
+  return `import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite";
+${prepare}
+export default defineConfig(${multi ? "({ mode }) => (" : ""}{
+${isolation}${optimize}  plugins: [cloudflare({${options}})],
   publicDir: false,
-});
+}${multi ? ")" : ""});
 `;
 }
 

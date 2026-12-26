@@ -28,12 +28,22 @@ const engine: Engine = {
 export default defineInterpreterRuntime(engine).Worker;
 ```
 
-```jsonc
-// wrangler.jsonc
-{ "name": "sandbox-calc", "main": "src/index.ts", "compatibility_date": "2026-09-04", "workers_dev": false }
+```ts
+// cloudflare.config.ts
+import { defineConfig } from "cf/config";
+
+export default defineConfig({
+  worker: {
+    name: "sandbox-calc",
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    workersDev: false,
+    previewUrls: false,
+  },
+});
 ```
 
-Deploy it, add it as a Service Binding in your caller Worker's `wrangler.jsonc`, and call it with `runCode(env.CALC, code)` (`@sandbox-workers/core`) — or, if your caller already hosts a `Sandbox` Durable Object, `sandbox.interpreter.runCode(code, { binding: "CALC" })`, which falls back to the same stateless path since this engine has no `sessions` (`contexts: false`).
+Deploy it, add it as a Service Binding in your caller Worker's `cloudflare.config.ts`, and call it with `runCode(env.CALC, code)` (`@sandbox-workers/core`) — or, if your caller already hosts a `Sandbox` Durable Object, `sandbox.interpreter.runCode(code, { binding: "CALC" })`, which falls back to the same stateless path since this engine has no `sessions` (`contexts: false`).
 
 ## The `Engine` contract
 
@@ -46,13 +56,28 @@ Deploy it, add it as a Service Binding in your caller Worker's `wrangler.jsonc`,
 
 ## Code contexts
 
-To support durable code contexts, add `sessions` to your `Engine` and export the `Interpreter` class `defineInterpreterRuntime` returns, then bind it in the *caller's* wrangler config with the class name and binding name unchanged:
+To support durable code contexts, add `sessions` to your `Engine` and export the `Interpreter` class `defineInterpreterRuntime` returns, then bind it in the *runtime Worker’s* `cloudflare.config.ts` with the class name and binding name unchanged:
 
-```jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "INTERPRETER", "class_name": "Interpreter" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Interpreter"] }]
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "sandbox-calc";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    workersDev: false,
+    previewUrls: false,
+    env: {
+      INTERPRETER: bindings.durableObject({ worker: name, exportName: "Interpreter" }),
+    },
+    exports: {
+      Interpreter: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 `INTERPRETER_IDLE_TTL_MS` on the runtime Worker controls how long an idle `Interpreter` Durable Object stays resident before wiping itself (default 24 hours, `"0"` disables expiry) — set it to at least the caller's own `SANDBOX_IDLE_TTL_MS`.

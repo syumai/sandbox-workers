@@ -5,7 +5,7 @@ description: The caller-hosted Sandbox Durable Object, per-runtime Interpreter D
 
 sandbox-workers splits execution across three kinds of Worker: **your own Worker** (the caller, or the Playground gateway), which hosts a `Sandbox` Durable Object and decides which languages to use; and one **runtime Worker per language** (`@sandbox-workers/javascript`, `python`, `perl`, `ruby`), each with its own `Interpreter` Durable Object, that actually runs guest code. This mirrors the [Sandbox SDK 1.0 preview](https://developers.cloudflare.com/sandbox/1-0-preview/)'s shape — `getSandbox(env.Sandbox, id)`, `sandbox.interpreter.*` — adapted to Wasm-per-language Workers instead of one container.
 
-Runtime Workers have no public URL: `workers_dev` and `preview_urls` are both false, so they are reachable only from Workers that hold a Service Binding to them. The [Playground](https://github.com/syumai/sandbox-workers/blob/main/README.md) that ships with this repository is the one exception that talks to more than one runtime — its gateway Worker hosts its own `Sandbox` and forwards to the matching binding based on the request path.
+Runtime Workers have no public URL: `workersDev` and `previewUrls` are both false, so they are reachable only from Workers that hold a Service Binding to them. The [Playground](https://github.com/syumai/sandbox-workers/blob/main/README.md) that ships with this repository is the one exception that talks to more than one runtime — its gateway Worker hosts its own `Sandbox` and forwards to the matching binding based on the request path.
 
 ## Model
 
@@ -23,7 +23,7 @@ Runtime Worker, one per language   (@sandbox-workers/<language>, deployed privat
         owns: per-context memory snapshots, an in-memory workspace mirror
 ```
 
-**`Sandbox`** is a plain TypeScript class exported by `@sandbox-workers/core` — it does not extend `cloudflare:workers`'s `DurableObject` and has no build-time dependency on Workers types. Your own Worker re-exports it (`export { Sandbox } from "@sandbox-workers/core"`) and binds it with `durable_objects`; `getSandbox(env.Sandbox, id)` returns a typed client for one instance, keyed by the caller-chosen `id`. It owns `/workspace` (files and, since this design, empty directories too), `envVars`, the registry of code contexts, and idle expiry — but no Wasm engine at all: every code context is bound to a runtime Worker by the **name of a Service Binding** in your own environment, and every execution is proxied there.
+**`Sandbox`** is a plain TypeScript class exported by `@sandbox-workers/core` — it does not extend `cloudflare:workers`'s `DurableObject` and has no build-time dependency on Workers types. Your own Worker re-exports it (`export { Sandbox } from "@sandbox-workers/core"`) and binds it with `bindings.durableObject()`; `getSandbox(env.Sandbox, id)` returns a typed client for one instance, keyed by the caller-chosen `id`. It owns `/workspace` (files and, since this design, empty directories too), `envVars`, the registry of code contexts, and idle expiry — but no Wasm engine at all: every code context is bound to a runtime Worker by the **name of a Service Binding** in your own environment, and every execution is proxied there.
 
 **`Interpreter`** is each runtime Worker's own Durable Object class (renamed in place from the earlier `Sandbox`), keyed by **the caller's `Sandbox` Durable Object's own id** — so two callers using the same sandbox id against the same runtime Worker never collide. It owns per-context memory snapshots and an in-memory-only mirror of `/workspace`, reconciled at the top of every `executeInContext` call by pulling whatever it's missing back from the `Sandbox` over a Workers RPC callback. There is no `files` table on this side any more: `/workspace` has exactly one source of truth, the caller's `Sandbox`.
 
@@ -56,5 +56,5 @@ There is no process execution, no terminals, no ports or tunnels, no backups, no
 - [Code contexts](/concepts/code-contexts)
 - [Runtime engines](/concepts/runtimes)
 - [Security model](/concepts/security)
-- [Configuration: wrangler.jsonc](/configuration/wrangler)
+- [Configuration: cloudflare.config.ts](/configuration/cloudflare)
 - [Build your own runtime](/runtimes/custom)

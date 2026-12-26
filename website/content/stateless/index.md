@@ -13,15 +13,14 @@ const result = await runCode(env.PYTHON, "1 + 1"); // env.PYTHON: a Service Bind
 
 ## What you need
 
-A deployed runtime Worker and a `services` entry in your own `wrangler.jsonc` — nothing else:
+A deployed runtime Worker and a `bindings.worker()` entry in your own `cloudflare.config.ts` — nothing else:
 
-```jsonc
-{
-  "services": [{ "binding": "PYTHON", "service": "sandbox-python" }],
-}
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+PYTHON: bindings.worker({ worker: "sandbox-python" }),
 ```
 
-No `durable_objects` binding, no migration, and no `export { Sandbox }` in your entry point.
+No `bindings.durableObject()` binding, no migration, and no `export { Sandbox }` in your entry point.
 
 ## What you get
 

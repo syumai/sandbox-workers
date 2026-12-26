@@ -42,7 +42,7 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
     "cloudflare.config.ts",
     cloudflareConfig(language, contextsSupported, true),
   );
-  await write("vite.config.ts", viteConfig(true));
+  await write("vite.config.ts", viteConfig());
   await write("runtime-source.json", {
     language,
     commit,

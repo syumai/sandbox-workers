@@ -4,7 +4,7 @@
 
 Deploy this directory as a standalone project. It creates a private ruby Worker for Service Bindings. A Workers Paid plan is required by the configured CPU limit.
 
-The build downloads a pinned source archive, verifies its SHA-256 digest, installs locked dependencies, and builds this runtime. It does not require the npm packages or sibling directories. Initial builds take several minutes. `runtime-source.json` records the source revision and digest; update both together to upgrade. Use Node.js 24 or later and pnpm. The Cloudflare CLI (cf) runs the build through the custom build hook in `wrangler.config.ts`.
+The build downloads a pinned source archive, verifies its SHA-256 digest, installs locked dependencies, and builds this runtime. It does not require the npm packages or sibling directories. Initial builds take several minutes. `runtime-source.json` records the source revision and digest; update both together to upgrade. Use Node.js 24 or later and pnpm. The Cloudflare CLI (cf) runs the build through the project’s `vite.config.ts`.
 
 ## Local development
 
@@ -17,10 +17,11 @@ pnpm run deploy
 
 ## Connect your application
 
-After deployment, add this to your application's Wrangler configuration. Use the Worker name you selected during deployment:
+After deployment, add this to your application's Cloudflare configuration. Use the Worker name you selected during deployment:
 
-```json
-{ "services": [{ "binding": "SANDBOX", "service": "sandbox-ruby" }] }
+```ts
+// Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
+SANDBOX: bindings.worker({ worker: "sandbox-ruby" }),
 ```
 
 Call `env.SANDBOX.fetch()` with a JSON POST to `https://sandbox.internal/execute` containing `{ code, envVars }` for one-shot, stateless execution, or use the free `runCode` helper instead:

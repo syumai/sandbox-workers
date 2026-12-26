@@ -1,4 +1,4 @@
-import { checkWorker } from "./worker-output.mjs";
+import { checkWorker, checkDevWorker } from "./worker-output.mjs";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -46,6 +46,7 @@ for (const language of ["python", "perl", "ruby"]) {
     assert.equal(pkg.dependencies, undefined);
     npmRun(["run", "dry-run"], worker);
     await checkWorker(worker, language);
+    checkDevWorker(worker, language);
     console.log(language, "cf dry-run passed");
   } catch (error) {
     console.error(error.stdout?.toString(), error.stderr?.toString());

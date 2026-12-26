@@ -17,20 +17,27 @@ runtime Worker by the **name of a Service Binding** in your own environment
 One sandbox can hold contexts of several languages at once, all sharing the
 same `/workspace`.
 
-```jsonc
-// your wrangler.jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "JAVASCRIPT", "service": "sandbox-javascript" },
-  ],
-  "vars": {
-    "SANDBOX_IDLE_TTL_MS": "86400000", // optional; "0" disables expiry
-    // "SANDBOX_FILE_API": "disabled", // optional; turns the File API off, see docs/sandbox-1-0-design.md
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      PYTHON: bindings.worker({ worker: "sandbox-python" }),
+      JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
+      SANDBOX_IDLE_TTL_MS: bindings.text("86400000"),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
   },
-}
+});
 ```
 
 ```ts

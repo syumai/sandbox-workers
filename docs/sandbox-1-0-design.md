@@ -111,7 +111,7 @@ against the same runtime Worker never collide. It owns:
 
 Any stored format other than 4 (a `files` table, a `meta` row under
 `sandbox`/`session`, `format < 4`) is wiped on first access, as every
-previous format change did. `engine/wrangler*.jsonc` rename the class in
+previous format change did. `deploy/engine.ts` rename the class in
 place: `{ "tag": "v3", "renamed_classes": [{ "from": "Sandbox", "to": "Interpreter" }] }`;
 templates and the CLI start at `{ "tag": "v1", "new_sqlite_classes": ["Interpreter"] }`
 with binding name `INTERPRETER`.
@@ -484,20 +484,27 @@ subclasses, `createErrorFromResponse`, `Operation`) are unchanged.
 
 ## Caller configuration
 
-```jsonc
-// caller wrangler.jsonc
-{
-  "durable_objects": { "bindings": [{ "name": "Sandbox", "class_name": "Sandbox" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sandbox"] }],
-  "services": [
-    { "binding": "PYTHON", "service": "sandbox-python" },
-    { "binding": "JAVASCRIPT", "service": "sandbox-javascript" },
-  ],
-  "vars": {
-    "SANDBOX_IDLE_TTL_MS": "86400000",   // optional; "0" disables expiry
-    // "SANDBOX_FILE_API": "disabled",   // optional; turns the File API off (see "Workspace mirror and sync protocol" below)
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      PYTHON: bindings.worker({ worker: "sandbox-python" }),
+      JAVASCRIPT: bindings.worker({ worker: "sandbox-javascript" }),
+      SANDBOX_IDLE_TTL_MS: bindings.text("86400000"),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
   },
-}
+});
 ```
 
 ```ts
@@ -505,13 +512,27 @@ subclasses, `createErrorFromResponse`, `Operation`) are unchanged.
 export { Sandbox } from "@sandbox-workers/core";
 ```
 
-```jsonc
-// runtime Worker wrangler.jsonc (templates, CLI): binding renamed
-{
-  "durable_objects": { "bindings": [{ "name": "INTERPRETER", "class_name": "Interpreter" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Interpreter"] }],
-  "vars": { "INTERPRETER_IDLE_TTL_MS": "86400000" },
-}
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "sandbox-calc";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    workersDev: false,
+    previewUrls: false,
+    env: {
+      INTERPRETER: bindings.durableObject({ worker: name, exportName: "Interpreter" }),
+      INTERPRETER_IDLE_TTL_MS: bindings.text("86400000"),
+    },
+    exports: {
+      Interpreter: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
 ```
 
 ```js
@@ -525,7 +546,7 @@ export { Sandbox } from "@sandbox-workers/core";
 ## Gateway (Playground) and UI
 
 The gateway becomes an ordinary caller: `src/index.ts` re-exports
-`Sandbox` from `@sandbox-workers/core`, and `wrangler.jsonc` adds the
+`Sandbox` from `@sandbox-workers/core`, and `cloudflare.config.ts` adds the
 `Sandbox` Durable Object binding, its `v1` migration, and
 `vars.SANDBOX_IDLE_TTL_MS: "3600000"`. `/languages/:language/sandboxes/:id[/...]`
 (GET, POST, DELETE) now maps to the gateway's **own** sandbox: `:language`
@@ -539,7 +560,7 @@ two languages is therefore one sandbox with two bindings — the UI keeps
 one generated id per language so it never mixes them. `/execute[/lang]`
 and `/languages` are unchanged.
 
-The deployed gateway's `wrangler.jsonc` also sets
+The deployed gateway's `cloudflare.config.ts` also sets
 `vars.SANDBOX_FILE_API: "disabled"`, so nothing written to `/workspace`
 through the public Playground is ever stored. `ui/main.js` reads `fileApi`
 off `GET /`'s `SandboxInfo` and hides the Workspace tab when it is `false`,
@@ -552,7 +573,7 @@ UI (`ui/main.js`): no protocol change is needed (`GET` info still has
 
 ## Deployment
 
-- `engine/wrangler*.jsonc`: binding `INTERPRETER` / class `Interpreter`,
+- `deploy/engine.ts`: binding `INTERPRETER` / class `Interpreter`,
   migration `v3` `renamed_classes` `Sandbox` → `Interpreter`, var
   `INTERPRETER_IDLE_TTL_MS`.
 - `engine/index.ts`, `engine/{python,perl}.ts`: `export { default, Interpreter } from "@sandbox-workers/<language>"`.
@@ -560,8 +581,8 @@ UI (`ui/main.js`): no protocol change is needed (`GET` info still has
   CLI (`packages/cli/bin/cli.mjs`): as in "Caller configuration"; READMEs
   show the caller snippet (`export { Sandbox }`, `getSandbox(env.Sandbox, id)`,
   `sandbox.interpreter.createCodeContext({ binding })`) and the caller's
-  `wrangler.jsonc` blocks. (Since 2026-09-07 the CLI's runtime argument is a
-  comma-separated list, generating one `wrangler.<runtime>.jsonc` +
+  `cloudflare.config.ts` blocks. (Since 2026-09-07 the CLI's runtime argument is a
+  comma-separated list, generating one `<runtime>.config.ts` +
   `<runtime>.js` per runtime in one project; see
   `docs/sdk-parity-design.md`.)
 - `package.json` scripts: `dev:caller` / `test:caller` replace
@@ -592,7 +613,7 @@ UI (`ui/main.js`): no protocol change is needed (`GET` info still has
   eviction with no simulated resync), a short `getFiles` answer producing
   `INTERNAL_ERROR`, `CONTEXT_NOT_FOUND` propagation from an `{ ok: false }`
   result, unknown binding, expiry cleanup calling `DELETE /interpreters/<key>`.
-- `tests/sandboxes.mjs` (gateway, `wrangler dev`): same scenarios through
+- `tests/sandboxes.mjs` (gateway, `cf dev`): same scenarios through
   the same URLs, `SandboxInfo` shape updated, plus a **cross-language**
   scenario: one id via `/languages/javascript/...` and `/languages/python/...`;
   a JavaScript context writes `/workspace/shared.txt` with `fs.writeFileSync`,
@@ -624,7 +645,7 @@ binds a runtime, `sandbox.interpreter.runCode(code, { binding })`),
 documents the runtime Worker's `/execute`, `/interpreter`, and
 `/interpreters/*` routes and the gateway paths; the sandbox object's own
 routes are internal to the client), `concepts/{architecture,sandboxes,code-contexts}.md`,
-`configuration/{wrangler,transport → bindings,environment-variables}.md`
+`configuration/{cloudflare,transport → bindings,environment-variables}.md`
 (`transport.md` becomes `bindings.md`: the `Sandbox` Durable Object
 binding, runtime Service Bindings, `SANDBOX_IDLE_TTL_MS` vs
 `INTERPRETER_IDLE_TTL_MS`), `platform/limits.md`. `packages/core/README.md`,
@@ -681,5 +702,5 @@ user-facing contract.
 - **This repo's own four language packages dogfood the published
   package** -- `packages/<language>/src/worker.ts` builds an `Engine` and
   calls `defineInterpreterRuntime(engine)`, exactly as a third party's
-  `wrangler.jsonc`-only Worker does (see
+  `cloudflare.config.ts`-only Worker does (see
   `tests/fixtures/custom-runtime/`). `runtime/` no longer exists.

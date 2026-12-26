@@ -2,12 +2,12 @@
 
 | Package                     | Engine                         | Uncompressed Worker size (approx.) | Wasm memory cap | Fuel        |
 | --------------------------- | ------------------------------ | ---------------------------------- | --------------- | ----------- |
-| @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.89 MiB        | 64 MiB          | 50,000,000  |
-| @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.04 MiB                           | 64 MiB          | 100,000,000 |
-| @sandbox-workers/perl       | Perl 5.44.0 / goccy v0.3.2     | 19.38 MiB                          | 64 MiB          | 10,000,000  |
-| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.30 MiB                          | 96 MiB          | 30,000,000  |
+| @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.76 MiB        | 64 MiB          | 50,000,000  |
+| @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.02 MiB                           | 64 MiB          | 100,000,000 |
+| @sandbox-workers/perl       | Perl 5.44.0 / goccy v0.3.2     | 19.35 MiB                          | 64 MiB          | 10,000,000  |
+| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.27 MiB                          | 96 MiB          | 30,000,000  |
 
-Sizes were measured with Wrangler dry-run on December 26, 2026. The gateway is approximately 100 KiB; each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
+Sizes were measured with `cf deploy --dry-run` using Cloudflare Vite plugin 2.2.3 on December 26, 2026. The gateway is approximately 84 KiB. Each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
 
 Perl uses wasm64 with a 64 MiB memory cap. The host adapts wasmify’s 64-bit pointers to the same virtual filesystem used by the wasm32 engines. Deploying this version invalidates snapshots from the previous Perl engine. Workspace files remain in the caller’s Sandbox Durable Object.
 

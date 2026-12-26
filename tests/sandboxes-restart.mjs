@@ -18,7 +18,7 @@
 // there, restored from the snapshot taken during PHASE=1.
 import assert from "node:assert/strict";
 
-const base = process.env.SANDBOX_URL ?? "http://localhost:8791";
+const base = process.env.SANDBOX_URL ?? "http://localhost:8787";
 const phase = process.env.PHASE ?? "1";
 if (phase !== "1" && phase !== "2") throw new Error("PHASE must be 1 or 2");
 

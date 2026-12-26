@@ -3,7 +3,7 @@ title: Environment variables
 description: Guest envVars per call and per context, setEnvVars layering, per-language access, the SANDBOX_IDLE_TTL_MS / INTERPRETER_IDLE_TTL_MS settings, and disabling the File API with SANDBOX_FILE_API.
 ---
 
-Environment variables work at two layers: guest-visible `envVars`, passed into executing code, and Worker `vars`, which configure a Worker itself (Wrangler's own environment variables) — and on this side, there are two separate idle-TTL settings, one per Worker.
+Environment variables work at two layers: guest-visible `envVars`, passed into executing code, and text bindings in `worker.env`, which configure a Worker itself — and on this side, there are two separate idle-TTL settings, one per Worker.
 
 ## Guest environment variables
 
@@ -68,25 +68,21 @@ Both settings below apply only to stateful mode: a stateless call has no sandbox
 
 Configures how long a sandbox — every code context's registry entry plus `/workspace` — can sit idle before your `Sandbox` Durable Object deletes it:
 
-```jsonc
-// your wrangler.jsonc
-{
-  "vars": { "SANDBOX_IDLE_TTL_MS": "86400000" }, // 24 hours (the default); "0" disables expiry
-}
+```ts
+// Add to worker.env in cloudflare.config.ts
+SANDBOX_IDLE_TTL_MS: bindings.text("86400000"),
 ```
 
 ### `INTERPRETER_IDLE_TTL_MS` — each runtime Worker
 
 Configures how long a runtime Worker's `Interpreter` Durable Object keeps a given sandbox's contexts' memory snapshots before wiping them:
 
-```jsonc
-// this runtime Worker's wrangler.jsonc
-{
-  "vars": { "INTERPRETER_IDLE_TTL_MS": "3600000" }, // 1 hour; "0" disables expiry
-}
+```ts
+// Add to worker.env in cloudflare.config.ts
+INTERPRETER_IDLE_TTL_MS: bindings.text("3600000"),
 ```
 
-Both default to 24 hours (Wrangler `vars` are always strings; unset or invalid values fall back to the default), and both treat `"0"` as "never expire."
+Both default to 24 hours (text bindings use string values; unset or invalid values fall back to the default), and both treat `"0"` as "never expire."
 
 **Set `INTERPRETER_IDLE_TTL_MS` to at least `SANDBOX_IDLE_TTL_MS`.** If a runtime Worker's interpreter expires first, its memory snapshots are gone while the sandbox's registry still lists the context as live — the next `runCode` against it fails with `ContextNotFoundError` even though `sandbox.getInfo()` still shows the context. See [Sandboxes](/concepts/sandboxes) for the full idle-expiry behavior on both sides.
 
@@ -96,11 +92,9 @@ Both default to 24 hours (Wrangler `vars` are always strings; unset or invalid v
 
 Turns the File API off for every sandbox your `Sandbox` Durable Object hosts:
 
-```jsonc
-// your wrangler.jsonc
-{
-  "vars": { "SANDBOX_FILE_API": "disabled" }, // optional; unset or any other value keeps it enabled
-}
+```ts
+// Add to worker.env in cloudflare.config.ts
+SANDBOX_FILE_API: bindings.text("disabled"),
 ```
 
 When disabled:
@@ -113,7 +107,7 @@ When disabled:
 
 ## Related resources
 
-- [Wrangler configuration](/configuration/wrangler) — where `vars` and other Worker settings live.
+- [Cloudflare configuration](/configuration/cloudflare) — where `worker.env` and other Worker settings live.
 - [Execute code](/stateless/execute-code) — passing `envVars` to `runCode`.
 - [Code interpreter](/api/interpreter) — `createCodeContext`, `setEnvVars`, and `runCode` signatures.
 - [Sandboxes](/concepts/sandboxes) — idle expiry behavior in full, including what happens when the timers mismatch.

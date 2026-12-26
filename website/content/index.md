@@ -15,7 +15,7 @@ There is no process execution, terminals, ports, or backups here: this project r
 | State between calls    | None — a fresh Wasm instance every call                     | Persists in a code context: top-level variables, functions, imports  |
 | Files                  | None                                                          | A shared `/workspace`, readable and writable by every code context    |
 | Languages              | JavaScript, Python, Perl, and Ruby                            | JavaScript, Python, and Perl (Ruby is stateless-only)                 |
-| Setup                  | A `services` entry only                                      | `services` + `durable_objects` binding + migration + `export { Sandbox }` |
+| Setup                  | A `bindings.worker()` entry only                                      | `bindings.worker()` + `bindings.durableObject()` binding + migration + `export { Sandbox }` |
 | Client call            | `runCode(env.PYTHON, code)`                                  | `getSandbox(env.Sandbox, id).interpreter.runCode(code, { context })`  |
 
 - **Choose stateless when** you need a one-shot, isolated execution and don't need state or files to survive between calls.
@@ -108,7 +108,7 @@ Every run creates a fresh Wasm instance unless it runs in a code context. Fuel, 
 - [Stateful mode](/stateful): code contexts and a shared `/workspace`.
 - [API reference](/api): request fields, responses, and error handling.
 - [Concepts](/concepts): architecture, sandbox lifecycle, code contexts, runtime engines, and security model.
-- [Configuration](/configuration): the caller's and runtime Worker's `wrangler.jsonc`, bindings, and environment variables.
+- [Configuration](/configuration): the caller's and runtime Worker's `cloudflare.config.ts`, bindings, and environment variables.
 - [Runtimes](/runtimes/javascript): per-language details for JavaScript, Python, Perl, and Ruby.
 - [Platform](/platform): limits, licenses, and troubleshooting.
 

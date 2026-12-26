@@ -196,7 +196,7 @@ for (const runtime of runtimeList) {
   files[`${runtime}.config.ts`] = cloudflareConfig(runtime, contextsSupported);
 }
 
-files["vite.config.ts"] = viteConfig(false, runtimeList.length > 1);
+files["vite.config.ts"] = viteConfig(runtimeList);
 files["cloudflare.config.ts"] =
   runtimeList.length === 1
     ? `export { default } from "./${runtimeList[0]}.config.ts";\n`

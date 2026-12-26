@@ -20,8 +20,8 @@ A sandbox is created the first time a request touches its id — there is no sep
 
 Expiry is configured **separately on each side**, because the sandbox and its contexts' interpreters live in different Durable Objects, possibly in different Workers you deployed independently:
 
-- **`SANDBOX_IDLE_TTL_MS`**, read from **your own Worker's** `vars` (the caller side): how long the whole sandbox — every code context's registry entry plus `/workspace` — can sit idle before the `Sandbox` Durable Object deletes it.
-- **`INTERPRETER_IDLE_TTL_MS`**, read from **each runtime Worker's** own `vars`: how long that Worker's `Interpreter` Durable Object keeps a given sandbox's contexts' memory snapshots before wiping them.
+- **`SANDBOX_IDLE_TTL_MS`**, read from **your own Worker's** `worker.env` (the caller side): how long the whole sandbox — every code context's registry entry plus `/workspace` — can sit idle before the `Sandbox` Durable Object deletes it.
+- **`INTERPRETER_IDLE_TTL_MS`**, read from **each runtime Worker's** own `worker.env`: how long that Worker's `Interpreter` Durable Object keeps a given sandbox's contexts' memory snapshots before wiping them.
 
 Both default to 24 hours and both treat `"0"` as "never expire." See [Environment variables](/configuration/environment-variables) for where to set each one.
 

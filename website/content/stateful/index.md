@@ -21,7 +21,7 @@ await sandbox.interpreter.runCode("count += 1\ncount", { context: ctx });
 
 ## What you need
 
-One deployed runtime Worker per language you want to use, plus in your own `wrangler.jsonc`: a `services` entry per runtime Worker, a `durable_objects` binding for `Sandbox`, its migration, and `export { Sandbox } from "@sandbox-workers/core"` in your entry point.
+One deployed runtime Worker per language you want to use, plus in your own `cloudflare.config.ts`: a `bindings.worker()` entry per runtime Worker, a `bindings.durableObject()` binding for `Sandbox`, its migration, and `export { Sandbox } from "@sandbox-workers/core"` in your entry point.
 
 ## What you get
 
@@ -52,4 +52,4 @@ Choose stateful mode when you need variables, functions, or imports to survive b
 - [API: Files](/api/files)
 - [Sandbox lifecycle](/concepts/sandboxes)
 - [Code contexts](/concepts/code-contexts)
-- [Configuration: wrangler.jsonc](/configuration/wrangler)
+- [Configuration: cloudflare.config.ts](/configuration/cloudflare)

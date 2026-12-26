@@ -25,7 +25,7 @@ A sandbox's file operations are confined to `/workspace`: paths are normalized, 
 
 ## No public URL
 
-Runtime Workers are deployed with `workers_dev` and `preview_urls` both set to false, so they have no public route at all. The only way to reach one is a Worker holding a Service Binding (or a Durable Object namespace binding) to it — see [Configuration: wrangler.jsonc](/configuration/wrangler). A private runtime Worker does not, by itself, secure an unrestricted public caller in front of it.
+Runtime Workers are deployed with `workersDev` and `previewUrls` both set to false, so they have no public route at all. The only way to reach one is a Worker holding a Service Binding (or a Durable Object namespace binding) to it — see [Configuration: cloudflare.config.ts](/configuration/cloudflare). A private runtime Worker does not, by itself, secure an unrestricted public caller in front of it.
 
 ## What the caller is responsible for
 
@@ -47,5 +47,5 @@ The Playground gateway that ships with this repository is a demonstration: it ha
 - [Architecture](/concepts/architecture)
 - [Sandbox lifecycle](/concepts/sandboxes)
 - [Runtime engines](/concepts/runtimes)
-- [Configuration: wrangler.jsonc](/configuration/wrangler)
+- [Configuration: cloudflare.config.ts](/configuration/cloudflare)
 - [Limits](/platform/limits)
