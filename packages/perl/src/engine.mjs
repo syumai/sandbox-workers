@@ -8,7 +8,9 @@ import { invoke64 } from "@sandbox-workers/interpreter/wasmify";
 const encoder = new TextEncoder();
 const decode = (bytes) => new TextDecoder().decode(bytes);
 const hexEncode = (str) =>
-  Array.from(encoder.encode(str), (b) => b.toString(16).padStart(2, "0")).join("");
+  Array.from(encoder.encode(str), (b) => b.toString(16).padStart(2, "0")).join(
+    "",
+  );
 
 const PERL_SESSION_BOOT = `use utf8;
 use JSON::PP;
@@ -118,7 +120,11 @@ export const perlDriver = {
     const call = `__sandbox_session_execute('${hexEncode(code)}', '${hexEncode(cwd)}', '${hexEncode(JSON.stringify(envVars ?? {}))}')`;
     const value = evaluatePerlRaw(ctx.instance, ctx.handle, ctx.host, call);
     const envelope = JSON.parse(value);
-    return { results: envelope.results, error: envelope.error ?? undefined, cwd: envelope.cwd };
+    return {
+      results: envelope.results,
+      error: envelope.error ?? undefined,
+      cwd: envelope.cwd,
+    };
   },
   runOnce(ctx, { code }) {
     // %ENV entries come back as raw bytes; utf8::decode-ing them in place
@@ -186,7 +192,11 @@ JSON::PP->new->allow_nonref->utf8->encode($__sandbox_envelope);`;
     const status = byte();
     let results, error;
     if (status === 1) {
-      error = { name: "PerlError", message: string().replace(/\n+$/, ""), traceback: [] };
+      error = {
+        name: "PerlError",
+        message: string().replace(/\n+$/, ""),
+        traceback: [],
+      };
       results = [];
     } else if (status === 0) {
       const tag = byte();

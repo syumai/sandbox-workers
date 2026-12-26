@@ -7,7 +7,11 @@
 // this Worker's own `Sandbox` Durable Object -- the stateless fallback for
 // a `contexts: false` binding (`createCodeContext` rejects it,
 // `sandbox.interpreter.runCode({ binding })` still runs it statelessly).
-import { getSandbox, runCode, ValidationFailedError } from "@sandbox-workers/core";
+import {
+  getSandbox,
+  runCode,
+  ValidationFailedError,
+} from "@sandbox-workers/core";
 
 export { Sandbox } from "@sandbox-workers/core";
 
@@ -29,7 +33,9 @@ async function runScenario(env: Env) {
 
   // GET /interpreter, bypassing the typed client: reports protocol: 1 and
   // contexts: false (no `sessions` on this engine).
-  const interpreterInfoResponse = await env.CALC.fetch(new Request("https://calc.internal/interpreter"));
+  const interpreterInfoResponse = await env.CALC.fetch(
+    new Request("https://calc.internal/interpreter"),
+  );
   const interpreterInfo = (await interpreterInfoResponse.json()) as {
     language: string;
     engine: string;
@@ -40,7 +46,9 @@ async function runScenario(env: Env) {
   // Through this Worker's own Sandbox Durable Object: createCodeContext
   // fails for a contexts: false binding ...
   const sandbox = getSandbox(env.Sandbox, "custom-runtime-demo");
-  let createContextRejected: { isValidationFailedError: boolean; message: string } | undefined;
+  let createContextRejected:
+    | { isValidationFailedError: boolean; message: string }
+    | undefined;
   try {
     await sandbox.interpreter.createCodeContext({ binding: "CALC" });
   } catch (error) {

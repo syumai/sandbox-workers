@@ -1,4 +1,6 @@
 import {
+  packageManager,
+  pnpmConfig,
   tools,
   cloudflareConfig,
   wranglerConfig,
@@ -20,12 +22,13 @@ for (const language of ["javascript", "python", "perl", "ruby"]) {
       `${directory}/${name}`,
       typeof value === "string" ? value : JSON.stringify(value, null, 2) + "\n",
     );
+  await write("pnpm-workspace.yaml", pnpmConfig);
   await write("package.json", {
     name: `sandbox-${language}-worker`,
     private: true,
     type: "module",
     license: "MIT",
-    packageManager: "pnpm@10.34.10",
+    packageManager,
     scripts: {
       build: "node build.mjs",
       dev: "cf dev",

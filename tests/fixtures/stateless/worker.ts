@@ -36,7 +36,10 @@ async function runScenario(env: Env) {
     new Request("https://sandbox.internal/execute", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: "const n: number = 1;\nn + 1", language: "ts" }),
+      body: JSON.stringify({
+        code: "const n: number = 1;\nn + 1",
+        language: "ts",
+      }),
     }),
   );
   const tsBody = (await tsResponse.json()) as { results: unknown };
@@ -80,9 +83,15 @@ async function runScenario(env: Env) {
     resultFormats,
     ts: { status: tsResponse.status, results: tsBody.results },
     pythonRejected: { status: pythonResponse.status, code: pythonBody.code },
-    guestError: { errorName: guestError.error?.name, results: guestError.results },
+    guestError: {
+      errorName: guestError.error?.name,
+      results: guestError.results,
+    },
     interpreterInfo,
-    contexts: { status: contextsResponse.status, message: contextsBody.message },
+    contexts: {
+      status: contextsResponse.status,
+      message: contextsBody.message,
+    },
   };
 }
 

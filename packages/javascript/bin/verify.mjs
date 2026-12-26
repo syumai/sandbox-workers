@@ -31,12 +31,14 @@ if (engineBuild.sha256 !== expectedSha256)
     "src/engine-build.json is stale (its sha256 doesn't match dist/engine.wasm) -- " +
       "rerun `node scripts/meter-languages.mjs --hash-only <language>`",
   );
-// dist/worker.js is esbuild's bundle of worker.ts + the inlined JSON import
+// dist/worker.js is Rolldown's bundle of worker.ts + the inlined JSON import
 // (see scripts/build-packages.mjs; engine-build.json itself isn't shipped as
 // a separate dist file). Confirm the bundle actually embeds the hash just
 // verified above, catching a build:packages run against a since-changed
 // engine-build.json.
 const workerSource = await readFile("dist/worker.js", "utf8");
 if (!workerSource.includes(expectedSha256))
-  throw new Error("dist/worker.js does not embed the current engine build hash; rerun build:packages");
+  throw new Error(
+    "dist/worker.js does not embed the current engine build hash; rerun build:packages",
+  );
 console.log("Runtime package verified");

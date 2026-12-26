@@ -21,6 +21,7 @@
     "packages/python/src/**/*.ts",
     "packages/perl/src/**/*.ts",
     "packages/ruby/src/**/*.ts",
-    "tests/types/**/*.ts"
+    "tests/types/**/*.ts",
+    "tests/fixtures/**/*.ts"
   ]
 }

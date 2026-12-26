@@ -7,13 +7,8 @@ import { InterpreterDurableObject } from "./durable-object.js";
 import { InterpreterWorker, type InterpreterWorkerEnv } from "./worker.js";
 import type { InterpreterEnv } from "./server.js";
 
-export {
-  InterpreterWorker,
-  type InterpreterWorkerEnv,
-} from "./worker.js";
-export {
-  InterpreterDurableObject,
-} from "./durable-object.js";
+export { InterpreterWorker, type InterpreterWorkerEnv } from "./worker.js";
+export { InterpreterDurableObject } from "./durable-object.js";
 export { InterpreterServer, type InterpreterEnv } from "./server.js";
 export { executionEnvelope, engineErrorOutcome } from "./envelope.js";
 export type {
@@ -66,8 +61,14 @@ export {
  * `durable-object.ts`'s doc comment).
  */
 export function defineInterpreterRuntime(engine: Engine): {
-  Worker: new (ctx: ExecutionContext, env: InterpreterWorkerEnv) => InterpreterWorker;
-  Interpreter: new (ctx: DurableObjectState, env: InterpreterEnv) => InterpreterDurableObject;
+  Worker: new (
+    ctx: ExecutionContext,
+    env: InterpreterWorkerEnv,
+  ) => InterpreterWorker;
+  Interpreter: new (
+    ctx: DurableObjectState,
+    env: InterpreterEnv,
+  ) => InterpreterDurableObject;
 } {
   class Worker extends InterpreterWorker {
     protected readonly engine = engine;

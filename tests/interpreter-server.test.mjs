@@ -14,12 +14,16 @@
 // `cloudflare:workers` -- not resolvable under plain Node. Run
 // `pnpm --filter @sandbox-workers/interpreter build` first (and
 // `@sandbox-workers/core build`, which it depends on).
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { InterpreterServer } from "../packages/interpreter/dist/server.js";
 import { createTestState } from "../packages/interpreter/dist/testing.js";
-import { INTERPRETER_KEY_HEADER, MAX_CONTEXTS, Workspace } from "../packages/core/dist/index.js";
+import {
+  INTERPRETER_KEY_HEADER,
+  MAX_CONTEXTS,
+  Workspace,
+} from "../packages/core/dist/index.js";
 
 const PAGE_BYTES = 65536;
 const KEY = "sbx-key-1";
@@ -34,7 +38,8 @@ function makeSessionInstance(options, initial) {
   let closed = false;
   let invalid = false;
 
-  const writeCounter = () => new DataView(memory.buffer).setUint32(0, counter, true);
+  const writeCounter = () =>
+    new DataView(memory.buffer).setUint32(0, counter, true);
   writeCounter();
 
   return {
@@ -56,7 +61,12 @@ function makeSessionInstance(options, initial) {
     },
     execute({ code }) {
       const cmd = JSON.parse(code);
-      const ok = (extra = {}) => ({ logs: { stdout: [], stderr: [] }, results: [{ text: String(counter) }], cwd, ...extra });
+      const ok = (extra = {}) => ({
+        logs: { stdout: [], stderr: [] },
+        results: [{ text: String(counter) }],
+        cwd,
+        ...extra,
+      });
       switch (cmd.op) {
         case "inc":
           counter++;
@@ -71,10 +81,22 @@ function makeSessionInstance(options, initial) {
         case "write":
           options.workspace.write(cmd.path, cwd, cmd.content ?? "");
           if (cmd.thenError)
-            return ok({ error: { name: "EngineError", message: "write then guest error", traceback: [] } });
+            return ok({
+              error: {
+                name: "EngineError",
+                message: "write then guest error",
+                traceback: [],
+              },
+            });
           return ok();
         case "error":
-          return ok({ error: { name: "EngineError", message: "guest error", traceback: [] } });
+          return ok({
+            error: {
+              name: "EngineError",
+              message: "guest error",
+              traceback: [],
+            },
+          });
         case "limit":
           // A resource limit: some work happened (the counter still moves,
           // matching a real engine's partial progress before an interrupt is
@@ -84,14 +106,22 @@ function makeSessionInstance(options, initial) {
           // the snapshot for this round without dropping the resident.
           counter++;
           writeCounter();
-          return ok({ error: { name: "ExecutionLimitError", message: "fuel exhausted", traceback: [] } });
+          return ok({
+            error: {
+              name: "ExecutionLimitError",
+              message: "fuel exhausted",
+              traceback: [],
+            },
+          });
         case "invalidate":
           // A hard invalidation NOT tagged as a resource limit (e.g. a
           // Python/Perl-style trap unrelated to fuel): InterpreterServer
           // must drop the resident because `invalid` is now true, not
           // because of the error's name.
           invalid = true;
-          return ok({ error: { name: "EngineError", message: "fatal", traceback: [] } });
+          return ok({
+            error: { name: "EngineError", message: "fatal", traceback: [] },
+          });
         default:
           throw new Error(`unknown op ${cmd.op}`);
       }
@@ -106,18 +136,31 @@ function makeEngine({ build = "test-build-1" } = {}) {
     build,
     limits: { fuel: 0, memoryBytes: 0, codeBytes: 65536, requestBytes: 98304 },
     run() {
-      return { logs: { stdout: [], stderr: [] }, results: [{ text: "stateless" }] };
+      return {
+        logs: { stdout: [], stderr: [] },
+        results: [{ text: "stateless" }],
+      };
     },
     sessions: {
-      boot: (options) => makeSessionInstance(options, { handle: 1n, counter: 0 }),
+      boot: (options) =>
+        makeSessionInstance(options, { handle: 1n, counter: 0 }),
       restore: (options, snapshot) => {
-        const memory = new WebAssembly.Memory({ initial: snapshot.memoryPages });
+        const memory = new WebAssembly.Memory({
+          initial: snapshot.memoryPages,
+        });
         for (let page = 0; page < snapshot.memoryPages; page++) {
           const data = snapshot.readPage(page);
-          if (data) new Uint8Array(memory.buffer, page * PAGE_BYTES, PAGE_BYTES).set(data);
+          if (data)
+            new Uint8Array(memory.buffer, page * PAGE_BYTES, PAGE_BYTES).set(
+              data,
+            );
         }
         const counter = new DataView(memory.buffer).getUint32(0, true);
-        return makeSessionInstance(options, { handle: snapshot.handle, counter, memory });
+        return makeSessionInstance(options, {
+          handle: snapshot.handle,
+          counter,
+          memory,
+        });
       },
     },
   };
@@ -125,7 +168,12 @@ function makeEngine({ build = "test-build-1" } = {}) {
 
 // ---- helpers ----------------------------------------------------------------
 
-function makeServer({ db, id = "interpreter-1", env = {}, engine = makeEngine() } = {}) {
+function makeServer({
+  db,
+  id = "interpreter-1",
+  env = {},
+  engine = makeEngine(),
+} = {}) {
   const state = createTestState({ db, id });
   return new InterpreterServer(state, env, () => engine);
 }
@@ -154,9 +202,6 @@ function readCmd() {
 }
 function writeCmd(path, content, thenError = false) {
   return JSON.stringify({ op: "write", path, content, thenError });
-}
-function errorCmd() {
-  return JSON.stringify({ op: "error" });
 }
 function limitCmd() {
   return JSON.stringify({ op: "limit" });
@@ -193,7 +238,9 @@ function makeSandboxSide() {
 }
 
 async function createContext(server, id = "ctx-1", key = KEY) {
-  return readJson(await server.fetch(httpRequest("POST", "/contexts", { key, body: { id } })));
+  return readJson(
+    await server.fetch(httpRequest("POST", "/contexts", { key, body: { id } })),
+  );
 }
 
 // ---- tests --------------------------------------------------------------
@@ -205,16 +252,24 @@ test("POST /contexts creates a context (201), rejects a duplicate id, and enforc
   assert.equal(created.cwd, "/workspace");
   assert.ok(created.createdAt);
 
-  const dup = await server.fetch(httpRequest("POST", "/contexts", { body: { id: "ctx-1" } }));
+  const dup = await server.fetch(
+    httpRequest("POST", "/contexts", { body: { id: "ctx-1" } }),
+  );
   assert.equal(dup.status, 400);
   const dupBody = await readJson(dup);
   assert.match(dupBody.message, /already exists/);
 
-  for (let i = 2; i <= MAX_CONTEXTS; i++) await createContext(server, `ctx-${i}`);
-  const overflow = await server.fetch(httpRequest("POST", "/contexts", { body: { id: "ctx-overflow" } }));
+  for (let i = 2; i <= MAX_CONTEXTS; i++)
+    await createContext(server, `ctx-${i}`);
+  const overflow = await server.fetch(
+    httpRequest("POST", "/contexts", { body: { id: "ctx-overflow" } }),
+  );
   assert.equal(overflow.status, 400);
   const overflowBody = await readJson(overflow);
-  assert.match(overflowBody.message, new RegExp(`Cannot create more than ${MAX_CONTEXTS}`));
+  assert.match(
+    overflowBody.message,
+    new RegExp(`Cannot create more than ${MAX_CONTEXTS}`),
+  );
 });
 
 test("execute() result shape: context.snapshot populated, workspace diff reports the write", async () => {
@@ -227,12 +282,22 @@ test("execute() result shape: context.snapshot populated, workspace diff reports
   // pages even though a snapshot was taken.
   await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   const res = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: writeCmd("/workspace/out.txt", "hi"), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: writeCmd("/workspace/out.txt", "hi"),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(res.ok, true);
@@ -257,7 +322,12 @@ test("eviction: a second InterpreterServer over the same storage restores from c
 
   const first = await server1.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(first.result.results[0].text, "1");
@@ -268,10 +338,19 @@ test("eviction: a second InterpreterServer over the same storage restores from c
   const server2 = makeServer({ db, engine });
   const second = await server2.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
-  assert.equal(second.result.results[0].text, "2", "the counter survived the restore from chunks");
+  assert.equal(
+    second.result.results[0].text,
+    "2",
+    "the counter survived the restore from chunks",
+  );
 });
 
 test("a stored snapshot with a stale build boots fresh instead of restoring", async () => {
@@ -281,17 +360,31 @@ test("a stored snapshot with a stale build boots fresh instead of restoring", as
   await createContext(server1, "ctx-1");
   await server1.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
 
   const server2 = makeServer({ db, engine: makeEngine({ build: "build-b" }) });
   const res = await server2.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
-  assert.equal(res.result.results[0].text, "1", "booted fresh: counter did not continue from the old build's snapshot");
+  assert.equal(
+    res.result.results[0].text,
+    "1",
+    "booted fresh: counter did not continue from the old build's snapshot",
+  );
   assert.equal(res.result.context.snapshot.build, "build-b");
 });
 
@@ -302,7 +395,12 @@ test("an ExecutionLimitError outcome skips the snapshot for that round and keeps
 
   const first = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   const snapshotAfterFirst = first.result.context.snapshot;
@@ -310,7 +408,12 @@ test("an ExecutionLimitError outcome skips the snapshot for that round and keeps
 
   const limited = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: limitCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: limitCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(limited.result.error.name, "ExecutionLimitError");
@@ -328,10 +431,19 @@ test("an ExecutionLimitError outcome skips the snapshot for that round and keeps
   // fresh boot's counter alone).
   const after = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
-  assert.equal(after.result.results[0].text, "3", "the resident instance was kept, not rebooted from the stale snapshot");
+  assert.equal(
+    after.result.results[0].text,
+    "3",
+    "the resident instance was kept, not rebooted from the stale snapshot",
+  );
 });
 
 test("instance.invalid drops the resident even when the error isn't ExecutionLimitError", async () => {
@@ -341,12 +453,22 @@ test("instance.invalid drops the resident even when the error isn't ExecutionLim
 
   await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   const invalidated = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: invalidateCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: invalidateCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(invalidated.result.error.name, "EngineError");
@@ -364,10 +486,19 @@ test("instance.invalid drops the resident even when the error isn't ExecutionLim
   // state the invalidate() call itself produced.
   const after = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: inc(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: inc(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
-  assert.equal(after.result.results[0].text, "2", "restored from the last good snapshot (counter 1), then incremented");
+  assert.equal(
+    after.result.results[0].text,
+    "2",
+    "restored from the last good snapshot (counter 1), then incremented",
+  );
 });
 
 test("a guest error rolls the workspace mirror back", async () => {
@@ -377,7 +508,12 @@ test("a guest error rolls the workspace mirror back", async () => {
 
   await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: writeCmd("/workspace/before.txt", "before"), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: writeCmd("/workspace/before.txt", "before"),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   sandbox.workspace.write("/workspace/before.txt", "/workspace", "before");
@@ -406,7 +542,12 @@ test("executeInContext against a missing context id -> { ok: false, body.code: C
   const sandbox = makeSandboxSide();
   const res = await server.executeInContext(
     KEY,
-    { contextId: "does-not-exist", code: readCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "does-not-exist",
+      code: readCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(res.ok, false);
@@ -416,13 +557,23 @@ test("executeInContext against a missing context id -> { ok: false, body.code: C
 
 test("an invalid interpreter key -> 400, over both fetch() and executeInContext()", async () => {
   const server = makeServer();
-  const badFetch = await server.fetch(httpRequest("POST", "/contexts", { key: "not a valid key!", body: { id: "x" } }));
+  const badFetch = await server.fetch(
+    httpRequest("POST", "/contexts", {
+      key: "not a valid key!",
+      body: { id: "x" },
+    }),
+  );
   assert.equal(badFetch.status, 400);
 
   const sandbox = makeSandboxSide();
   const badRpc = await server.executeInContext(
     "not a valid key!",
-    { contextId: "ctx-1", code: readCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: readCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(badRpc.ok, false);
@@ -437,7 +588,9 @@ test("DELETE / wipes storage: a context created before it is gone after", async 
   assert.equal(del.status, 200);
   assert.deepEqual(await readJson(del), { success: true });
 
-  const deleteCtx = await server.fetch(httpRequest("DELETE", "/contexts/ctx-1"));
+  const deleteCtx = await server.fetch(
+    httpRequest("DELETE", "/contexts/ctx-1"),
+  );
   assert.equal(deleteCtx.status, 404);
   const body = await readJson(deleteCtx);
   assert.equal(body.code, "CONTEXT_NOT_FOUND");
@@ -452,8 +605,14 @@ test("alarm() destroys once the idle TTL has passed", async () => {
   await new Promise((resolve) => setTimeout(resolve, 20));
   await server.alarm();
 
-  const deleteCtx = await server.fetch(httpRequest("DELETE", "/contexts/ctx-1"));
-  assert.equal(deleteCtx.status, 404, "the context is gone: alarm() destroyed the interpreter");
+  const deleteCtx = await server.fetch(
+    httpRequest("DELETE", "/contexts/ctx-1"),
+  );
+  assert.equal(
+    deleteCtx.status,
+    404,
+    "the context is gone: alarm() destroyed the interpreter",
+  );
 });
 
 test("workspace reconciliation pulls only missing paths via getFiles, and rejects an unrequested path", async () => {
@@ -465,32 +624,58 @@ test("workspace reconciliation pulls only missing paths via getFiles, and reject
 
   const first = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: readCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: readCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(first.ok, true);
   assert.equal(sandbox.getFilesCalls.length, 1);
-  assert.deepEqual(sandbox.getFilesCalls[0].slice().sort(), ["/workspace/a.txt", "/workspace/b.txt"]);
+  assert.deepEqual(sandbox.getFilesCalls[0].slice().sort(), [
+    "/workspace/a.txt",
+    "/workspace/b.txt",
+  ]);
 
   sandbox.getFilesCalls.length = 0;
   sandbox.workspace.write("/workspace/c.txt", "/workspace", "c");
   const second = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: readCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: readCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     sandbox.getFiles,
   );
   assert.equal(second.ok, true);
-  assert.deepEqual(sandbox.getFilesCalls, [["/workspace/c.txt"]], "only the newly-changed path was pulled");
+  assert.deepEqual(
+    sandbox.getFilesCalls,
+    [["/workspace/c.txt"]],
+    "only the newly-changed path was pulled",
+  );
 
   // A getFiles that answers with a path nobody asked for is rejected outright.
   sandbox.workspace.write("/workspace/d.txt", "/workspace", "d");
   const untrustedGetFiles = async (paths) => [
     ...(await sandbox.getFiles(paths)),
-    { path: "/workspace/b.txt", data: new TextEncoder().encode("tampered"), updatedAt: Date.now() },
+    {
+      path: "/workspace/b.txt",
+      data: new TextEncoder().encode("tampered"),
+      updatedAt: Date.now(),
+    },
   ];
   const rejected = await server.executeInContext(
     KEY,
-    { contextId: "ctx-1", code: readCmd(), envVars: {}, workspace: sandbox.manifestArgs() },
+    {
+      contextId: "ctx-1",
+      code: readCmd(),
+      envVars: {},
+      workspace: sandbox.manifestArgs(),
+    },
     untrustedGetFiles,
   );
   assert.equal(rejected.ok, false);

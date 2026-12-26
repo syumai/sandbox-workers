@@ -10,9 +10,10 @@ import {
 } from "@sandbox-workers/core";
 
 // A minimal helper to assert two types are exactly equal.
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
-  ? true
-  : false;
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
+    ? true
+    : false;
 type Expect<T extends true> = T;
 
 interface Env {
@@ -29,7 +30,9 @@ type _CheckServiceBindingNameEnv = Expect<
 >;
 
 // `ServiceBindingName<AnyEnv>` degrades to plain `string`.
-type _CheckServiceBindingNameAnyEnv = Expect<Equal<ServiceBindingName<AnyEnv>, string>>;
+type _CheckServiceBindingNameAnyEnv = Expect<
+  Equal<ServiceBindingName<AnyEnv>, string>
+>;
 
 declare const context: CodeContext;
 declare const ns: DurableObjectNamespace;
@@ -41,12 +44,15 @@ declare const ns: DurableObjectNamespace;
 // `@ts-expect-error` calls in `createContexts`/`runCodeChecks` are the real
 // assertion that the narrowing took effect; this annotation just confirms
 // `getSandbox<Env>()`'s result is at least assignable to the narrowed shape.
-const typedSandbox: SandboxClient<"PYTHON" | "JAVASCRIPT"> = getSandbox<Env>(ns, "s");
+const typedSandbox: SandboxClient<"PYTHON" | "JAVASCRIPT"> = getSandbox<Env>(
+  ns,
+  "s",
+);
 
 // Plain `getSandbox()` (no `Env`) keeps today's `string` behavior.
 const untypedSandbox: SandboxClient<string> = getSandbox(ns, "s");
 
-async function createContexts() {
+export async function createContexts() {
   // Valid binding names type-check.
   await typedSandbox.interpreter.createCodeContext({ binding: "PYTHON" });
   await typedSandbox.interpreter.createCodeContext({ binding: "JAVASCRIPT" });
@@ -60,7 +66,7 @@ async function createContexts() {
   await typedSandbox.interpreter.createCodeContext({ binding: "Sandbox" });
 }
 
-async function runCodeChecks() {
+export async function runCodeChecks() {
   // Valid binding name type-checks.
   await typedSandbox.interpreter.runCode("1+1", { binding: "PYTHON" });
 
@@ -72,7 +78,7 @@ async function runCodeChecks() {
   await typedSandbox.interpreter.runCode("1+1", { context });
 }
 
-async function untypedAcceptsAnyString() {
+export async function untypedAcceptsAnyString() {
   // Without an `Env` type argument, `binding` is plain `string` -- any
   // string type-checks, exactly as before this feature existed.
   await untypedSandbox.interpreter.createCodeContext({ binding: "ANYTHING" });

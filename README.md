@@ -121,7 +121,9 @@ One sandbox can hold contexts of several languages at once, all sharing the same
 
 ## Develop the Playground
 
-Use Node.js 24 or later for development and tests (the Perl engine uses WebAssembly memory64) and pnpm 10.34.10.
+Use Node.js 26.15.1 (pinned in `.node-version`) and pnpm 12.31.0. CI also tests on Node.js 24 (24.11+). The Perl engine uses WebAssembly memory64.
+
+The workspace uses [Vite+](https://viteplus.dev/) for task orchestration, UI builds, runtime bundling, tests, formatting, and linting. With a global `vp`, use `vp install --frozen-lockfile` and `vp run dev`. The pnpm scripts below use the workspace version of Vite+.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -135,11 +137,14 @@ pnpm run dev
 pnpm run build:ui        # UI changes
 pnpm run build:packages  # Host/core changes; no Wasm rebuild
 pnpm run build:languages # Download, verify, and instrument all four engines
-pnpm run check
-pnpm test
+pnpm run check          # Vite+ formatting, linting and TypeScript checks
+pnpm test               # Vitest via Vite+
+pnpm run fmt            # Format project code with Oxfmt
 pnpm run test:http      # HTTP checks for all four languages; requires a running Playground
 pnpm run dry-run        # Rebuild and inspect all five Workers without deploying
 ```
+
+Use `vp run build` for the complete build, including Wasm and docs. `vp build` builds just the UI. Use `vp run test` to compile the shared packages before running Vitest. After building, use `vp test` for watch mode.
 
 The Playground uses the [Cloudflare CLI](https://developers.cloudflare.com/cf/) from each workspace under `deploy/`. Each Worker has its own `cloudflare.config.ts`. Wrangler handles bundling, including the gateway assets and the engines' binary modules. Keep the development ports 8787–8791 and inspector ports 19230–19234 free. Wait for all four services to connect before running the HTTP tests.
 

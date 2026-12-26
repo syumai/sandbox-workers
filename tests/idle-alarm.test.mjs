@@ -4,7 +4,7 @@
 // packages/interpreter/src/server.ts) -- see docs/snapshot-cost-design.md,
 // "Alarm policy". Run `pnpm --filter @sandbox-workers/core build` first;
 // this imports the built package, not the TypeScript source.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { IdleAlarm } from "../packages/core/dist/index.js";
 
@@ -79,7 +79,11 @@ test("a disabled ttl (0) never arms and clears any existing alarm", async () => 
   let rearmCount = 0;
   const result = await idleAlarm.touch(() => rearmCount++);
   assert.equal(result, null);
-  assert.equal(rearmCount, 0, "onRearm must not be called when expiry is disabled");
+  assert.equal(
+    rearmCount,
+    0,
+    "onRearm must not be called when expiry is disabled",
+  );
   assert.equal(storage.calls.deleteAlarm, 1);
   assert.equal(storage.current, null);
 });
@@ -91,7 +95,11 @@ test("a disabled ttl (0) is a no-op when nothing was armed", async () => {
     throw new Error("must not be called");
   });
   assert.equal(result, null);
-  assert.equal(storage.calls.deleteAlarm, 0, "no need to delete an alarm that was never armed");
+  assert.equal(
+    storage.calls.deleteAlarm,
+    0,
+    "no need to delete an alarm that was never armed",
+  );
 });
 
 test("onAlarm(): destroys when the persisted lastUsed + ttl is in the past", async () => {
@@ -129,8 +137,16 @@ test("reset() clears the in-memory cache, so the next touch() re-reads storage",
   const idleAlarm = new IdleAlarm(storage, 100_000);
   await idleAlarm.touch(() => {}); // cold start: falls back to storage.getAlarm() once
   await idleAlarm.touch(() => {}); // cached: no further read
-  assert.equal(storage.calls.getAlarm, 1, "the in-memory cache avoids a storage read once armed");
+  assert.equal(
+    storage.calls.getAlarm,
+    1,
+    "the in-memory cache avoids a storage read once armed",
+  );
   idleAlarm.reset();
   await idleAlarm.touch(() => {});
-  assert.equal(storage.calls.getAlarm, 2, "reset() forces the next touch() to fall back to storage.getAlarm() again");
+  assert.equal(
+    storage.calls.getAlarm,
+    2,
+    "reset() forces the next touch() to fall back to storage.getAlarm() again",
+  );
 });

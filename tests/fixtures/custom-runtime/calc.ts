@@ -39,12 +39,20 @@ function tokenize(source: string): Token[] {
       const start = i + 4;
       let j = start;
       while (j < source.length && /[A-Za-z0-9_]/.test(source[j])) j++;
-      if (j === start) throw new CalcError(`Expected a name after 'env.' at position ${i}`);
+      if (j === start)
+        throw new CalcError(`Expected a name after 'env.' at position ${i}`);
       tokens.push({ kind: "env", name: source.slice(start, j) });
       i = j;
       continue;
     }
-    if (ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "(" || ch === ")") {
+    if (
+      ch === "+" ||
+      ch === "-" ||
+      ch === "*" ||
+      ch === "/" ||
+      ch === "(" ||
+      ch === ")"
+    ) {
       tokens.push({ kind: "op", value: ch });
       i++;
       continue;
@@ -73,16 +81,21 @@ function evaluate(tokens: Token[], envVars: Record<string, string>): number {
     if (t.kind === "env") {
       pos++;
       const raw = envVars[t.name];
-      if (raw === undefined) throw new CalcError(`Unknown env var 'env.${t.name}'`);
+      if (raw === undefined)
+        throw new CalcError(`Unknown env var 'env.${t.name}'`);
       const n = Number(raw);
-      if (!Number.isFinite(n)) throw new CalcError(`env.${t.name} is not a number: ${JSON.stringify(raw)}`);
+      if (!Number.isFinite(n))
+        throw new CalcError(
+          `env.${t.name} is not a number: ${JSON.stringify(raw)}`,
+        );
       return n;
     }
     if (t.kind === "op" && t.value === "(") {
       pos++;
       const value = parseExpr();
       const close = peek();
-      if (!close || close.kind !== "op" || close.value !== ")") throw new CalcError("Expected ')'");
+      if (!close || close.kind !== "op" || close.value !== ")")
+        throw new CalcError("Expected ')'");
       pos++;
       return value;
     }
@@ -131,7 +144,8 @@ function evaluate(tokens: Token[], envVars: Record<string, string>): number {
 
   if (tokens.length === 0) throw new CalcError("Empty program");
   const result = parseExpr();
-  if (pos !== tokens.length) throw new CalcError(`Unexpected trailing input at token ${pos}`);
+  if (pos !== tokens.length)
+    throw new CalcError(`Unexpected trailing input at token ${pos}`);
   return result;
 }
 

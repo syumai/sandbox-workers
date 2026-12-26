@@ -6,7 +6,13 @@
 // `packages/python/src/engine.mjs` and `packages/perl/src/engine.mjs`.
 // Exported (together with `./protobuf.js`) from
 // `@sandbox-workers/interpreter/wasmify`.
-import { createWasi, budget, ExecutionLimitError, hasOpenGuestFds, type WasiHost } from "../wasi.js";
+import {
+  createWasi,
+  budget,
+  ExecutionLimitError,
+  hasOpenGuestFds,
+  type WasiHost,
+} from "../wasi.js";
 import { memoryPageCount, writePage } from "../snapshot.js";
 import { invoke, invoke64 } from "./protobuf.js";
 import type {
@@ -59,7 +65,11 @@ export interface WasmifyDriver {
   sessionExecute(
     ctx: WasmifyContext,
     args: { code: string; cwd: string; envVars: Record<string, string> },
-  ): { results: EngineOutcome["results"]; error?: EngineOutcome["error"]; cwd?: string };
+  ): {
+    results: EngineOutcome["results"];
+    error?: EngineOutcome["error"];
+    cwd?: string;
+  };
   /** One stateless run (the old runEmbedded body after init): returns `{ results, error? }`. */
   runOnce(
     ctx: WasmifyContext,
@@ -86,15 +96,24 @@ export function runWasmify(
   limits: Pick<EngineLimits, "fuel">,
 ): EngineOutcome {
   const meter = budget(limits.fuel);
-  const host = createWasi(module, archive, meter, payload.envVars ?? {}, null, { memory64: driver.memory64 });
+  const host = createWasi(module, archive, meter, payload.envVars ?? {}, null, {
+    memory64: driver.memory64,
+  });
   const instance = new WebAssembly.Instance(module, host.imports);
   host.wasi.initialize(instance as any);
   (instance.exports as any).wasm_init();
-  const handle = (driver.memory64 ? invoke64 : invoke)(instance, driver.initMethod, [[1, "/stdlib"]])[1] as bigint;
+  const handle = (driver.memory64 ? invoke64 : invoke)(
+    instance,
+    driver.initMethod,
+    [[1, "/stdlib"]],
+  )[1] as bigint;
   if (!handle) throw new Error("Interpreter initialization failed");
 
   const ctx: WasmifyContext = { instance, handle, host };
-  const { results, error } = driver.runOnce(ctx, { code: payload.code, envVars: payload.envVars ?? {} });
+  const { results, error } = driver.runOnce(ctx, {
+    code: payload.code,
+    envVars: payload.envVars ?? {},
+  });
   checkResultLimit(results);
   return {
     logs: host.logs,
@@ -147,12 +166,20 @@ function buildWasmifySessionApi(
     snapshot() {
       return { handle: ctx.handle, extra: {}, memory: memoryOf(ctx.instance) };
     },
-    execute(payload: { code: string; envVars: Record<string, string> }): SessionOutcome {
-      if (invalid) throw new Error("This session instance has been invalidated");
+    execute(payload: {
+      code: string;
+      envVars: Record<string, string>;
+    }): SessionOutcome {
+      if (invalid)
+        throw new Error("This session instance has been invalidated");
       meter.reset(fuel);
       ctx.host.resetLogs();
       try {
-        const { results, error, cwd: reportedCwd } = driver.sessionExecute(ctx, {
+        const {
+          results,
+          error,
+          cwd: reportedCwd,
+        } = driver.sessionExecute(ctx, {
           code: payload.code,
           cwd,
           envVars: payload.envVars ?? {},
@@ -166,7 +193,10 @@ function buildWasmifySessionApi(
         try {
           if (reportedCwd) {
             const info = workspace.stat(reportedCwd, "/workspace");
-            cwd = info.type === "directory" ? workspace.normalize(reportedCwd, "/workspace").absolute : "/workspace";
+            cwd =
+              info.type === "directory"
+                ? workspace.normalize(reportedCwd, "/workspace").absolute
+                : "/workspace";
           }
         } catch {
           cwd = "/workspace";
@@ -186,14 +216,21 @@ function buildWasmifySessionApi(
         try {
           usage = meter.usage(memoryOf(ctx.instance));
         } catch {
-          usage = { fuelConsumed: fuel, fuelLimit: fuel, memoryBytes: memoryOf(ctx.instance).buffer.byteLength };
+          usage = {
+            fuelConsumed: fuel,
+            fuelLimit: fuel,
+            memoryBytes: memoryOf(ctx.instance).buffer.byteLength,
+          };
         }
         return {
           logs: ctx.host.logs,
           results: [],
           error: {
             name: limited ? "ExecutionLimitError" : "EngineError",
-            message: err instanceof Error ? err.message.slice(0, 2048) : "Execution failed",
+            message:
+              err instanceof Error
+                ? err.message.slice(0, 2048)
+                : "Execution failed",
             traceback: [],
           },
           cwd,
@@ -223,13 +260,24 @@ export function bootWasmifySession(
   const instance = new WebAssembly.Instance(module, host.imports);
   host.wasi.initialize(instance as any);
   (instance.exports as any).wasm_init();
-  const handle = (driver.memory64 ? invoke64 : invoke)(instance, driver.initMethod, [[1, "/stdlib"]])[1] as bigint;
+  const handle = (driver.memory64 ? invoke64 : invoke)(
+    instance,
+    driver.initMethod,
+    [[1, "/stdlib"]],
+  )[1] as bigint;
   if (!handle) throw new Error("Interpreter initialization failed");
 
   const ctx: WasmifyContext = { instance, handle, host };
   driver.evaluate(ctx, driver.sessionBoot);
 
-  return buildWasmifySessionApi(ctx, driver, meter, limits.fuel, workspace, cwd);
+  return buildWasmifySessionApi(
+    ctx,
+    driver,
+    meter,
+    limits.fuel,
+    workspace,
+    cwd,
+  );
 }
 
 // Restores a session from a previous .snapshot() (see ../server.js):
@@ -255,7 +303,7 @@ export function restoreWasmifySession(
   const instance = new WebAssembly.Instance(module, host.imports);
   (host.wasi as any).inst = instance;
 
-  const { handle, memoryPages, readPage: readSnapshotPage } = snapshot;
+  const { handle, memoryPages } = snapshot;
   const memory = memoryOf(instance);
   const currentPages = memoryPageCount(memory);
   if (memoryPages > currentPages) {
@@ -264,12 +312,19 @@ export function restoreWasmifySession(
     else memory.grow(delta);
   }
   for (let page = 0; page < memoryPages; page++) {
-    const data = readSnapshotPage(page);
+    const data = snapshot.readPage(page);
     if (data) writePage(memory, page, data);
   }
 
   const ctx: WasmifyContext = { instance, handle, host };
   driver.afterRestore?.(ctx);
 
-  return buildWasmifySessionApi(ctx, driver, meter, limits.fuel, workspace, cwd);
+  return buildWasmifySessionApi(
+    ctx,
+    driver,
+    meter,
+    limits.fuel,
+    workspace,
+    cwd,
+  );
 }

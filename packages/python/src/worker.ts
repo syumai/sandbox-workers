@@ -1,8 +1,15 @@
 import wasm from "./engine.wasm";
 import archive from "./stdlib.bin";
 import build from "./engine-build.json";
-import { defineInterpreterRuntime, type Engine } from "@sandbox-workers/interpreter";
-import { runWasmify, bootWasmifySession, restoreWasmifySession } from "@sandbox-workers/interpreter/wasmify";
+import {
+  defineInterpreterRuntime,
+  type Engine,
+} from "@sandbox-workers/interpreter";
+import {
+  runWasmify,
+  bootWasmifySession,
+  restoreWasmifySession,
+} from "@sandbox-workers/interpreter/wasmify";
 import { pythonRuntime } from "./metadata.js";
 import { pythonDriver } from "./engine.mjs";
 
@@ -11,11 +18,26 @@ const engine: Engine = {
   engineName: pythonRuntime.engine,
   build: build.sha256,
   limits: pythonRuntime.limits,
-  run: (payload) => runWasmify(wasm, archive, pythonDriver, payload, pythonRuntime.limits),
+  run: (payload) =>
+    runWasmify(wasm, archive, pythonDriver, payload, pythonRuntime.limits),
   sessions: {
-    boot: (options) => bootWasmifySession(wasm, archive, pythonDriver, options, pythonRuntime.limits),
+    boot: (options) =>
+      bootWasmifySession(
+        wasm,
+        archive,
+        pythonDriver,
+        options,
+        pythonRuntime.limits,
+      ),
     restore: (options, snapshot) =>
-      restoreWasmifySession(wasm, archive, pythonDriver, options, snapshot, pythonRuntime.limits),
+      restoreWasmifySession(
+        wasm,
+        archive,
+        pythonDriver,
+        options,
+        snapshot,
+        pythonRuntime.limits,
+      ),
   },
 };
 

@@ -32,7 +32,11 @@ export class WorkspaceError extends Error {
   // (e.g. FileTooLargeError's `maxSize`/`actualSize`) for _files to merge
   // into the context it passes to errnoErrorResponse.
   details?: Record<string, unknown>;
-  constructor(code: string, message?: string, details?: Record<string, unknown>) {
+  constructor(
+    code: string,
+    message?: string,
+    details?: Record<string, unknown>,
+  ) {
     super(message || code);
     this.name = "WorkspaceError";
     this.code = code;
@@ -42,7 +46,10 @@ export class WorkspaceError extends Error {
 
 export type Encoding = "utf-8" | "base64";
 
-function toBytes(content: string | Uint8Array, encoding?: Encoding): Uint8Array {
+function toBytes(
+  content: string | Uint8Array,
+  encoding?: Encoding,
+): Uint8Array {
   if (content instanceof Uint8Array) return content;
   if (encoding === "base64") {
     let binary: string;
@@ -61,7 +68,8 @@ function toBytes(content: string | Uint8Array, encoding?: Encoding): Uint8Array 
 function fromBytes(bytes: Uint8Array, encoding?: Encoding): string {
   if (encoding === "base64") {
     let binary = "";
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    for (let i = 0; i < bytes.length; i++)
+      binary += String.fromCharCode(bytes[i]);
     return btoa(binary);
   }
   return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
@@ -91,7 +99,10 @@ export function hashBytes(bytes: Uint8Array): string {
     h2 = (h2 + bytes[i]) >>> 0;
     h2 = Math.imul(h2, 0x85ebca6b);
   }
-  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+  return (
+    (h1 >>> 0).toString(16).padStart(8, "0") +
+    (h2 >>> 0).toString(16).padStart(8, "0")
+  );
 }
 
 // Upgrades a plain File/Directory (created by the WASI shim's own
@@ -111,7 +122,10 @@ function upgrade(entry: Inode): Inode {
 
 export class WorkspaceFile extends File {
   updatedAt: number;
-  constructor(data: ArrayBuffer | SharedArrayBuffer | Uint8Array | Array<number>, options?: Partial<{ readonly: boolean; updatedAt: number }>) {
+  constructor(
+    data: ArrayBuffer | SharedArrayBuffer | Uint8Array | Array<number>,
+    options?: Partial<{ readonly: boolean; updatedAt: number }>,
+  ) {
     super(data, options);
     this.updatedAt = options?.updatedAt ?? Date.now();
   }
@@ -129,7 +143,10 @@ export class WorkspaceFile extends File {
   // call, so byte-cap enforcement and `updatedAt` tracking still hold if
   // anything ever calls these directly on a WorkspaceFile.
   fd_write(data: Uint8Array): { ret: number; nwritten: number } {
-    if (!this.readonly && this.data.byteLength + data.byteLength > LIMITS.MAX_FILE_BYTES)
+    if (
+      !this.readonly &&
+      this.data.byteLength + data.byteLength > LIMITS.MAX_FILE_BYTES
+    )
       return { ret: 22 /* ERRNO_FBIG */, nwritten: 0 };
     if (this.readonly) return { ret: 8 /* ERRNO_BADF */, nwritten: 0 };
     const merged = new Uint8Array(this.data.byteLength + data.byteLength);
@@ -139,8 +156,14 @@ export class WorkspaceFile extends File {
     this.touch();
     return { ret: 0, nwritten: data.byteLength };
   }
-  fd_pwrite(data: Uint8Array, offset: bigint): { ret: number; nwritten: number } {
-    if (!this.readonly && Number(offset) + data.byteLength > LIMITS.MAX_FILE_BYTES)
+  fd_pwrite(
+    data: Uint8Array,
+    offset: bigint,
+  ): { ret: number; nwritten: number } {
+    if (
+      !this.readonly &&
+      Number(offset) + data.byteLength > LIMITS.MAX_FILE_BYTES
+    )
       return { ret: 22 /* ERRNO_FBIG */, nwritten: 0 };
     if (this.readonly) return { ret: 8 /* ERRNO_BADF */, nwritten: 0 };
     if (offset + BigInt(data.byteLength) > BigInt(this.data.byteLength)) {
@@ -153,7 +176,7 @@ export class WorkspaceFile extends File {
     return { ret: 0, nwritten: data.byteLength };
   }
   fd_filestat_set_size(size: bigint): number {
-    if (Number(size) > LIMITS.MAX_FILE_BYTES) return 22 /* ERRNO_FBIG */;
+    if (Number(size) > LIMITS.MAX_FILE_BYTES) return 22; /* ERRNO_FBIG */
     if (this.data.byteLength > Number(size)) {
       this.data = this.data.slice(0, Number(size));
     } else {
@@ -165,16 +188,22 @@ export class WorkspaceFile extends File {
     return 0;
   }
 }
-(WorkspaceFile.prototype as unknown as Record<symbol, boolean>)[WORKSPACE_TAG] = true;
+(WorkspaceFile.prototype as unknown as Record<symbol, boolean>)[WORKSPACE_TAG] =
+  true;
 
 export class WorkspaceDirectory extends Directory {
-  create_entry_for_path(path_str: string, is_dir: boolean): { ret: number; entry: Inode | null } {
+  create_entry_for_path(
+    path_str: string,
+    is_dir: boolean,
+  ): { ret: number; entry: Inode | null } {
     const result = super.create_entry_for_path(path_str, is_dir);
     if (result.entry) upgrade(result.entry);
     return result;
   }
 }
-(WorkspaceDirectory.prototype as unknown as Record<symbol, boolean>)[WORKSPACE_TAG] = true;
+(WorkspaceDirectory.prototype as unknown as Record<symbol, boolean>)[
+  WORKSPACE_TAG
+] = true;
 
 export interface ReadOptions {
   encoding?: Encoding;
@@ -299,13 +328,20 @@ export class Workspace {
   }
 
   private assertEnabled(): void {
-    if (this.disabled) throw new WorkspaceError("EACCES", "File API is disabled for this sandbox");
+    if (this.disabled)
+      throw new WorkspaceError(
+        "EACCES",
+        "File API is disabled for this sandbox",
+      );
   }
 
   // Resolves `path` (absolute under /workspace, or relative to `cwd`, an
   // absolute path itself under /workspace) into path segments relative to
   // the workspace root, rejecting any escape above /workspace with EACCES.
-  normalize(path: string, cwd: string): { segments: string[]; absolute: string } {
+  normalize(
+    path: string,
+    cwd: string,
+  ): { segments: string[]; absolute: string } {
     if (typeof path !== "string" || path.length === 0)
       throw new WorkspaceError("ENOENT", "Path is required");
     const base = path.startsWith("/") ? path : `${cwd}/${path}`;
@@ -314,7 +350,10 @@ export class Workspace {
       if (seg === "" || seg === ".") continue;
       if (seg === "..") {
         if (parts.length === 0)
-          throw new WorkspaceError("EACCES", `Path escapes /workspace: ${path}`);
+          throw new WorkspaceError(
+            "EACCES",
+            `Path escapes /workspace: ${path}`,
+          );
         parts.pop();
         continue;
       }
@@ -325,14 +364,17 @@ export class Workspace {
     const segments = parts.slice(1);
     return {
       segments,
-      absolute: segments.length ? `/workspace/${segments.join("/")}` : "/workspace",
+      absolute: segments.length
+        ? `/workspace/${segments.join("/")}`
+        : "/workspace",
     };
   }
 
   private _lookup(segments: string[]): Inode | undefined {
     let node: Inode = this.root;
     for (const seg of segments) {
-      if (!(node instanceof Directory)) throw new WorkspaceError("ENOTDIR", "Not a directory");
+      if (!(node instanceof Directory))
+        throw new WorkspaceError("ENOTDIR", "Not a directory");
       const child = node.contents.get(seg);
       if (!child) return undefined;
       node = child;
@@ -345,8 +387,10 @@ export class Workspace {
     for (let i = 0; i < segments.length - 1; i++) {
       const seg = segments[i];
       const child = dir.contents.get(seg);
-      if (!child) throw new WorkspaceError("ENOENT", "No such file or directory");
-      if (!(child instanceof Directory)) throw new WorkspaceError("ENOTDIR", "Not a directory");
+      if (!child)
+        throw new WorkspaceError("ENOENT", "No such file or directory");
+      if (!(child instanceof Directory))
+        throw new WorkspaceError("ENOTDIR", "Not a directory");
       dir = child;
     }
     return dir;
@@ -380,9 +424,11 @@ export class Workspace {
     this.assertEnabled();
     const encoding = options.encoding ?? "utf-8";
     const { segments } = this.normalize(path, cwd);
-    const node = segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
+    const node =
+      segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
     if (!node) throw new WorkspaceError("ENOENT", `No such file: ${path}`);
-    if (node instanceof Directory) throw new WorkspaceError("EISDIR", `Is a directory: ${path}`);
+    if (node instanceof Directory)
+      throw new WorkspaceError("EISDIR", `Is a directory: ${path}`);
     const file = node as WorkspaceFile;
     const bytes = file.data;
     return {
@@ -398,17 +444,27 @@ export class Workspace {
   // by the RPC wire format (docs/sandbox-1-0-design.md, "Workspace mirror
   // and sync protocol"), where file contents travel as `Uint8Array` directly
   // rather than as a JSON string.
-  readBytes(path: string, cwd: string): { data: Uint8Array; updatedAt: number } {
+  readBytes(
+    path: string,
+    cwd: string,
+  ): { data: Uint8Array; updatedAt: number } {
     this.assertEnabled();
     const { segments } = this.normalize(path, cwd);
-    const node = segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
+    const node =
+      segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
     if (!node) throw new WorkspaceError("ENOENT", `No such file: ${path}`);
-    if (node instanceof Directory) throw new WorkspaceError("EISDIR", `Is a directory: ${path}`);
+    if (node instanceof Directory)
+      throw new WorkspaceError("EISDIR", `Is a directory: ${path}`);
     const file = node as WorkspaceFile;
     return { data: file.data, updatedAt: file.updatedAt ?? 0 };
   }
 
-  write(path: string, cwd: string, content: string | Uint8Array, options: WriteOptions = {}): WriteResult {
+  write(
+    path: string,
+    cwd: string,
+    content: string | Uint8Array,
+    options: WriteOptions = {},
+  ): WriteResult {
     this.assertEnabled();
     const encoding = options.encoding ?? "utf-8";
     const { segments } = this.normalize(path, cwd);
@@ -416,17 +472,24 @@ export class Workspace {
       throw new WorkspaceError("EISDIR", "Cannot write to the /workspace root");
     const bytes = toBytes(content, encoding);
     if (bytes.byteLength > LIMITS.MAX_FILE_BYTES)
-      throw new WorkspaceError("EFBIG", `File exceeds ${LIMITS.MAX_FILE_BYTES} bytes`, {
-        maxSize: LIMITS.MAX_FILE_BYTES,
-        actualSize: bytes.byteLength,
-      });
+      throw new WorkspaceError(
+        "EFBIG",
+        `File exceeds ${LIMITS.MAX_FILE_BYTES} bytes`,
+        {
+          maxSize: LIMITS.MAX_FILE_BYTES,
+          actualSize: bytes.byteLength,
+        },
+      );
     const parent = this._walkParent(segments);
     const name = segments.at(-1) as string;
     const existing = parent.contents.get(name);
     if (existing instanceof Directory)
       throw new WorkspaceError("EISDIR", `Is a directory: ${path}`);
     const previousSize = existing ? (existing as File).data.byteLength : 0;
-    if (this._totalBytes() - previousSize + bytes.byteLength > LIMITS.MAX_TOTAL_BYTES)
+    if (
+      this._totalBytes() - previousSize + bytes.byteLength >
+      LIMITS.MAX_TOTAL_BYTES
+    )
       throw new WorkspaceError("ENOSPC", "Workspace exceeds 16 MiB total");
     if (!existing && this._countEntries() >= LIMITS.MAX_ENTRIES)
       throw new WorkspaceError("ENOSPC", "Workspace exceeds 4096 entries");
@@ -434,7 +497,11 @@ export class Workspace {
     return { size: bytes.byteLength };
   }
 
-  mkdir(path: string, cwd: string, options: MkdirOptions = {}): Record<string, never> {
+  mkdir(
+    path: string,
+    cwd: string,
+    options: MkdirOptions = {},
+  ): Record<string, never> {
     this.assertEnabled();
     const { segments } = this.normalize(path, cwd);
     if (segments.length === 0) return {};
@@ -444,7 +511,10 @@ export class Workspace {
         let child = dir.contents.get(seg);
         if (!child) {
           if (this._countEntries() >= LIMITS.MAX_ENTRIES)
-            throw new WorkspaceError("ENOSPC", "Workspace exceeds 4096 entries");
+            throw new WorkspaceError(
+              "ENOSPC",
+              "Workspace exceeds 4096 entries",
+            );
           child = new WorkspaceDirectory(new Map());
           dir.contents.set(seg, child);
         } else if (!(child instanceof Directory)) {
@@ -470,7 +540,8 @@ export class Workspace {
   list(path: string, cwd: string, options: ListOptions = {}): ListResult {
     this.assertEnabled();
     const { segments, absolute } = this.normalize(path, cwd);
-    const node = segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
+    const node =
+      segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
     if (!node) throw new WorkspaceError("ENOENT", `No such directory: ${path}`);
     if (!(node instanceof Directory))
       throw new WorkspaceError("ENOTDIR", `Not a directory: ${path}`);
@@ -492,7 +563,11 @@ export class Workspace {
     return { entries };
   }
 
-  delete(path: string, cwd: string, options: DeleteOptions = {}): Record<string, never> {
+  delete(
+    path: string,
+    cwd: string,
+    options: DeleteOptions = {},
+  ): Record<string, never> {
     this.assertEnabled();
     const { segments } = this.normalize(path, cwd);
     if (segments.length === 0)
@@ -501,7 +576,12 @@ export class Workspace {
     try {
       parent = this._walkParent(segments);
     } catch (error) {
-      if (options.force && error instanceof WorkspaceError && error.code === "ENOENT") return {};
+      if (
+        options.force &&
+        error instanceof WorkspaceError &&
+        error.code === "ENOENT"
+      )
+        return {};
       throw error;
     }
     const name = segments.at(-1) as string;
@@ -529,19 +609,25 @@ export class Workspace {
     if (src.segments.length === 0)
       throw new WorkspaceError("EACCES", "Cannot rename the /workspace root");
     if (dst.segments.length === 0)
-      throw new WorkspaceError("EACCES", "Cannot rename onto the /workspace root");
+      throw new WorkspaceError(
+        "EACCES",
+        "Cannot rename onto the /workspace root",
+      );
     const srcParent = this._walkParent(src.segments);
     const srcName = src.segments.at(-1) as string;
     const node = srcParent.contents.get(srcName);
-    if (!node) throw new WorkspaceError("ENOENT", `No such file or directory: ${from}`);
+    if (!node)
+      throw new WorkspaceError("ENOENT", `No such file or directory: ${from}`);
     const dstParent = this._walkParent(dst.segments);
     const dstName = dst.segments.at(-1) as string;
     const existing = dstParent.contents.get(dstName);
     if (existing) {
       const srcIsDir = node instanceof Directory;
       const dstIsDir = existing instanceof Directory;
-      if (srcIsDir && !dstIsDir) throw new WorkspaceError("ENOTDIR", `Not a directory: ${to}`);
-      if (!srcIsDir && dstIsDir) throw new WorkspaceError("EISDIR", `Is a directory: ${to}`);
+      if (srcIsDir && !dstIsDir)
+        throw new WorkspaceError("ENOTDIR", `Not a directory: ${to}`);
+      if (!srcIsDir && dstIsDir)
+        throw new WorkspaceError("EISDIR", `Is a directory: ${to}`);
       if (dstIsDir && (existing as Directory).contents.size > 0)
         throw new WorkspaceError("ENOTEMPTY", `Directory not empty: ${to}`);
     }
@@ -554,7 +640,9 @@ export class Workspace {
     if (this.disabled) return { exists: false };
     try {
       const { segments } = this.normalize(path, cwd);
-      return { exists: segments.length === 0 || this._lookup(segments) !== undefined };
+      return {
+        exists: segments.length === 0 || this._lookup(segments) !== undefined,
+      };
     } catch {
       return { exists: false };
     }
@@ -563,8 +651,10 @@ export class Workspace {
   stat(path: string, cwd: string): StatResult {
     this.assertEnabled();
     const { segments } = this.normalize(path, cwd);
-    const node = segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
-    if (!node) throw new WorkspaceError("ENOENT", `No such file or directory: ${path}`);
+    const node =
+      segments.length === 0 ? (this.root as Inode) : this._lookup(segments);
+    if (!node)
+      throw new WorkspaceError("ENOENT", `No such file or directory: ${path}`);
     const isDir = node instanceof Directory;
     return {
       type: isDir ? "directory" : "file",
@@ -577,13 +667,15 @@ export class Workspace {
   // loader. `referrer` is informational: the engine already resolved `./`
   // and `../` against it before calling the host, so `spec` here only needs
   // interpreting relative to the workspace root.
-  moduleSource(spec: string, referrer: string): ModuleSourceResult {
-    void referrer;
+  moduleSource(spec: string, _referrer: string): ModuleSourceResult {
     if (this.disabled) return { ok: false };
     if (!/\.(m?js|json)$/i.test(spec)) return { ok: false };
     let segments: string[];
     try {
-      ({ segments } = this.normalize(spec.startsWith("/") ? spec : `/workspace/${spec}`, "/workspace"));
+      ({ segments } = this.normalize(
+        spec.startsWith("/") ? spec : `/workspace/${spec}`,
+        "/workspace",
+      ));
     } catch {
       return { ok: false };
     }
@@ -658,7 +750,11 @@ export class Workspace {
           walk(child, path);
         } else {
           const file = child as WorkspaceFile;
-          rows.push({ path, data: file.data, updatedAt: file.updatedAt ?? Date.now() });
+          rows.push({
+            path,
+            data: file.data,
+            updatedAt: file.updatedAt ?? Date.now(),
+          });
         }
       }
     };
@@ -685,7 +781,8 @@ export class Workspace {
   restoreFrom(rows: LoadRow[]): void {
     const fresh = Workspace.load(rows);
     this.root.contents.clear();
-    for (const [name, node] of fresh.root.contents) this.root.contents.set(name, node);
+    for (const [name, node] of fresh.root.contents)
+      this.root.contents.set(name, node);
   }
 
   // Ensures a WorkspaceDirectory exists at every path component of
@@ -713,7 +810,11 @@ export class Workspace {
   // directories (mirroring _ensureDirPath's no-limits-check policy) and
   // preserving the given `updatedAt` instead of stamping Date.now() (the
   // sync payload's `updatedAt` is the value the sending side already has).
-  private _putFile(absolute: string, bytes: Uint8Array, updatedAt: number): void {
+  private _putFile(
+    absolute: string,
+    bytes: Uint8Array,
+    updatedAt: number,
+  ): void {
     const { segments } = this.normalize(absolute, "/workspace");
     if (segments.length === 0) return;
     let dir: Directory = this.root;
@@ -728,7 +829,10 @@ export class Workspace {
       // `child` back to `Directory` here either.
       dir = child as Directory;
     }
-    dir.contents.set(segments.at(-1) as string, new WorkspaceFile(bytes, { updatedAt }));
+    dir.contents.set(
+      segments.at(-1) as string,
+      new WorkspaceFile(bytes, { updatedAt }),
+    );
   }
 
   // Removes whatever is at `absolute` (file or directory, with its
@@ -765,7 +869,8 @@ export class Workspace {
   // used instead, and `missing` is always empty.
   applySync(payload: ApplySyncPayload): ApplySyncResult {
     for (const dirPath of payload.dirs) this._ensureDirPath(dirPath);
-    for (const file of payload.files) this._putFile(file.path, toBytes(file.data, "base64"), file.updatedAt);
+    for (const file of payload.files)
+      this._putFile(file.path, toBytes(file.data, "base64"), file.updatedAt);
 
     if (payload.manifest) {
       const keep = new Set(Object.keys(payload.manifest));
@@ -778,7 +883,8 @@ export class Workspace {
         }
       };
       walkFiles(this.root, "/workspace");
-      for (const path of currentFiles) if (!keep.has(path)) this._removePath(path);
+      for (const path of currentFiles)
+        if (!keep.has(path)) this._removePath(path);
     } else if (payload.deleted) {
       for (const path of payload.deleted) this._removePath(path);
     }
@@ -828,7 +934,8 @@ export class Workspace {
       }
       const name = rel.at(-1) as string;
       if (row.data === null) {
-        if (!dir.contents.has(name)) dir.contents.set(name, new WorkspaceDirectory(new Map()));
+        if (!dir.contents.has(name))
+          dir.contents.set(name, new WorkspaceDirectory(new Map()));
         continue;
       }
       const raw = row.data;

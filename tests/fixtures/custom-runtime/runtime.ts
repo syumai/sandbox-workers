@@ -4,7 +4,10 @@
 // mirrors almost verbatim. Stateless-only: no `sessions`, no `Interpreter`
 // Durable Object export, matching this repo's own @sandbox-workers/ruby.
 // Used by tests/custom-runtime.mjs via worker.ts (the caller).
-import { defineInterpreterRuntime, type Engine } from "@sandbox-workers/interpreter";
+import {
+  defineInterpreterRuntime,
+  type Engine,
+} from "@sandbox-workers/interpreter";
 import { calc, CalcError } from "./calc.js";
 
 const engine: Engine = {
@@ -15,7 +18,10 @@ const engine: Engine = {
   run(payload) {
     try {
       const value = calc(payload.code, payload.envVars ?? {});
-      return { logs: { stdout: [], stderr: [] }, results: [{ text: String(value) }] };
+      return {
+        logs: { stdout: [], stderr: [] },
+        results: [{ text: String(value) }],
+      };
     } catch (error) {
       // Never throw for a guest-level error -- return it as outcome.error
       // instead (see the README's "The Engine contract").

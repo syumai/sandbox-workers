@@ -19,7 +19,11 @@ async function execute(language, id, body, status = 200) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  assert.equal(res.status, status, `execute ${language}/${id}: unexpected status`);
+  assert.equal(
+    res.status,
+    status,
+    `execute ${language}/${id}: unexpected status`,
+  );
   checks++;
   return res.json();
 }
@@ -30,7 +34,11 @@ async function files(language, id, body, status = 200) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  assert.equal(res.status, status, `files ${language}/${id}: unexpected status`);
+  assert.equal(
+    res.status,
+    status,
+    `files ${language}/${id}: unexpected status`,
+  );
   checks++;
   return res.json();
 }
@@ -41,7 +49,11 @@ async function createContext(language, id, body = {}, status = 201) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  assert.equal(res.status, status, `createContext ${language}/${id}: unexpected status`);
+  assert.equal(
+    res.status,
+    status,
+    `createContext ${language}/${id}: unexpected status`,
+  );
   checks++;
   return res.json();
 }
@@ -54,8 +66,14 @@ async function listContexts(language, id) {
 }
 
 async function deleteContext(language, id, contextId, status = 200) {
-  const res = await fetch(sandboxUrl(language, id, `/contexts/${contextId}`), { method: "DELETE" });
-  assert.equal(res.status, status, `deleteContext ${language}/${id}/${contextId}: unexpected status`);
+  const res = await fetch(sandboxUrl(language, id, `/contexts/${contextId}`), {
+    method: "DELETE",
+  });
+  assert.equal(
+    res.status,
+    status,
+    `deleteContext ${language}/${id}/${contextId}: unexpected status`,
+  );
   checks++;
   return res.json();
 }
@@ -66,7 +84,11 @@ async function setEnv(language, id, envVars, status = 200) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ envVars }),
   });
-  assert.equal(res.status, status, `setEnv ${language}/${id}: unexpected status`);
+  assert.equal(
+    res.status,
+    status,
+    `setEnv ${language}/${id}: unexpected status`,
+  );
   checks++;
   return res.json();
 }
@@ -104,7 +126,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 
 {
   const id = uniqueId("js-basic");
-  const r1 = await execute("javascript", id, { code: "var counter = 1; counter" });
+  const r1 = await execute("javascript", id, {
+    code: "var counter = 1; counter",
+  });
   assert.deepEqual(r1.results, [{ text: "1" }]);
   assert.equal(typeof r1.context.id, "string");
   assert.equal(r1.executionCount, 1);
@@ -114,7 +138,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   assert.equal(r2.context.executions, 2);
   // Context-less executes always resolve to the same default context.
   assert.equal(r1.context.id, r2.context.id);
-  console.log("javascript: variable persists across calls; default context is reused");
+  console.log(
+    "javascript: variable persists across calls; default context is reused",
+  );
 }
 
 {
@@ -145,7 +171,10 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     await execute("javascript", id, {
       code: 'fs.writeFileSync("/workspace/from-guest.txt", "hello from guest")',
     });
-    const readViaApi = await files("javascript", id, { op: "read", path: "/workspace/from-guest.txt" });
+    const readViaApi = await files("javascript", id, {
+      op: "read",
+      path: "/workspace/from-guest.txt",
+    });
     assert.equal(readViaApi.content, "hello from guest");
 
     await files("javascript", id, {
@@ -157,7 +186,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       code: 'fs.readFileSync("/workspace/from-api.txt", "utf8")',
     });
     assert.deepEqual(readViaGuest.results, [{ text: "'hello from api'" }]);
-    console.log("javascript: files written by guest/API are visible to each other");
+    console.log(
+      "javascript: files written by guest/API are visible to each other",
+    );
   } else {
     const writeDenied = await files(
       "javascript",
@@ -166,7 +197,12 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       403,
     );
     assert.equal(writeDenied.code, "NOT_SUPPORTED");
-    const listDenied = await files("javascript", id, { op: "list", path: "/workspace" }, 403);
+    const listDenied = await files(
+      "javascript",
+      id,
+      { op: "list", path: "/workspace" },
+      403,
+    );
     assert.equal(listDenied.code, "NOT_SUPPORTED");
 
     const writeAttempt = await execute("javascript", id, {
@@ -177,7 +213,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       code: '(() => { try { fs.readFileSync("/workspace/a.txt", "utf8"); return "read" } catch (e) { return e.code } })()',
     });
     assert.deepEqual(readAttempt.results, [{ text: "'EACCES'" }]);
-    const cwdResult = await execute("javascript", id, { code: "process.cwd()" });
+    const cwdResult = await execute("javascript", id, {
+      code: "process.cwd()",
+    });
     assert.deepEqual(cwdResult.results, [{ text: "'/workspace'" }]);
 
     const shown = await info("javascript", id);
@@ -192,11 +230,15 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 {
   const id = uniqueId("js-cwd");
   if (fileApi) {
-    await execute("javascript", id, { code: 'fs.mkdirSync("/workspace/sub"); process.chdir("sub")' });
+    await execute("javascript", id, {
+      code: 'fs.mkdirSync("/workspace/sub"); process.chdir("sub")',
+    });
     const r = await execute("javascript", id, { code: "process.cwd()" });
     assert.deepEqual(r.results, [{ text: "'/workspace/sub'" }]);
     assert.equal(r.context.cwd, "/workspace/sub");
-    console.log("javascript: cwd persists after process.chdir, reported on context.cwd");
+    console.log(
+      "javascript: cwd persists after process.chdir, reported on context.cwd",
+    );
   }
 }
 
@@ -206,7 +248,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     await execute("javascript", id, {
       code: 'fs.writeFileSync("/workspace/lib.mjs", "export const val = 99;")',
     });
-    const r = await execute("javascript", id, { code: 'const m = await import("./lib.mjs"); m.val' });
+    const r = await execute("javascript", id, {
+      code: 'const m = await import("./lib.mjs"); m.val',
+    });
     assert.deepEqual(r.results, [{ text: "99" }]);
     console.log('javascript: import("./lib.mjs") is served from the workspace');
   }
@@ -221,7 +265,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   await execute("javascript", id, { code: "const n: number = 41;" });
   const r = await execute("javascript", id, { code: "n + 1" });
   assert.deepEqual(r.results, [{ text: "42" }]);
-  console.log("javascript: a TypeScript declaration persists across context calls");
+  console.log(
+    "javascript: a TypeScript declaration persists across context calls",
+  );
 }
 
 // ---- Python --------------------------------------------------------------
@@ -240,9 +286,16 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     await execute("python", id, {
       code: 'open("/workspace/from-guest.txt", "w").write("hello from guest")',
     });
-    const readViaApi = await files("python", id, { op: "read", path: "/workspace/from-guest.txt" });
+    const readViaApi = await files("python", id, {
+      op: "read",
+      path: "/workspace/from-guest.txt",
+    });
     assert.equal(readViaApi.content, "hello from guest");
-    await files("python", id, { op: "write", path: "/workspace/from-api.txt", content: "hello from api" });
+    await files("python", id, {
+      op: "write",
+      path: "/workspace/from-api.txt",
+      content: "hello from api",
+    });
     const readViaGuest = await execute("python", id, {
       code: 'open("/workspace/from-api.txt").read()',
     });
@@ -256,7 +309,12 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       403,
     );
     assert.equal(writeDenied.code, "NOT_SUPPORTED");
-    const listDenied = await files("python", id, { op: "list", path: "/workspace" }, 403);
+    const listDenied = await files(
+      "python",
+      id,
+      { op: "list", path: "/workspace" },
+      403,
+    );
     assert.equal(listDenied.code, "NOT_SUPPORTED");
 
     const writeAttempt = await execute("python", id, {
@@ -267,7 +325,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       code: 'try:\n    open("/workspace/a.txt")\nexcept PermissionError as e:\n    r = "perm"\nr',
     });
     assert.deepEqual(readAttempt.results, [{ text: "'perm'" }]);
-    const cwdResult = await execute("python", id, { code: "import os\nos.getcwd()" });
+    const cwdResult = await execute("python", id, {
+      code: "import os\nos.getcwd()",
+    });
     assert.deepEqual(cwdResult.results, [{ text: "'/workspace'" }]);
 
     const shown = await info("python", id);
@@ -282,7 +342,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 {
   const id = uniqueId("py-cwd");
   if (fileApi) {
-    await execute("python", id, { code: 'import os\nos.mkdir("/workspace/sub")\nos.chdir("sub")' });
+    await execute("python", id, {
+      code: 'import os\nos.mkdir("/workspace/sub")\nos.chdir("sub")',
+    });
     const r = await execute("python", id, { code: "import os\nos.getcwd()" });
     assert.deepEqual(r.results, [{ text: "'/workspace/sub'" }]);
     assert.equal(r.context.cwd, "/workspace/sub");
@@ -316,15 +378,20 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("pl-fs");
   if (fileApi) {
     await execute("perl", id, {
-      code:
-        'open(my $fh, ">", "/workspace/from-guest.txt") or die $!; print $fh "hello from guest"; close($fh); 1;',
+      code: 'open(my $fh, ">", "/workspace/from-guest.txt") or die $!; print $fh "hello from guest"; close($fh); 1;',
     });
-    const readViaApi = await files("perl", id, { op: "read", path: "/workspace/from-guest.txt" });
+    const readViaApi = await files("perl", id, {
+      op: "read",
+      path: "/workspace/from-guest.txt",
+    });
     assert.equal(readViaApi.content, "hello from guest");
-    await files("perl", id, { op: "write", path: "/workspace/from-api.txt", content: "hello from api" });
+    await files("perl", id, {
+      op: "write",
+      path: "/workspace/from-api.txt",
+      content: "hello from api",
+    });
     const readViaGuest = await execute("perl", id, {
-      code:
-        'open(my $fh, "<", "/workspace/from-api.txt") or die $!; my $data = do { local $/; <$fh> }; $data;',
+      code: 'open(my $fh, "<", "/workspace/from-api.txt") or die $!; my $data = do { local $/; <$fh> }; $data;',
     });
     assert.deepEqual(readViaGuest.results, [{ text: "hello from api" }]);
     console.log("perl: files written by guest/API are visible to each other");
@@ -336,7 +403,12 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       403,
     );
     assert.equal(writeDenied.code, "NOT_SUPPORTED");
-    const listDenied = await files("perl", id, { op: "list", path: "/workspace" }, 403);
+    const listDenied = await files(
+      "perl",
+      id,
+      { op: "list", path: "/workspace" },
+      403,
+    );
     assert.equal(listDenied.code, "NOT_SUPPORTED");
 
     const writeAttempt = await execute("perl", id, {
@@ -356,7 +428,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 {
   const id = uniqueId("pl-cwd");
   if (fileApi) {
-    await execute("perl", id, { code: 'mkdir("/workspace/sub"); chdir("sub") or die $!; 1;' });
+    await execute("perl", id, {
+      code: 'mkdir("/workspace/sub"); chdir("sub") or die $!; 1;',
+    });
     const r = await execute("perl", id, { code: "1;" });
     assert.equal(r.context.cwd, "/workspace/sub");
     console.log("perl: cwd persists after chdir");
@@ -376,8 +450,13 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("rb-stateless");
   const r = await execute("ruby", id, { code: "1 + 1" });
   assert.deepEqual(r.results, [{ text: "2" }]);
-  assert.ok(!("context" in r), "a ruby ExecutionResult should not report a context");
-  console.log("ruby: context-less execute runs statelessly with no context in the result");
+  assert.ok(
+    !("context" in r),
+    "a ruby ExecutionResult should not report a context",
+  );
+  console.log(
+    "ruby: context-less execute runs statelessly with no context in the result",
+  );
 }
 
 {
@@ -391,7 +470,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const body = await res.json();
   assert.match(body.message, /not supported by binding 'RUBY'/);
   checks++;
-  console.log("ruby: POST /contexts returns 400 (binding RUBY reports contexts: false)");
+  console.log(
+    "ruby: POST /contexts returns 400 (binding RUBY reports contexts: false)",
+  );
 }
 
 {
@@ -405,7 +486,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const body = await res.json();
   assert.equal(body.code, "CONTEXT_NOT_FOUND");
   checks++;
-  console.log("ruby: execute with an unknown contextId is 404 CONTEXT_NOT_FOUND (context lookup is sandbox-side, language-independent)");
+  console.log(
+    "ruby: execute with an unknown contextId is 404 CONTEXT_NOT_FOUND (context lookup is sandbox-side, language-independent)",
+  );
 }
 
 {
@@ -415,14 +498,19 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const body = await res.json();
   assert.deepEqual(body.contexts, []);
   checks++;
-  console.log("ruby: GET /languages/ruby/sandboxes/:id succeeds -- the sandbox is hosted by the gateway, not by the ruby runtime");
+  console.log(
+    "ruby: GET /languages/ruby/sandboxes/:id succeeds -- the sandbox is hosted by the gateway, not by the ruby runtime",
+  );
 }
 
 // ---- code contexts: create / list / delete --------------------------------
 
 {
   const id = uniqueId("ctx-crud");
-  const created = await createContext("javascript", id, { cwd: "/workspace", envVars: { A: "1" } });
+  const created = await createContext("javascript", id, {
+    cwd: "/workspace",
+    envVars: { A: "1" },
+  });
   assert.equal(typeof created.id, "string");
   assert.equal(created.language, "javascript");
   assert.equal(created.binding, "JAVASCRIPT");
@@ -446,7 +534,10 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("ctx-isolation");
   const ctxA = await createContext("javascript", id, {});
   const ctxB = await createContext("javascript", id, {});
-  await execute("javascript", id, { code: "var onlyInA = 1", contextId: ctxA.id });
+  await execute("javascript", id, {
+    code: "var onlyInA = 1",
+    contextId: ctxA.id,
+  });
   const checkB = await execute("javascript", id, {
     code: 'typeof onlyInA === "undefined" ? "isolated" : "leaked"',
     contextId: ctxB.id,
@@ -463,7 +554,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       contextId: ctxB.id,
     });
     assert.deepEqual(readFromB.results, [{ text: "'from A'" }]);
-    console.log("javascript: two contexts don't share globals but do share /workspace");
+    console.log(
+      "javascript: two contexts don't share globals but do share /workspace",
+    );
   } else {
     const writeFromA = await execute("javascript", id, {
       code: '(() => { try { fs.writeFileSync("/workspace/shared.txt", "from A"); return "wrote" } catch (e) { return e.code } })()',
@@ -481,7 +574,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const r1 = await execute("javascript", id, { code: "1" });
   const r2 = await execute("javascript", id, { code: "2" });
   assert.equal(r1.context.id, r2.context.id);
-  console.log("javascript: the default context is reused across context-less executes");
+  console.log(
+    "javascript: the default context is reused across context-less executes",
+  );
 }
 
 // ---- cross-language: one sandbox id, two runtimes, one /workspace ---------
@@ -503,19 +598,28 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 
     const shown = await info("javascript", id);
     assert.equal(shown.contexts.length, 2);
-    assert.deepEqual(
-      shown.contexts.map((c) => c.binding).sort(),
-      ["JAVASCRIPT", "PYTHON"],
-    );
+    assert.deepEqual(shown.contexts.map((c) => c.binding).sort(), [
+      "JAVASCRIPT",
+      "PYTHON",
+    ]);
 
-    const listedFromJs = await files("javascript", id, { op: "list", path: "/workspace" });
+    const listedFromJs = await files("javascript", id, {
+      op: "list",
+      path: "/workspace",
+    });
     assert.ok(listedFromJs.files.some((f) => f.name === "shared.txt"));
-    const listedFromPy = await files("python", id, { op: "list", path: "/workspace" });
+    const listedFromPy = await files("python", id, {
+      op: "list",
+      path: "/workspace",
+    });
     assert.ok(listedFromPy.files.some((f) => f.name === "shared.txt"));
 
     // An empty directory created via the files API is visible to guest code
     // through either language's context.
-    await files("javascript", id, { op: "mkdir", path: "/workspace/empty-dir" });
+    await files("javascript", id, {
+      op: "mkdir",
+      path: "/workspace/empty-dir",
+    });
     const isDir = await execute("python", id, {
       code: 'import os\nos.path.isdir("/workspace/empty-dir")',
     });
@@ -545,7 +649,10 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const r1 = await execute("javascript", id, { code: "process.env.FOO" });
   assert.deepEqual(r1.results, [{ text: "'sandbox'" }]);
 
-  const r2 = await execute("javascript", id, { code: "process.env.FOO", envVars: { FOO: "call" } });
+  const r2 = await execute("javascript", id, {
+    code: "process.env.FOO",
+    envVars: { FOO: "call" },
+  });
   assert.deepEqual(r2.results, [{ text: "'call'" }]);
 
   // A later call without an override sees the sandbox-level value again.
@@ -553,9 +660,13 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   assert.deepEqual(r3.results, [{ text: "'sandbox'" }]);
 
   await setEnv("javascript", id, { FOO: null });
-  const r4 = await execute("javascript", id, { code: "process.env.FOO ?? 'unset'" });
+  const r4 = await execute("javascript", id, {
+    code: "process.env.FOO ?? 'unset'",
+  });
   assert.deepEqual(r4.results, [{ text: "'unset'" }]);
-  console.log("javascript: setEnvVars layering (sandbox env, per-call override, null unsets)");
+  console.log(
+    "javascript: setEnvVars layering (sandbox env, per-call override, null unsets)",
+  );
 }
 
 // ---- files: moveFile, includeHidden, FileInfo shape ------------------------
@@ -563,7 +674,11 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
 {
   const id = uniqueId("files-move");
   if (fileApi) {
-    await files("javascript", id, { op: "write", path: "/workspace/a.txt", content: "hi" });
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/a.txt",
+      content: "hi",
+    });
     const moved = await files("javascript", id, {
       op: "move",
       path: "/workspace/a.txt",
@@ -571,24 +686,48 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     });
     assert.equal(moved.path, "/workspace/a.txt");
     assert.equal(moved.newPath, "/workspace/b.txt");
-    const goneA = await files("javascript", id, { op: "exists", path: "/workspace/a.txt" });
+    const goneA = await files("javascript", id, {
+      op: "exists",
+      path: "/workspace/a.txt",
+    });
     assert.equal(goneA.exists, false);
-    const readB = await files("javascript", id, { op: "read", path: "/workspace/b.txt" });
+    const readB = await files("javascript", id, {
+      op: "read",
+      path: "/workspace/b.txt",
+    });
     assert.equal(readB.content, "hi");
     console.log("javascript: moveFile behaves like rename");
   } else {
-    const denied = await files("javascript", id, { op: "move", path: "/workspace/a.txt", newPath: "/workspace/b.txt" }, 403);
+    const denied = await files(
+      "javascript",
+      id,
+      { op: "move", path: "/workspace/a.txt", newPath: "/workspace/b.txt" },
+      403,
+    );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: moveFile is 403 NOT_SUPPORTED with the File API disabled");
+    console.log(
+      "javascript: moveFile is 403 NOT_SUPPORTED with the File API disabled",
+    );
   }
 }
 
 {
   const id = uniqueId("files-hidden");
   if (fileApi) {
-    await files("javascript", id, { op: "write", path: "/workspace/visible.txt", content: "v" });
-    await files("javascript", id, { op: "write", path: "/workspace/.hidden.txt", content: "h" });
-    const listed = await files("javascript", id, { op: "list", path: "/workspace" });
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/visible.txt",
+      content: "v",
+    });
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/.hidden.txt",
+      content: "h",
+    });
+    const listed = await files("javascript", id, {
+      op: "list",
+      path: "/workspace",
+    });
     assert.ok(!listed.files.some((f) => f.name === ".hidden.txt"));
     const listedWithHidden = await files("javascript", id, {
       op: "list",
@@ -596,19 +735,35 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       includeHidden: true,
     });
     assert.ok(listedWithHidden.files.some((f) => f.name === ".hidden.txt"));
-    console.log("javascript: includeHidden controls whether dotfiles are listed");
+    console.log(
+      "javascript: includeHidden controls whether dotfiles are listed",
+    );
   } else {
-    const denied = await files("javascript", id, { op: "list", path: "/workspace", includeHidden: true }, 403);
+    const denied = await files(
+      "javascript",
+      id,
+      { op: "list", path: "/workspace", includeHidden: true },
+      403,
+    );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: list(includeHidden) is 403 NOT_SUPPORTED with the File API disabled");
+    console.log(
+      "javascript: list(includeHidden) is 403 NOT_SUPPORTED with the File API disabled",
+    );
   }
 }
 
 {
   const id = uniqueId("files-info");
   if (fileApi) {
-    await files("javascript", id, { op: "write", path: "/workspace/info.txt", content: "abc" });
-    const listed = await files("javascript", id, { op: "list", path: "/workspace" });
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/info.txt",
+      content: "abc",
+    });
+    const listed = await files("javascript", id, {
+      op: "list",
+      path: "/workspace",
+    });
     const entry = listed.files.find((f) => f.name === "info.txt");
     assert.ok(entry);
     assert.equal(entry.absolutePath, "/workspace/info.txt");
@@ -617,12 +772,23 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     assert.equal(entry.size, 3);
     assert.ok(!Number.isNaN(Date.parse(entry.modifiedAt)));
     assert.equal(entry.mode, "-rw-r--r--");
-    assert.deepEqual(entry.permissions, { readable: true, writable: true, executable: false });
+    assert.deepEqual(entry.permissions, {
+      readable: true,
+      writable: true,
+      executable: false,
+    });
     console.log("javascript: list() files carry the full FileInfo shape");
   } else {
-    const denied = await files("javascript", id, { op: "write", path: "/workspace/info.txt", content: "abc" }, 403);
+    const denied = await files(
+      "javascript",
+      id,
+      { op: "write", path: "/workspace/info.txt", content: "abc" },
+      403,
+    );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: files() write is 403 NOT_SUPPORTED with the File API disabled");
+    console.log(
+      "javascript: files() write is 403 NOT_SUPPORTED with the File API disabled",
+    );
   }
 }
 
@@ -632,28 +798,65 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("delete-dir");
   if (fileApi) {
     await files("javascript", id, { op: "mkdir", path: "/workspace/empty" });
-    const emptyRejected = await files("javascript", id, { op: "delete", path: "/workspace/empty" }, 400);
+    const emptyRejected = await files(
+      "javascript",
+      id,
+      { op: "delete", path: "/workspace/empty" },
+      400,
+    );
     assert.equal(emptyRejected.code, "IS_DIRECTORY");
     assert.equal(emptyRejected.context.errno, "EISDIR");
     assert.match(emptyRejected.message, /Pass \{ recursive: true \}/);
 
     await files("javascript", id, { op: "mkdir", path: "/workspace/full" });
-    await files("javascript", id, { op: "write", path: "/workspace/full/f.txt", content: "x" });
-    const fullRejected = await files("javascript", id, { op: "delete", path: "/workspace/full" }, 400);
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/full/f.txt",
+      content: "x",
+    });
+    const fullRejected = await files(
+      "javascript",
+      id,
+      { op: "delete", path: "/workspace/full" },
+      400,
+    );
     assert.equal(fullRejected.code, "IS_DIRECTORY");
 
-    await files("javascript", id, { op: "delete", path: "/workspace/empty", recursive: true });
-    const emptyGone = await files("javascript", id, { op: "exists", path: "/workspace/empty" });
+    await files("javascript", id, {
+      op: "delete",
+      path: "/workspace/empty",
+      recursive: true,
+    });
+    const emptyGone = await files("javascript", id, {
+      op: "exists",
+      path: "/workspace/empty",
+    });
     assert.equal(emptyGone.exists, false);
 
-    await files("javascript", id, { op: "delete", path: "/workspace/full", recursive: true });
-    const fullGone = await files("javascript", id, { op: "exists", path: "/workspace/full" });
+    await files("javascript", id, {
+      op: "delete",
+      path: "/workspace/full",
+      recursive: true,
+    });
+    const fullGone = await files("javascript", id, {
+      op: "exists",
+      path: "/workspace/full",
+    });
     assert.equal(fullGone.exists, false);
-    console.log("javascript: deleteFile() refuses any directory without recursive, even an empty one");
+    console.log(
+      "javascript: deleteFile() refuses any directory without recursive, even an empty one",
+    );
   } else {
-    const denied = await files("javascript", id, { op: "mkdir", path: "/workspace/empty" }, 403);
+    const denied = await files(
+      "javascript",
+      id,
+      { op: "mkdir", path: "/workspace/empty" },
+      403,
+    );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: mkdir is 403 NOT_SUPPORTED with the File API disabled");
+    console.log(
+      "javascript: mkdir is 403 NOT_SUPPORTED with the File API disabled",
+    );
   }
 }
 
@@ -665,28 +868,60 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     // FILESYSTEM_ERROR maps to HTTP 500 (see docs/sdk-parity-design.md,
     // "Errors"), so every failed mkdir below is a 500, not the errno's usual
     // status (ENOENT would normally be 404, EEXIST 409, ENOTDIR 400).
-    const missingParent = await files("javascript", id, { op: "mkdir", path: "/workspace/a/b" }, 500);
+    const missingParent = await files(
+      "javascript",
+      id,
+      { op: "mkdir", path: "/workspace/a/b" },
+      500,
+    );
     assert.equal(missingParent.code, "FILESYSTEM_ERROR");
     assert.equal(missingParent.context.errno, "ENOENT");
 
     await files("javascript", id, { op: "mkdir", path: "/workspace/a" });
-    const existing = await files("javascript", id, { op: "mkdir", path: "/workspace/a" }, 500);
+    const existing = await files(
+      "javascript",
+      id,
+      { op: "mkdir", path: "/workspace/a" },
+      500,
+    );
     assert.equal(existing.code, "FILESYSTEM_ERROR");
     assert.equal(existing.context.errno, "EEXIST");
 
-    await files("javascript", id, { op: "write", path: "/workspace/notadir", content: "x" });
-    const notDir = await files("javascript", id, { op: "mkdir", path: "/workspace/notadir/child" }, 500);
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/notadir",
+      content: "x",
+    });
+    const notDir = await files(
+      "javascript",
+      id,
+      { op: "mkdir", path: "/workspace/notadir/child" },
+      500,
+    );
     assert.equal(notDir.code, "FILESYSTEM_ERROR");
     assert.equal(notDir.context.errno, "ENOTDIR");
 
     // mkdir with recursive: true on an existing directory still succeeds.
-    const ok = await files("javascript", id, { op: "mkdir", path: "/workspace/a", recursive: true });
+    const ok = await files("javascript", id, {
+      op: "mkdir",
+      path: "/workspace/a",
+      recursive: true,
+    });
     assert.equal(ok.success, true);
-    console.log("javascript: mkdir failures are always FILESYSTEM_ERROR, with errno kept in context.errno");
+    console.log(
+      "javascript: mkdir failures are always FILESYSTEM_ERROR, with errno kept in context.errno",
+    );
   } else {
-    const denied = await files("javascript", id, { op: "mkdir", path: "/workspace/a/b" }, 403);
+    const denied = await files(
+      "javascript",
+      id,
+      { op: "mkdir", path: "/workspace/a/b" },
+      403,
+    );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: mkdir is 403 NOT_SUPPORTED (not FILESYSTEM_ERROR) with the File API disabled");
+    console.log(
+      "javascript: mkdir is 403 NOT_SUPPORTED (not FILESYSTEM_ERROR) with the File API disabled",
+    );
   }
 }
 
@@ -699,32 +934,54 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     const tooLarge = await files(
       "javascript",
       id,
-      { op: "write", path: "/workspace/big.bin", content: "z".repeat(actualSize) },
+      {
+        op: "write",
+        path: "/workspace/big.bin",
+        content: "z".repeat(actualSize),
+      },
       413,
     );
     assert.equal(tooLarge.code, "FILE_TOO_LARGE");
     assert.equal(tooLarge.context.errno, "EFBIG");
     assert.equal(tooLarge.context.maxSize, 1024 * 1024);
     assert.equal(tooLarge.context.actualSize, actualSize);
-    console.log("javascript: FileTooLargeError context carries maxSize/actualSize");
+    console.log(
+      "javascript: FileTooLargeError context carries maxSize/actualSize",
+    );
   } else {
     // With the File API disabled, an oversized write is rejected as
     // NOT_SUPPORTED (403) before size is ever checked, not FILE_TOO_LARGE (413).
     const denied = await files(
       "javascript",
       id,
-      { op: "write", path: "/workspace/big.bin", content: "z".repeat(1024 * 1024 + 1) },
+      {
+        op: "write",
+        path: "/workspace/big.bin",
+        content: "z".repeat(1024 * 1024 + 1),
+      },
       403,
     );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: an oversized write is 403 NOT_SUPPORTED (checked before size) with the File API disabled");
+    console.log(
+      "javascript: an oversized write is 403 NOT_SUPPORTED (checked before size) with the File API disabled",
+    );
   }
 }
 
 // ---- sandbox id rejection (reserved names, leading/trailing hyphen) -------
 
 {
-  for (const bad of ["www", "api", "admin", "root", "system", "cloudflare", "workers", "-abc", "abc-"]) {
+  for (const bad of [
+    "www",
+    "api",
+    "admin",
+    "root",
+    "system",
+    "cloudflare",
+    "workers",
+    "-abc",
+    "abc-",
+  ]) {
     const res = await fetch(sandboxUrl("javascript", bad, "/execute"), {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -733,7 +990,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     assert.equal(res.status, 400, `sandbox id '${bad}' should be rejected`);
     checks++;
   }
-  console.log("javascript: reserved/hyphen-boundary sandbox ids are rejected with 400");
+  console.log(
+    "javascript: reserved/hyphen-boundary sandbox ids are rejected with 400",
+  );
 }
 
 // ---- "reset" (delete every context; files stay) / delete sandbox ----------
@@ -742,40 +1001,67 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("js-reset");
   await execute("javascript", id, { code: "var kept = 1" });
   if (fileApi) {
-    await files("javascript", id, { op: "write", path: "/workspace/keep.txt", content: "still here" });
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/keep.txt",
+      content: "still here",
+    });
   }
   const before = await listContexts("javascript", id);
-  for (const context of before.contexts) await deleteContext("javascript", id, context.id);
+  for (const context of before.contexts)
+    await deleteContext("javascript", id, context.id);
   const r = await execute("javascript", id, {
     code: 'typeof kept === "undefined" ? "cleared" : "kept"',
   });
   assert.deepEqual(r.results, [{ text: "'cleared'" }]);
   if (fileApi) {
-    const stillThere = await files("javascript", id, { op: "read", path: "/workspace/keep.txt" });
+    const stillThere = await files("javascript", id, {
+      op: "read",
+      path: "/workspace/keep.txt",
+    });
     assert.equal(stillThere.content, "still here");
-    console.log("javascript: deleting every context clears globals but keeps files");
+    console.log(
+      "javascript: deleting every context clears globals but keeps files",
+    );
   } else {
-    const denied = await files("javascript", id, { op: "write", path: "/workspace/keep.txt", content: "x" }, 403);
+    const denied = await files(
+      "javascript",
+      id,
+      { op: "write", path: "/workspace/keep.txt", content: "x" },
+      403,
+    );
     assert.equal(denied.code, "NOT_SUPPORTED");
-    console.log("javascript: deleting every context clears globals; /files stays 403 NOT_SUPPORTED");
+    console.log(
+      "javascript: deleting every context clears globals; /files stays 403 NOT_SUPPORTED",
+    );
   }
 }
 
 {
   const id = uniqueId("js-delete");
   await execute("javascript", id, { code: "1" });
-  if (fileApi) await files("javascript", id, { op: "write", path: "/workspace/gone.txt", content: "x" });
+  if (fileApi)
+    await files("javascript", id, {
+      op: "write",
+      path: "/workspace/gone.txt",
+      content: "x",
+    });
   await destroy("javascript", id);
   const afterInfo = await info("javascript", id);
   // A fresh GET after DELETE creates a brand-new sandbox record with no contexts.
   assert.deepEqual(afterInfo.contexts, []);
   if (fileApi) {
-    const gone = await files("javascript", id, { op: "exists", path: "/workspace/gone.txt" });
+    const gone = await files("javascript", id, {
+      op: "exists",
+      path: "/workspace/gone.txt",
+    });
     assert.equal(gone.exists, false);
     console.log("javascript: DELETE removes everything");
   } else {
     assert.equal(afterInfo.fileApi, false);
-    console.log("javascript: DELETE removes everything (File API stays disabled)");
+    console.log(
+      "javascript: DELETE removes everything (File API stays disabled)",
+    );
   }
 }
 
@@ -785,7 +1071,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("js-snapshot");
   const before = await info("javascript", id);
   assert.deepEqual(before.contexts, []);
-  const r1 = await execute("javascript", id, { code: "var snapped = 1; snapped" });
+  const r1 = await execute("javascript", id, {
+    code: "var snapped = 1; snapped",
+  });
   assert.deepEqual(r1.results, [{ text: "1" }]);
   // The runtime under test is a live `wrangler dev` process, so the very
   // first execute() in a context takes the first snapshot synchronously
@@ -812,7 +1100,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   await deleteContext("javascript", id, after.contexts[0].id);
   const afterDelete = await info("javascript", id);
   assert.deepEqual(afterDelete.contexts, []);
-  console.log("javascript: GET / reports a context's snapshot after execute; deleting it clears the snapshot");
+  console.log(
+    "javascript: GET / reports a context's snapshot after execute; deleting it clears the snapshot",
+  );
 }
 
 {
@@ -847,15 +1137,24 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     // limit this exercises), so a literal >1 MiB /files write can't reach the
     // runtime through the gateway at all.
     const big = await execute("javascript", id, {
-      code:
-        'let code; try { fs.writeFileSync("/workspace/big.txt", "x".repeat(1024*1024+1)); code = "none"; } catch (e) { code = e.code; } code',
+      code: 'let code; try { fs.writeFileSync("/workspace/big.txt", "x".repeat(1024*1024+1)); code = "none"; } catch (e) { code = e.code; } code',
     });
     assert.deepEqual(big.results, [{ text: "'EFBIG'" }]);
 
-    const escape = await files("javascript", id, { op: "read", path: "../../etc/passwd" }, 403);
+    const escape = await files(
+      "javascript",
+      id,
+      { op: "read", path: "../../etc/passwd" },
+      403,
+    );
     assert.equal(escape.code, "PERMISSION_DENIED");
     assert.equal(escape.context.errno, "EACCES");
-    const missing = await files("javascript", id, { op: "read", path: "/workspace/missing.txt" }, 404);
+    const missing = await files(
+      "javascript",
+      id,
+      { op: "read", path: "/workspace/missing.txt" },
+      404,
+    );
     assert.equal(missing.code, "FILE_NOT_FOUND");
     assert.equal(missing.context.errno, "ENOENT");
     // The gateway allows larger bodies on /files than on /execute, so an
@@ -863,7 +1162,11 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     const tooLarge = await files(
       "javascript",
       id,
-      { op: "write", path: "/workspace/toolarge.txt", content: "z".repeat(1024 * 1024 + 1) },
+      {
+        op: "write",
+        path: "/workspace/toolarge.txt",
+        content: "z".repeat(1024 * 1024 + 1),
+      },
       413,
     );
     assert.equal(tooLarge.code, "FILE_TOO_LARGE");
@@ -874,21 +1177,32 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
       content: "y".repeat(600 * 1024),
     });
     assert.equal(large.path, "/workspace/large.txt");
-    console.log("javascript: file limits produce the ErrorResponse shape (code, context.errno)");
+    console.log(
+      "javascript: file limits produce the ErrorResponse shape (code, context.errno)",
+    );
   } else {
     // With the File API disabled, guest fs writes are EACCES regardless of
     // size, and every /files op is 403 NOT_SUPPORTED regardless of path or
     // size -- the escape/missing/too-large distinctions this block otherwise
     // exercises don't apply.
     const big = await execute("javascript", id, {
-      code:
-        'let code; try { fs.writeFileSync("/workspace/big.txt", "x".repeat(1024*1024+1)); code = "none"; } catch (e) { code = e.code; } code',
+      code: 'let code; try { fs.writeFileSync("/workspace/big.txt", "x".repeat(1024*1024+1)); code = "none"; } catch (e) { code = e.code; } code',
     });
     assert.deepEqual(big.results, [{ text: "'EACCES'" }]);
 
-    const escape = await files("javascript", id, { op: "read", path: "../../etc/passwd" }, 403);
+    const escape = await files(
+      "javascript",
+      id,
+      { op: "read", path: "../../etc/passwd" },
+      403,
+    );
     assert.equal(escape.code, "NOT_SUPPORTED");
-    const missing = await files("javascript", id, { op: "read", path: "/workspace/missing.txt" }, 403);
+    const missing = await files(
+      "javascript",
+      id,
+      { op: "read", path: "/workspace/missing.txt" },
+      403,
+    );
     assert.equal(missing.code, "NOT_SUPPORTED");
     console.log(
       "javascript: with the File API disabled, guest fs writes are EACCES and every /files op is 403 NOT_SUPPORTED",
@@ -918,7 +1232,9 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   // context itself keeps working.
   const after = await execute("python", id, { code: "1 + 1" });
   assert.deepEqual(after.results, [{ text: "2" }]);
-  console.log("python: fuel exhaustion rebuilds the instance; context stays usable");
+  console.log(
+    "python: fuel exhaustion rebuilds the instance; context stays usable",
+  );
 }
 
 // ---- idle expiry ------------------------------------------------------
@@ -932,15 +1248,23 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   // case expiresAt is omitted/null -- only assert the shape when present.
   if (r.context.expiresAt !== undefined) {
     assert.equal(typeof r.context.expiresAt, "number");
-    assert.ok(r.context.expiresAt > before, "execute response context.expiresAt should be in the future");
+    assert.ok(
+      r.context.expiresAt > before,
+      "execute response context.expiresAt should be in the future",
+    );
   }
   const after = await info("javascript", id);
   assert.ok("expiresAt" in after, "GET / should include expiresAt");
   if (after.expiresAt !== null) {
     assert.equal(typeof after.expiresAt, "number");
-    assert.ok(after.expiresAt > before, "GET / expiresAt should be in the future");
+    assert.ok(
+      after.expiresAt > before,
+      "GET / expiresAt should be in the future",
+    );
   }
-  console.log("javascript: sandbox idle expiry (expiresAt) is present and in the future");
+  console.log(
+    "javascript: sandbox idle expiry (expiresAt) is present and in the future",
+  );
 }
 
 // ---- idle expiry throttling (docs/snapshot-cost-design.md decision 3) -----
@@ -954,14 +1278,19 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   const id = uniqueId("js-throttle-still");
   const r1 = await execute("javascript", id, { code: "1" });
   const r2 = await execute("javascript", id, { code: "2" });
-  if (r1.context.expiresAt !== undefined && r2.context.expiresAt !== undefined) {
+  if (
+    r1.context.expiresAt !== undefined &&
+    r2.context.expiresAt !== undefined
+  ) {
     assert.equal(
       r2.context.expiresAt,
       r1.context.expiresAt,
       "expiresAt should not move between two executes well within TTL/10 of each other",
     );
   }
-  console.log("javascript: expiresAt does not move between two quick executes (throttled re-arm)");
+  console.log(
+    "javascript: expiresAt does not move between two quick executes (throttled re-arm)",
+  );
 }
 
 // The "does move" half of decision 3 needs to wait past TTL/10, which is too
@@ -985,7 +1314,9 @@ if (process.env.TEST_IDLE_TTL_MS) {
     `expiresAt should move after waiting past TTL/10 (${r1.context.expiresAt} -> ${r2.context.expiresAt})`,
   );
   checks++;
-  console.log(`javascript: expiresAt moves after TTL/10 of inactivity (TEST_IDLE_TTL_MS=${ttl})`);
+  console.log(
+    `javascript: expiresAt moves after TTL/10 of inactivity (TEST_IDLE_TTL_MS=${ttl})`,
+  );
 } else {
   console.log(
     "javascript: skipping the expiresAt-moves-after-TTL/10 check -- set TEST_IDLE_TTL_MS " +

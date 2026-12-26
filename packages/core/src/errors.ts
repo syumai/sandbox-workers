@@ -81,9 +81,7 @@ export interface ErrorResponse<TContext = Record<string, unknown>> {
   documentation?: string;
 }
 
-export class SandboxError<
-  TContext = Record<string, unknown>,
-> extends Error {
+export class SandboxError<TContext = Record<string, unknown>> extends Error {
   constructor(
     public readonly errorResponse: ErrorResponse<TContext>,
     options?: { cause?: unknown },

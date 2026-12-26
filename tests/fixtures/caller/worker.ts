@@ -26,7 +26,10 @@ interface ErrorSummary {
   code: string;
 }
 
-function summarizeError(error: unknown, Class: new (...args: never[]) => Error): ErrorSummary {
+function summarizeError(
+  error: unknown,
+  Class: new (...args: never[]) => Error,
+): ErrorSummary {
   const err = error as Error & { code: string };
   return { name: err.name, isClass: error instanceof Class, code: err.code };
 }
@@ -48,14 +51,21 @@ async function runScenario(sandbox: SandboxClient<ServiceBindingName<Env>>) {
     'fs.writeFileSync("/workspace/shared.txt", "from js: " + process.env.SB + "/" + process.env.CTX)',
     { context: js },
   );
-  const read = await sandbox.interpreter.runCode('open("/workspace/shared.txt").read()', {
-    context: py,
-  });
+  const read = await sandbox.interpreter.runCode(
+    'open("/workspace/shared.txt").read()',
+    {
+      context: py,
+    },
+  );
 
   // Default context per binding: two context-less calls against the same
   // binding resolve to the same (oldest) context -- here, `js` itself.
-  const d1 = await sandbox.interpreter.runCode("1 + 1", { binding: "JAVASCRIPT" });
-  const d2 = await sandbox.interpreter.runCode("2 + 2", { binding: "JAVASCRIPT" });
+  const d1 = await sandbox.interpreter.runCode("1 + 1", {
+    binding: "JAVASCRIPT",
+  });
+  const d2 = await sandbox.interpreter.runCode("2 + 2", {
+    binding: "JAVASCRIPT",
+  });
 
   // ContextNotFoundError for a bogus context id.
   let contextNotFound: ErrorSummary | undefined;
@@ -68,6 +78,7 @@ async function runScenario(sandbox: SandboxClient<ServiceBindingName<Env>>) {
   // ValidationFailedError for an unknown binding.
   let unknownBinding: ErrorSummary | undefined;
   try {
+    // @ts-expect-error Deliberately exercise runtime validation for an invalid binding.
     await sandbox.interpreter.createCodeContext({ binding: "UNKNOWN" });
   } catch (error) {
     unknownBinding = summarizeError(error, ValidationFailedError);
@@ -83,9 +94,14 @@ async function runScenario(sandbox: SandboxClient<ServiceBindingName<Env>>) {
 
   // setEnvVars layering: the sandbox-level var is visible until unset with
   // `undefined` (wire-encoded as null).
-  const envBefore = await sandbox.interpreter.runCode("process.env.SB", { context: js });
+  const envBefore = await sandbox.interpreter.runCode("process.env.SB", {
+    context: js,
+  });
   await sandbox.setEnvVars({ SB: undefined });
-  const envAfter = await sandbox.interpreter.runCode("process.env.SB ?? 'unset'", { context: js });
+  const envAfter = await sandbox.interpreter.runCode(
+    "process.env.SB ?? 'unset'",
+    { context: js },
+  );
 
   // Files API round trip.
   await sandbox.writeFile("/workspace/api.txt", "hello");

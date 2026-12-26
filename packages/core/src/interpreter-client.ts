@@ -25,7 +25,8 @@ function isInterpreterInfo(body: unknown): body is InterpreterInfo {
   if (typeof value.language !== "string") return false;
   if (typeof value.engine !== "string") return false;
   if (typeof value.contexts !== "boolean") return false;
-  if (value.protocol !== undefined && typeof value.protocol !== "number") return false;
+  if (value.protocol !== undefined && typeof value.protocol !== "number")
+    return false;
   return true;
 }
 
@@ -61,13 +62,19 @@ export class InterpreterClient {
     return BINDING_NAME.test(name);
   }
 
-  private async fetchPath(method: string, path: string, body?: unknown): Promise<Response> {
+  private async fetchPath(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<Response> {
     const init: RequestInit = { method };
     if (body !== undefined) {
       init.headers = { "content-type": "application/json" };
       init.body = JSON.stringify(body);
     }
-    return this.target.fetch(new Request(`https://sandbox.internal${path}`, init));
+    return this.target.fetch(
+      new Request(`https://sandbox.internal${path}`, init),
+    );
   }
 
   /**
@@ -85,16 +92,25 @@ export class InterpreterClient {
       response = await this.fetchPath("GET", "/interpreter");
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      throw new ApiError(400, `Binding '${this.name}' is not a sandbox-workers runtime Worker`);
+      throw new ApiError(
+        400,
+        `Binding '${this.name}' is not a sandbox-workers runtime Worker`,
+      );
     }
     let body: unknown;
     try {
       body = await response.json();
     } catch {
-      throw new ApiError(400, `Binding '${this.name}' is not a sandbox-workers runtime Worker`);
+      throw new ApiError(
+        400,
+        `Binding '${this.name}' is not a sandbox-workers runtime Worker`,
+      );
     }
     if (!isInterpreterInfo(body))
-      throw new ApiError(400, `Binding '${this.name}' is not a sandbox-workers runtime Worker`);
+      throw new ApiError(
+        400,
+        `Binding '${this.name}' is not a sandbox-workers runtime Worker`,
+      );
     const protocol = body.protocol ?? 1;
     if (protocol !== INTERPRETER_PROTOCOL_VERSION)
       throw new ApiError(
@@ -105,13 +121,19 @@ export class InterpreterClient {
   }
 
   /** POST /interpreters/:key/contexts. The runtime's error response is relayed by the caller (see `Sandbox`'s `RelayedResponse`), not parsed here. */
-  createContext(key: string, body: { id: string; cwd: string }): Promise<Response> {
+  createContext(
+    key: string,
+    body: { id: string; cwd: string },
+  ): Promise<Response> {
     return this.fetchPath("POST", `/interpreters/${key}/contexts`, body);
   }
 
   /** DELETE /interpreters/:key/contexts/:id. */
   deleteContext(key: string, id: string): Promise<Response> {
-    return this.fetchPath("DELETE", `/interpreters/${key}/contexts/${encodeURIComponent(id)}`);
+    return this.fetchPath(
+      "DELETE",
+      `/interpreters/${key}/contexts/${encodeURIComponent(id)}`,
+    );
   }
 
   /** DELETE /interpreters/:key -- best-effort handling (ignoring failures) stays with the caller. */
@@ -120,14 +142,19 @@ export class InterpreterClient {
   }
 
   /** POST /execute (stateless). `init.signal`, when given, aborts the underlying fetch. */
-  execute(body: ExecutionRequest, init?: { signal?: AbortSignal }): Promise<Response> {
+  execute(
+    body: ExecutionRequest,
+    init?: { signal?: AbortSignal },
+  ): Promise<Response> {
     const reqInit: RequestInit = {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     };
     if (init?.signal) reqInit.signal = init.signal;
-    return this.target.fetch(new Request("https://sandbox.internal/execute", reqInit));
+    return this.target.fetch(
+      new Request("https://sandbox.internal/execute", reqInit),
+    );
   }
 
   /**

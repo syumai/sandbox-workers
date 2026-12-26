@@ -3,7 +3,10 @@
 // worker.ts's `handleExecute` catch and in the pre-split, now-deleted interpreter.mjs's `_run`'s
 // catch (tmp/interpreter-core-split-design.md section 3).
 
-import { ExecutionLimitError, type ExecutionResult } from "@sandbox-workers/core";
+import {
+  ExecutionLimitError,
+  type ExecutionResult,
+} from "@sandbox-workers/core";
 import type { Engine, EngineOutcome } from "./engine.js";
 
 /**
@@ -38,7 +41,11 @@ export function executionEnvelope(
 export function engineErrorOutcome(error: unknown): EngineOutcome {
   const limited = error instanceof ExecutionLimitError;
   const message =
-    error instanceof Error ? error.message : String(error ?? "Execution failed");
+    error instanceof Error
+      ? error.message
+      : // Preserve guest-defined string conversions for non-Error throws.
+        // oxlint-disable-next-line typescript/no-base-to-string
+        String(error ?? "Execution failed");
   return {
     logs: { stdout: [], stderr: [] },
     results: [],

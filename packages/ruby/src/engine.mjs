@@ -1,11 +1,17 @@
 import { RubyVM } from "@ruby/wasm-wasi";
-import { createWasi, budget, ExecutionLimitError } from "@sandbox-workers/interpreter/wasi";
+import {
+  createWasi,
+  budget,
+  ExecutionLimitError,
+} from "@sandbox-workers/interpreter/wasi";
 const encoder = new TextEncoder();
 // Hex-encodes the code so it can be embedded as a Ruby string literal
 // without worrying about quoting/escaping; the driver script decodes it
 // with `["<hex>"].pack("H*")` before handing it to `eval`.
 const hex = (value) =>
-  Array.from(encoder.encode(value), (b) => b.toString(16).padStart(2, "0")).join("");
+  Array.from(encoder.encode(value), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
 // RubyVM initialization is asynchronous; serialize it so two guest memories
 // cannot be live concurrently within one Worker isolate.
 let pending = Promise.resolve();

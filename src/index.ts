@@ -66,7 +66,8 @@ export default {
       try {
         // The Playground gateway selects a runtime from the URL path; each
         // runtime is deployed as a private, independently versioned Worker.
-        const id = path === "/execute" ? "javascript" : path.slice("/execute/".length);
+        const id =
+          path === "/execute" ? "javascript" : path.slice("/execute/".length);
         const engine = engineFor(env, id);
         if (!engine) throw new ApiError(400, `Unsupported language: ${id}`);
         // id is validated above against the four supported runtimes, so it
@@ -98,14 +99,18 @@ export default {
         try {
           validateSandboxId(id);
         } catch (error) {
-          throw new ApiError(400, error instanceof Error ? error.message : "Invalid sandbox id");
+          throw new ApiError(
+            400,
+            error instanceof Error ? error.message : "Invalid sandbox id",
+          );
         }
         const binding = language.toUpperCase();
         const subpath = rest || "/";
         const init: RequestInit = { method: request.method };
         const headers: Record<string, string> = { "x-sandbox-id": id };
         if (request.method === "POST") {
-          const maxBytes = subpath === "/files" ? MAX_FILES_REQUEST_BYTES : MAX_REQUEST_BYTES;
+          const maxBytes =
+            subpath === "/files" ? MAX_FILES_REQUEST_BYTES : MAX_REQUEST_BYTES;
           if (subpath === "/contexts" || subpath === "/execute") {
             const bytes = await readBody(request, maxBytes);
             let parsed: unknown;
@@ -126,7 +131,9 @@ export default {
         }
         init.headers = headers;
         const stub = env.Sandbox.get(env.Sandbox.idFromName(id));
-        return await stub.fetch(new Request(`https://sandbox.internal${subpath}`, init));
+        return await stub.fetch(
+          new Request(`https://sandbox.internal${subpath}`, init),
+        );
       } catch (error) {
         return errorResponse(error);
       }

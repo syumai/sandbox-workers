@@ -4,7 +4,7 @@
 // runtime Worker" and tmp/interpreter-core-split-design.md 5.4). Run
 // `pnpm --filter @sandbox-workers/core build` first; this imports the built
 // package, not the TypeScript source.
-import { test } from "node:test";
+import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
   ApiError,
@@ -26,7 +26,11 @@ function makeBinding(info) {
 }
 
 test("info(): a missing protocol field is treated as version 1 and accepted", async () => {
-  const binding = makeBinding({ language: "javascript", engine: "SpiderMonkey", contexts: true });
+  const binding = makeBinding({
+    language: "javascript",
+    engine: "SpiderMonkey",
+    contexts: true,
+  });
   const client = new InterpreterClient(binding, "JAVASCRIPT");
   const info = await client.info();
   assert.equal(info.language, "javascript");

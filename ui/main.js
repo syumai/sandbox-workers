@@ -450,7 +450,9 @@ function switchLanguage(next, restore = false) {
     `pnpm dlx @sandbox-workers/cli init ${next} my-sandbox\ncd my-sandbox\npnpm install\npnpm dry-run\npnpm run deploy`;
   $("binding-command").textContent = JSON.stringify(
     {
-      durable_objects: { bindings: [{ name: "Sandbox", class_name: "Sandbox" }] },
+      durable_objects: {
+        bindings: [{ name: "Sandbox", class_name: "Sandbox" }],
+      },
       migrations: [{ tag: "v1", new_sqlite_classes: ["Sandbox"] }],
       services: [{ binding: next.toUpperCase(), service: `sandbox-${next}` }],
     },
@@ -586,7 +588,7 @@ function run() {
     submitReplLine();
     return;
   }
-  runScript();
+  void runScript();
 }
 
 // Stateless "Script" mode: boots a fresh instance per run. `lang` is
@@ -711,7 +713,7 @@ function syncModeUI() {
     }
     renderReplLog(sid, true);
     renderSessionStrip(null);
-    refreshSessionInfo();
+    void refreshSessionInfo();
   }
   display();
 }
@@ -726,7 +728,8 @@ function sessionBaseUrl(lang, sid) {
 function updateWorkspaceTabVisibility() {
   const sid = sessionIdFor(language);
   $("workspace-tab").hidden = !(
-    effectiveMode() === "repl" && (sessionFileApi[sid] ?? true)
+    effectiveMode() === "repl" &&
+    (sessionFileApi[sid] ?? true)
   );
   if ($("workspace-tab").hidden && tab === "workspace") {
     tab = "result";
@@ -749,10 +752,13 @@ async function refreshSessionInfo() {
     info = null;
   }
   if (!(language === lang && sessionIds[lang] === sid)) return; // a newer run is now current
-  sessionFileApi[sid] = info ? info.fileApi !== false : (sessionFileApi[sid] ?? true);
+  sessionFileApi[sid] = info
+    ? info.fileApi !== false
+    : (sessionFileApi[sid] ?? true);
   renderSessionStrip(info);
   updateWorkspaceTabVisibility();
-  if (tab === "workspace" && (sessionFileApi[sid] ?? true)) loadWorkspace();
+  if (tab === "workspace" && (sessionFileApi[sid] ?? true))
+    void loadWorkspace();
 }
 
 function relativeTime(ts) {
@@ -979,7 +985,7 @@ function submitReplLine() {
   });
   historyCursor = null;
   historyDraft = "";
-  runReplCell(code);
+  void runReplCell(code);
   editor.focus();
 }
 
@@ -1052,7 +1058,7 @@ async function runReplCell(code) {
   renderReplLog(sid, followLatest[sid] !== false);
   $("status").textContent = cell.isError ? "Execution failed" : "✓ Completed";
   if (selectedCellId[sid] === cell.id) display();
-  refreshSessionInfo();
+  void refreshSessionInfo();
 }
 
 $("session-new").onclick = async () => {
@@ -1173,7 +1179,7 @@ function renderWorkspacePanel(out) {
     panel.append(toolbar, list, newFile, view);
     out.append(panel);
   }
-  loadWorkspace();
+  void loadWorkspace();
 }
 
 async function loadWorkspace() {

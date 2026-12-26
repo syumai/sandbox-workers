@@ -32,25 +32,41 @@ check(
   `fs.writeFileSync returns undefined, reported as the last-expression result (got ${JSON.stringify(summary.write.results)})`,
 );
 check(
-  JSON.stringify(summary.read.results) === JSON.stringify([{ text: "'from js: s/js'" }]),
+  JSON.stringify(summary.read.results) ===
+    JSON.stringify([{ text: "'from js: s/js'" }]),
   `a Python context reads a file written by a JavaScript context via fs.writeFileSync (got ${JSON.stringify(summary.read.results)})`,
 );
 
-check(summary.defaultContext.sameAsJs === true, "the default context for JAVASCRIPT reuses the explicitly created js context");
-check(summary.defaultContext.sameAcrossCalls === true, "two context-less runCode calls against the same binding reuse the same context");
-check(JSON.stringify(summary.defaultContext.r1) === JSON.stringify([{ text: "2" }]), "default-context call 1 + 1");
-check(JSON.stringify(summary.defaultContext.r2) === JSON.stringify([{ text: "4" }]), "default-context call 2 + 2");
+check(
+  summary.defaultContext.sameAsJs === true,
+  "the default context for JAVASCRIPT reuses the explicitly created js context",
+);
+check(
+  summary.defaultContext.sameAcrossCalls === true,
+  "two context-less runCode calls against the same binding reuse the same context",
+);
+check(
+  JSON.stringify(summary.defaultContext.r1) === JSON.stringify([{ text: "2" }]),
+  "default-context call 1 + 1",
+);
+check(
+  JSON.stringify(summary.defaultContext.r2) === JSON.stringify([{ text: "4" }]),
+  "default-context call 2 + 2",
+);
 
 check(
-  summary.contextNotFound?.isClass === true && summary.contextNotFound?.code === "CONTEXT_NOT_FOUND",
+  summary.contextNotFound?.isClass === true &&
+    summary.contextNotFound?.code === "CONTEXT_NOT_FOUND",
   `deleteCodeContext on a bogus id rejects with ContextNotFoundError (got ${JSON.stringify(summary.contextNotFound)})`,
 );
 check(
-  summary.unknownBinding?.isClass === true && summary.unknownBinding?.code === "VALIDATION_FAILED",
+  summary.unknownBinding?.isClass === true &&
+    summary.unknownBinding?.code === "VALIDATION_FAILED",
   `createCodeContext with an unknown binding rejects with ValidationFailedError (got ${JSON.stringify(summary.unknownBinding)})`,
 );
 check(
-  summary.noTarget?.isClass === true && summary.noTarget?.code === "VALIDATION_FAILED",
+  summary.noTarget?.isClass === true &&
+    summary.noTarget?.code === "VALIDATION_FAILED",
   `runCode() without a context or a binding rejects with ValidationFailedError (got ${JSON.stringify(summary.noTarget)})`,
 );
 
@@ -63,15 +79,31 @@ check(
   `setEnvVars({ SB: undefined }) unsets the var (got ${JSON.stringify(summary.env.after)})`,
 );
 
-check(summary.files.content === "hello", "writeFile/readFile round trip through the files API");
-check(summary.files.listed.includes("/workspace/api.txt"), "listFiles sees the file written through the files API");
-check(summary.files.listed.includes("/workspace/shared.txt"), "listFiles sees the file written by the js context's guest code");
-
-check(summary.info.contextCount === 2, `getInfo() reports both contexts before cleanup (got ${summary.info.contextCount})`);
 check(
-  JSON.stringify(summary.info.bindings) === JSON.stringify(["JAVASCRIPT", "PYTHON"]),
+  summary.files.content === "hello",
+  "writeFile/readFile round trip through the files API",
+);
+check(
+  summary.files.listed.includes("/workspace/api.txt"),
+  "listFiles sees the file written through the files API",
+);
+check(
+  summary.files.listed.includes("/workspace/shared.txt"),
+  "listFiles sees the file written by the js context's guest code",
+);
+
+check(
+  summary.info.contextCount === 2,
+  `getInfo() reports both contexts before cleanup (got ${summary.info.contextCount})`,
+);
+check(
+  JSON.stringify(summary.info.bindings) ===
+    JSON.stringify(["JAVASCRIPT", "PYTHON"]),
   `getInfo().contexts carry a binding per context (got ${JSON.stringify(summary.info.bindings)})`,
 );
-check(summary.infoAfterDestroy.contextCount === 0, "getInfo() after destroy() reports a fresh, empty sandbox");
+check(
+  summary.infoAfterDestroy.contextCount === 0,
+  "getInfo() after destroy() reports a fresh, empty sandbox",
+);
 
 console.log(`${checks} checks passed`);
