@@ -1,5 +1,12 @@
 # sandbox-engines
 
+[Get started](docs/content/index.md) · [Languages](docs/content/languages.md) · [API](docs/content/api.md) · [Limits](docs/content/limits.md)
+
+The standalone documentation lives in `engines/docs`. From the repository root, run
+`pnpm run engines-docs:dev` to preview it, `pnpm run engines-docs:check` to validate
+it, or `pnpm run engines-docs:build` to generate `engines/docs/dist/`.
+Set `ENGINES_DOCS_SITE_URL` to the site's origin for a production build.
+
 The five experimental packages share a single factory signature. After building
 the monorepo with `pnpm run build:languages` and `pnpm run build:packages`, run
 this example from the repository root with Node.js 26.

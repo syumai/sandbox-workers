@@ -1,0 +1,56 @@
+---
+title: Get started
+description: Run Python inside a Node.js process and read both its return value and printed output.
+---
+
+# sandbox-engines
+
+Run JavaScript, Python, Perl, Ruby, or PHP inside your application. Each experimental npm package includes a WebAssembly interpreter and exposes the same `createSandbox()` function. You can use these packages directly in Node.js or [workerd](/workerd). You supply the code and decide how long the interpreter stays alive.
+
+## Run Python in Node.js
+
+Use Node.js 26 for this example. Create an empty directory and install the Python package.
+
+```sh
+mkdir engine-demo
+cd engine-demo
+npm init -y
+npm install @sandbox-engines/python
+```
+
+Save this as `demo.mjs`. The Python code reads a string supplied by JavaScript, prints a progress message, and returns the sum.
+
+```js
+import { createSandbox } from "@sandbox-engines/python";
+
+using sandbox = await createSandbox({ env: { PRICES: "12,18,15" } });
+const result = await sandbox.evaluate(`
+import os
+prices = [int(x) for x in os.environ["PRICES"].split(",")]
+print(f"{len(prices)} items")
+sum(prices)
+`);
+
+if (!result.ok) throw new Error(result.error.message);
+console.log(result.stdout.trim());
+console.log(result.value);
+```
+
+Run `node demo.mjs`. You should see the following output.
+
+```text
+3 items
+45
+```
+
+The final expression supplies `value`. Printed text goes to `stdout`, and diagnostics can appear in `stderr`. The `using` declaration releases the interpreter when the module finishes, including when an exception escapes.
+
+## Where to go next
+
+- [Choose a language](/languages) and compare the five engines.
+- [Reuse a sandbox](/sessions) for a sequence of evaluations or create a fresh one per task.
+- [Load files](/files) to import a Python module or Perl script from bytes.
+- [Set limits](/limits) and handle guest exceptions and rejected calls.
+- [Look up the API](/api) for factory options, return types, and cleanup methods.
+
+If you need durable code contexts or a shared writable workspace across requests, see the separate [sandbox-workers documentation](https://sandbox-workers.syumai.dev/docs/).
