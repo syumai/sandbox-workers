@@ -66,6 +66,7 @@
     "binaryen": "^134.0.0",
     "cf": "1.4.0",
     "fflate": "^0.8.4",
+    "simple-icons": "16.41.0",
     "typescript": "^7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",

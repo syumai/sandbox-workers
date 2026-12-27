@@ -92,14 +92,14 @@ const clientSnippets = {
 // fillReplPrompt(). Ruby has no REPL mode, so they have no snippet lists.
 const snippetLibrary = {
   javascript: [
-    "let count = 1",
+    "var count = 1; count",
     "count += 1",
     "count * 10",
     "const greet = (name) => `Hello, ${name}!`",
     'greet("REPL")',
   ],
   python: [
-    "count = 1",
+    "count = 1\ncount",
     "count += 1",
     "count * 10",
     'def greet(name): return "Hello, " + name + "!"',
@@ -120,14 +120,13 @@ const snippetLibrary = {
     'greet("REPL")',
   ],
 };
-// Nudge shown in the empty REPL log before the first line is evaluated.
-const replEmptyHints = {
-  javascript:
-    "Press Enter to evaluate the line. Then try `count += 1` and `count`.",
-  python:
-    "Press Enter to evaluate the line. Then try `count += 1` and `count`.",
-  php: "Press Enter to evaluate the line. Then try `$count += 1;` and `$count`.",
-  perl: "Press Enter to evaluate the line. Then try `$count += 1;` and `$count`.",
+// After evaluating the starter line, offer a repeatable example in the
+// prompt. The user still explicitly runs each line.
+const increments = {
+  javascript: "count += 1",
+  python: "count += 1\ncount",
+  perl: "$count += 1;",
+  php: "$count += 1;",
 };
 const syntax = new Compartment();
 // Mode-specific editor keymap (Enter / ArrowUp / ArrowDown), only active in
@@ -146,9 +145,9 @@ let selected = 0,
   tab = "result",
   response,
   busy = false;
-let requestedLanguage = null;
+const drafts = new Map();
 const param = new URLSearchParams(location.search).get("language");
-if (library[param]) requestedLanguage = param;
+
 let saved;
 try {
   saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
@@ -341,7 +340,6 @@ const editor = new EditorView({
     ]),
     EditorView.updateListener.of((update) => {
       if (update.docChanged) {
-        $("dirty").textContent = "•";
         if (!historyRecalling) {
           historyCursor = null;
           historyDraft = "";
@@ -375,6 +373,7 @@ function persist() {
       STORAGE_KEY,
       JSON.stringify({
         language,
+        selected,
         // Always the Script draft — never the REPL prompt, see scriptDraft.
         code:
           effectiveMode() === "repl"
@@ -391,20 +390,26 @@ function persist() {
 function selectExample(index) {
   selected = index;
   const e = examples[index];
+  $("env-error").hidden = true;
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: e.code },
   });
   $("env-vars").value = JSON.stringify(e.envVars, null, 2);
-  $("dirty").textContent = "";
+  $("examples").value = String(index);
   persist();
-  for (const [i, button] of [...$("examples").children].entries()) {
-    button.classList.toggle("active", i === index);
-    button.setAttribute("aria-current", String(i === index));
-  }
+  clearOutput();
+}
+
+function clearOutput() {
+  generation++;
+  response = undefined;
+  $("status").textContent = "Ready";
+  updateMetricsFromCell(null);
+  selectTab("result");
 }
 // Fills the REPL prompt with `code` without evaluating it — used both for
 // the declaration template (fillReplPrompt) and for SNIPPETS clicks
-// (insertSnippet).
+// from the snippet picker.
 function setPromptCode(code) {
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: code },
@@ -412,61 +417,74 @@ function setPromptCode(code) {
   });
 }
 function fillReplPrompt(lang) {
-  setPromptCode(snippetLibrary[lang]?.[0] ?? "");
-}
-function insertSnippet(code) {
-  if (effectiveMode() !== "repl") return;
-  setPromptCode(code);
-  editor.focus();
+  const last = cells[sessionIds[lang]]?.at(-1);
+  const starter = snippetLibrary[lang]?.[0];
+  const resume =
+    last &&
+    !last.isError &&
+    (last.code === starter || last.code === increments[lang]);
+  setPromptCode(resume ? increments[lang] : starter);
 }
 function enterScriptDraft() {
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: scriptDraft },
   });
-  $("dirty").textContent = "";
 }
-// Renders the aside's per-mode list: EXAMPLES (Script, click loads the full
-// example) or SNIPPETS (REPL, click inserts the one-liner into the prompt
-// without evaluating it).
-function renderAsideList() {
-  const isRepl = effectiveMode() === "repl";
-  $("examples-label-text").textContent = isRepl ? "SNIPPETS" : "EXAMPLES";
-  const list = isRepl ? (snippetLibrary[language] ?? []) : examples;
-  $("examples").replaceChildren();
-  list.forEach((item, i) => {
-    const button = document.createElement("button");
-    if (isRepl) {
-      button.textContent = `${String(i + 1).padStart(2, "0")}  ${item}`;
-      button.title = item;
-      button.className = "snippet";
-      button.onclick = () => insertSnippet(item);
-    } else {
-      button.textContent = `${String(i + 1).padStart(2, "0")}  ${item.name}`;
-      button.className = i === 0 ? "active" : "";
-      button.onclick = () => selectExample(i);
-    }
-    $("examples").append(button);
-  });
-  $("example-count").textContent = String(list.length).padStart(2, "0");
+function renderExamples() {
+  const repl = effectiveMode() === "repl";
+  $("examples-label-text").textContent = repl ? "Snippet" : "Example";
+  const list = repl ? snippetLibrary[language] : examples;
+  $("examples").replaceChildren(
+    ...list.map((item, i) => new Option(repl ? item : item.name, String(i))),
+  );
+  if (repl) $("examples").add(new Option("Insert code…", ""), 0);
+  $("examples").value = repl ? "" : String(selected);
 }
-function switchLanguage(next, restore = false) {
-  generation++;
+$("examples").onchange = () => {
+  const i = $("examples").value;
+  if (effectiveMode() === "repl") {
+    if (i !== "") setPromptCode(snippetLibrary[language][Number(i)]);
+    $("examples").value = "";
+  } else selectExample(Number(i));
+};
+
+function switchLanguage(next, initial = false) {
+  if (!initial) {
+    if (next === language) return;
+    toggleEnv(false);
+    setPane("split");
+    drafts.set(language, {
+      code:
+        effectiveMode() === "repl" ? scriptDraft : editor.state.doc.toString(),
+      envVars: $("env-vars").value,
+      selected,
+    });
+  }
+  const draft = initial
+    ? saved?.language === next && param !== next
+      ? saved
+      : null
+    : drafts.get(next);
   language = next;
   examples = library[next];
   editor.dispatch({ effects: syntax.reconfigure(modes[next]) });
-  renderAsideList();
-  if (effectiveMode() === "repl") {
-    fillReplPrompt(next);
-  } else {
-    selectExample(0);
-    if (restore && typeof saved?.code === "string") {
-      editor.dispatch({
-        changes: { from: 0, to: editor.state.doc.length, insert: saved.code },
-      });
-      if (typeof saved.envVars === "string")
-        $("env-vars").value = saved.envVars;
-    }
-  }
+  for (const button of $("languages").children)
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.language === next),
+    );
+  selected = examples[draft?.selected] ? draft.selected : 0;
+  scriptDraft =
+    typeof draft?.code === "string" ? draft.code : examples[selected].code;
+  $("env-vars").value =
+    typeof draft?.envVars === "string"
+      ? draft.envVars
+      : JSON.stringify(examples[selected].envVars, null, 2);
+  renderExamples();
+  if (effectiveMode() === "repl") fillReplPrompt(next);
+  else enterScriptDraft();
+  $("engine").textContent =
+    "Wasm · " + $("languages").querySelector('[aria-pressed="true"]').title;
   $("env-name").textContent = envNames[next];
   $("install-command").textContent =
     `pnpm dlx @sandbox-workers/cli init ${next} my-sandbox\ncd my-sandbox\npnpm install\npnpm dry-run\npnpm run deploy`;
@@ -481,32 +499,38 @@ exports: {
 },`;
   $("client-command").textContent =
     `export { Sandbox } from "@sandbox-workers/core";\n\nimport { getSandbox } from "@sandbox-workers/core";\n\nconst sandbox = getSandbox(env.Sandbox, "user-42");\nconst output = await sandbox.interpreter.runCode(\n  ${JSON.stringify(clientSnippets[next])},\n  { binding: "${next.toUpperCase()}", envVars: { X: "12" } },\n);\n// { results: [{ text: "144" }], ... }`;
-  response = undefined;
   historyCursor = null;
   historyDraft = "";
-  $("output").textContent = "Run your code to see the result.";
-  $("status").textContent = "Ready";
-  $("log-count").textContent = "0";
+  clearOutput();
   persist();
   syncModeUI();
 }
-renderAsideList();
-$("language").onchange = () => switchLanguage($("language").value);
+renderExamples();
 $("mode-script").onclick = () => setMode("script");
 $("mode-session").onclick = () => setMode("repl");
-for (const item of document.querySelectorAll(".runtime-item[data-language]")) {
-  item.addEventListener("click", () => {
-    const next = item.dataset.language;
-    if (!library[next]) return;
-    requestedLanguage = next;
-    if ($("language").querySelector(`option[value="${next}"]`)) {
-      $("language").value = next;
-      switchLanguage(next);
-    }
-  });
+function toggleEnv(open) {
+  if (open && compact.matches) {
+    showSession(false);
+    setPane("editor");
+  }
+  $("env-error").hidden = true;
+  $("environment").hidden = !open;
+  $("env-toggle").setAttribute("aria-expanded", String(open));
 }
-$("env-vars").oninput = persist;
-$("reset").onclick = () => selectExample(selected);
+$("env-toggle").onclick = () => {
+  const open = $("environment").hidden;
+  toggleEnv(open);
+  if (!open) setPane("split");
+};
+$("env-vars").oninput = () => {
+  $("env-error").hidden = true;
+  persist();
+};
+$("reset").onclick = () => {
+  toggleEnv(false);
+  setPane("split");
+  selectExample(selected);
+};
 $("repl-clear").onclick = () => {
   const sid = sessionIdFor(language);
   cells[sid] = [];
@@ -576,14 +600,15 @@ function display() {
     out.append(pre);
   }
 }
-for (const name of TABS)
-  $(name + "-tab").onclick = () => {
-    if ($(name + "-tab").hidden) return;
-    tab = name;
-    for (const t of TABS)
-      $(t + "-tab").setAttribute("aria-selected", String(t === tab));
-    display();
-  };
+function selectTab(name) {
+  if ($(name + "-tab").hidden) return;
+  tab = name;
+  for (const t of TABS)
+    $(t + "-tab").setAttribute("aria-selected", String(t === tab));
+  display();
+  $("output").scrollTop = 0;
+}
+for (const name of TABS) $(name + "-tab").onclick = () => selectTab(name);
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("output").innerText);
@@ -604,8 +629,15 @@ function parseEnvVars(text) {
 }
 
 function run() {
+  if (compact.matches) {
+    if (editor.hasFocus) editor.contentDOM.blur();
+    $("env-vars").blur();
+    toggleEnv(false);
+    showSession(false);
+    setPane("split");
+  }
   if (effectiveMode() === "repl") {
-    submitReplLine();
+    submitReplLine(true);
     return;
   }
   void runScript();
@@ -622,12 +654,15 @@ async function runScript() {
     envVars = parseEnvVars($("env-vars").value);
   } catch {
     $("status").textContent = "Invalid env vars JSON";
+    toggleEnv(true);
+    $("env-error").hidden = false;
     $("env-vars").focus();
     return;
   }
   busy = true;
   $("run").disabled = true;
   $("status").textContent = "Running…";
+  $("output").textContent = "Running…";
   const gen = generation;
   const lang = language;
   const code = editor.state.doc.toString();
@@ -666,6 +701,8 @@ async function runScript() {
     ? `${response.usage.fuelConsumed.toLocaleString()} / ${response.usage.fuelLimit.toLocaleString()} fuel`
     : "— fuel";
   display();
+  const output = $("output");
+  output.scrollTop = 0;
 }
 
 // ---- REPL mode --------------------------------------------------------
@@ -673,7 +710,9 @@ async function runScript() {
 // sandbox; see website/content/api/http-api.md for the underlying HTTP contract.
 
 function setMode(next) {
-  if ($("mode-session").disabled) next = "script";
+  if (next === effectiveMode()) return;
+  toggleEnv(false);
+  setPane("split");
   const wasRepl = effectiveMode() === "repl";
   userMode = next;
   const isRepl = effectiveMode() === "repl";
@@ -683,7 +722,8 @@ function setMode(next) {
   } else if (wasRepl && !isRepl) {
     enterScriptDraft();
   }
-  renderAsideList();
+  renderExamples();
+  clearOutput();
   persist();
   syncModeUI();
 }
@@ -699,6 +739,8 @@ function syncModeUI() {
   $("mode-session").title = stateless
     ? "REPL mode is not available for this runtime (sessions aren't supported)"
     : "Evaluate code in a durable, per-browser REPL session";
+  $("session-toggle").hidden = !isRepl;
+  showSession(false);
   $("session-bar").hidden = !isRepl;
   $("session-strip").hidden = !isRepl;
   updateWorkspaceTabVisibility();
@@ -706,20 +748,11 @@ function syncModeUI() {
   $("repl-log").hidden = !isRepl;
   $("reset").hidden = isRepl;
   $("repl-clear").hidden = !isRepl;
-  $("filename").textContent = isRepl
-    ? "repl"
-    : `experiment.${{ javascript: "js", python: "py", perl: "pl", ruby: "rb", php: "php" }[language]}`;
-  $("run").innerHTML = isRepl
-    ? `↵ Eval <kbd>↵</kbd>`
-    : `▶ Run code <kbd>⌘ ↵</kbd>`;
+  $("run").innerHTML = isRepl ? "▶ Eval" : "▶ Run code <kbd>⌘ ↵</kbd>";
   $("editor").setAttribute(
     "aria-label",
     isRepl ? `${language} REPL prompt` : `${language} code editor`,
   );
-  $("editor-mode").textContent = `${language} · ${isRepl ? "repl" : "script"}`;
-  $("editor-footer-hint").textContent = isRepl
-    ? "Enter evaluates · Shift+Enter newline · ↑↓ history"
-    : "The last expression is the result";
   editor.dispatch({
     effects: replKeys.reconfigure(isRepl ? replKeymapExtension() : []),
   });
@@ -751,12 +784,7 @@ function updateWorkspaceTabVisibility() {
     effectiveMode() === "repl" &&
     (sessionFileApi[sid] ?? true)
   );
-  if ($("workspace-tab").hidden && tab === "workspace") {
-    tab = "result";
-    for (const t of TABS)
-      $(t + "-tab").setAttribute("aria-selected", String(t === tab));
-    display();
-  }
+  if ($("workspace-tab").hidden && tab === "workspace") selectTab("result");
 }
 
 async function refreshSessionInfo() {
@@ -970,7 +998,7 @@ function renderReplLog(sid, scrollToEnd) {
     const empty = document.createElement("div");
     empty.className = "muted repl-empty";
     empty.textContent =
-      replEmptyHints[language] ?? "Press Enter to evaluate the line.";
+      "Tap Eval to set a counter. Tap again to add 1 in the same session.";
     container.append(empty);
   } else {
     for (const cell of list) container.append(buildCellElement(sid, cell));
@@ -996,28 +1024,30 @@ function selectCell(sid, cellId) {
   display();
 }
 
-function submitReplLine() {
+function submitReplLine(fromButton = false) {
   if (effectiveMode() !== "repl") return;
   const code = editor.state.doc.toString();
   if (!code.trim()) return;
-  editor.dispatch({
-    changes: { from: 0, to: editor.state.doc.length, insert: "" },
-  });
-  historyCursor = null;
-  historyDraft = "";
-  void runReplCell(code);
-  editor.focus();
-}
-
-async function runReplCell(code) {
   let envVars;
   try {
     envVars = parseEnvVars($("env-vars").value);
   } catch {
     $("status").textContent = "Invalid env vars JSON";
+    toggleEnv(true);
+    $("env-error").hidden = false;
     $("env-vars").focus();
     return;
   }
+  const counter =
+    code === snippetLibrary[language][0] || code === increments[language];
+  setPromptCode(fromButton && counter ? increments[language] : "");
+  historyCursor = null;
+  historyDraft = "";
+  void runReplCell(code, envVars);
+  if (!fromButton || !compact.matches) editor.focus();
+}
+
+async function runReplCell(code, envVars) {
   const gen = generation;
   const lang = language;
   const sid = sessionIdFor(lang);
@@ -1102,6 +1132,12 @@ $("session-new").onclick = async () => {
   historyDraft = "";
   persist();
   workspaceOpenPath = null;
+  if (
+    effectiveMode() === "repl" &&
+    lang === language &&
+    editor.state.doc.toString() === increments[lang]
+  )
+    fillReplPrompt(lang);
   $("status").textContent = "New session started";
   renderReplLog(sid, true);
   renderSessionStrip(null);
@@ -1130,6 +1166,12 @@ $("session-reset").onclick = async () => {
   historyDraft = "";
   persist();
   workspaceOpenPath = null;
+  if (
+    effectiveMode() === "repl" &&
+    lang === language &&
+    editor.state.doc.toString() === increments[lang]
+  )
+    fillReplPrompt(lang);
   $("status").textContent = "Session reset";
   renderReplLog(sid, true);
   display();
@@ -1327,29 +1369,108 @@ async function deleteWorkspaceFile(path) {
   }
 }
 
+// Use the same controls and editor instance in both layouts. Moving the
+// controls also keeps keyboard navigation in visual order.
+const compact = matchMedia(
+  "(max-width: 800px), (max-height: 500px) and (pointer: coarse)",
+);
+function setPane(pane) {
+  $("workspace").dataset.pane = pane;
+  for (const name of ["editor", "output"]) {
+    const button = $("expand-" + name);
+    button.setAttribute("aria-pressed", String(pane === name));
+    button.setAttribute(
+      "aria-label",
+      pane === name ? "Show code and output" : "Expand " + name,
+    );
+  }
+  editor.requestMeasure();
+}
+for (const name of ["editor", "output"]) {
+  $("expand-" + name).onclick = () => {
+    toggleEnv(false);
+    showSession(false);
+    setPane($("workspace").dataset.pane === name ? "split" : name);
+  };
+}
+function showSession(open) {
+  $("results").classList.toggle("show-session", open);
+  $("session-toggle").setAttribute("aria-expanded", String(open));
+}
+$("session-toggle").onclick = () => {
+  const open = !$("results").classList.contains("show-session");
+  showSession(open);
+  setPane(open ? "output" : "split");
+};
+function layout() {
+  if (compact.matches) {
+    $("editor-tools").prepend($("mode-toggle"));
+    $("actions").prepend($("reset"), $("repl-clear"));
+    $("workspace").append($("actions"));
+    $("metrics").append($("status"));
+  } else {
+    $("playground").append($("mode-toggle"));
+    $("editor-tools").append($("reset"), $("repl-clear"));
+    $("editor-pane").append($("actions"));
+    $("output-tools").append($("status"));
+  }
+  toggleEnv(false);
+  showSession(false);
+  setPane("split");
+}
+compact.addEventListener("change", layout);
+layout();
+
+for (const key of ["Tab", "(", ")", "[", "]", "{", "}", "=", ";", ":"]) {
+  const button = document.createElement("button");
+  button.textContent = key;
+  button.onpointerdown = (event) => event.preventDefault();
+  button.onclick = () => {
+    editor.dispatch({
+      ...editor.state.replaceSelection(key === "Tab" ? "  " : key),
+      scrollIntoView: true,
+    });
+    editor.focus();
+  };
+  $("key-row").append(button);
+}
+
+function fitKeyboard() {
+  const viewport = window.visualViewport;
+  if (!viewport || viewport.scale !== 1) return;
+  // iOS resizes the visual viewport, while Chromium can resize the layout.
+  $("app").style.setProperty("--visible-height", viewport.height + "px");
+  $("app").style.setProperty("--visible-top", viewport.offsetTop + "px");
+  $("app").classList.toggle("keyboard", viewport.height < innerHeight - 100);
+}
+window.visualViewport?.addEventListener("resize", fitKeyboard);
+window.visualViewport?.addEventListener("scroll", fitKeyboard);
+fitKeyboard();
+
 fetch("/languages")
   .then((res) => {
     if (!res.ok) throw new Error("Cannot load runtimes");
     return res.json();
   })
   .then(({ languages }) => {
-    $("language").replaceChildren(
-      ...languages
-        .filter((language) => language.enabled)
-        .map((language) => {
-          const option = document.createElement("option");
-          option.value = language.id;
-          option.textContent = language.name;
-          return option;
-        }),
+    const enabled = languages.filter(
+      ({ id, enabled }) => enabled && Object.hasOwn(library, id),
     );
-    const initial = library[requestedLanguage]
-      ? requestedLanguage
-      : library[saved?.language]
-        ? saved.language
-        : "javascript";
-    $("language").value = initial;
-    switchLanguage(initial, initial !== requestedLanguage);
+    if (!enabled.length) throw new Error("No runtimes available");
+    $("languages").replaceChildren(
+      ...enabled.map(({ id, name, engine }) => {
+        const button = document.createElement("button");
+        button.dataset.language = id;
+        button.title = engine;
+        button.textContent = name;
+        button.onclick = () => switchLanguage(id);
+        return button;
+      }),
+    );
+    const initial = [param, saved?.language, "javascript"].find((id) =>
+      enabled.some((lang) => lang.id === id),
+    );
+    switchLanguage(initial ?? enabled[0].id, true);
   })
   .catch(() => {
     $("status").textContent = "Runtime discovery unavailable";
