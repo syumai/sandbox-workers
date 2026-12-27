@@ -1,11 +1,14 @@
 import { checkWorker, checkDevWorker } from "./worker-output.mjs";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdtempDisposable, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-const root = resolve("."),
-  dir = await mkdtemp(join(tmpdir(), "sandbox-language-packages-"));
+const root = resolve(".");
+await using temp = await mkdtempDisposable(
+  join(tmpdir(), "sandbox-language-packages-"),
+);
+const dir = temp.path;
 const run = (args, cwd = dir) =>
   execFileSync(process.execPath, args, {
     cwd,
