@@ -293,6 +293,9 @@ importers:
       fflate:
         specifier: ^0.8.4
         version: 0.8.4
+      simple-icons:
+        specifier: 16.41.0
+        version: 16.41.0
       typescript:
         specifier: ^7.1.2
         version: 7.1.2

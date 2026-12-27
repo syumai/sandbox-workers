@@ -9,180 +9,73 @@
   <body>
     <div id="app">
       <header>
-        <a class="brand" href="/"
-          >◈ <span>sandbox<span class="brand-light">-workers</span></span></a
-        ><span class="header-label">PLAYGROUND / DEMO</span>
+        <a class="brand" href="/">
+          <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 9 16 2l14 7-14 7Z" fill="currentColor"/>
+            <path d="m2 15 14 7 14-7M2 21l14 7 14-7"/>
+          </svg>
+          sandbox-workers
+        </a>
         <nav class="header-links">
-          <a class="docs-link" href="/docs/">Docs ↗</a
-          ><a
-            href="https://github.com/syumai/sandbox-workers"
-            target="_blank"
-            rel="noreferrer"
-            >GitHub ↗</a
-          ><a href="#quickstart">Deploy your own ↗</a>
+          <a href="/docs/">Docs ↗</a>
+          <a href="https://github.com/syumai/sandbox-workers" target="_blank" rel="noreferrer">GitHub ↗</a>
+          <a class="cta" href="#quickstart">Deploy your own ↓</a>
         </nav>
       </header>
       <main>
         <div class="intro">
           <div>
-            <div class="eyebrow">YOUR ACCOUNT. YOUR RUNTIMES.</div>
-            <h1>Try it here.<br /><span>Run it on your Workers.</span></h1>
-            <p>
-              Composable language runtimes, packaged for Cloudflare Workers.<br
-                class="wide"
-              />
-              Explore JavaScript, Python, Perl, Ruby, and PHP, then connect your own
-              sandbox with Service Bindings.
-            </p>
-            <div class="intro-actions">
-              <a class="cta cta-primary" href="/docs/">Read the docs →</a>
-              <a class="cta" href="/docs/stateless/get-started/"
-                >Getting started</a
-              >
-            </div>
+            <h1>Runtime Playground<span>.</span></h1>
+            <p>Run code on Cloudflare Workers with no setup. <br class="wide"/>Try REPL to keep variables between runs.</p>
           </div>
-          <div class="engine-card">
-            <span class="chip">FOUR INDEPENDENT RUNTIMES</span>
-            <h2>Choose your language.</h2>
-            <p>
-              <code>@sandbox-workers/*</code><br />SpiderMonkey · CPython · Perl
-              · CRuby · PHP
-            </p>
-            <div class="engine-details">
-              <span>Isolated per run</span><span>Bounded execution</span>
-            </div>
-          </div>
+          <svg viewBox="0 0 400 144" class="stack" aria-hidden="true" fill="none" stroke="currentColor">
+            <defs>
+              <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#485548" stroke="none"/></pattern>
+              <linearGradient id="plate" x2="1" y2="1"><stop stop-color="#e1ffa6"/><stop offset="1" stop-color="#94dd57"/></linearGradient>
+              <path id="layer" d="m0 0 68-34 68 34-68 34Z"/>
+            </defs>
+            <rect width="400" height="144" fill="url(#dots)" stroke="none"/>
+            <path d="M7 91h84l70-35M91 133l112-56M245 55l96-48M238 93l88-44h66M249 77l70 35h56" stroke-opacity=".46"/>
+            <g fill="currentColor"><circle cx="91" cy="91" r="3"/><circle cx="326" cy="49" r="3"/><circle cx="319" cy="112" r="3"/></g>
+            <g transform="translate(137 42)">
+              <use href="#layer" y="57" fill="#172323"/>
+              <use href="#layer" y="38" fill="#2d442b"/>
+              <use href="#layer" y="19" fill="#4a6932"/>
+              <use href="#layer" fill="url(#plate)"/>
+              <path d="m48-6-12 6 12 6m40-12 12 6-12 6M80-11 56 11" stroke="#182412" stroke-width="4"/>
+            </g>
+          </svg>
         </div>
-        <section class="runtime-catalog" aria-label="Runtime packages">
-          <a class="runtime-item" href="#playground" data-language="javascript"
-            ><span class="runtime-badge">JS</span>
-            <div>
-              <strong>@sandbox-workers/javascript</strong
-              ><small>SpiderMonkey · goccy/spidermonkey-wasm</small>
-            </div>
-            <span class="runtime-state">Live demo</span></a
-          >
-          <a class="runtime-item" href="#playground" data-language="python"
-            ><span class="runtime-badge">Py</span>
-            <div>
-              <strong>@sandbox-workers/python</strong
-              ><small>CPython 3.14 · goccy/python-wasm</small>
-            </div>
-            <span class="runtime-state">Live demo</span></a
-          >
-          <a class="runtime-item" href="#playground" data-language="perl"
-            ><span class="runtime-badge">Pl</span>
-            <div>
-              <strong>@sandbox-workers/perl</strong
-              ><small>Perl 5.44 · goccy/perl-wasm</small>
-            </div>
-            <span class="runtime-state">Live demo</span></a
-          >
-          <a class="runtime-item" href="#playground" data-language="ruby"
-            ><span class="runtime-badge">Rb</span>
-            <div>
-              <strong>@sandbox-workers/ruby</strong
-              ><small>CRuby 4.0 · ruby.wasm</small>
-            </div>
-            <span class="runtime-state">Live demo</span></a
-          >
-          <a class="runtime-item" href="#playground" data-language="php"
-            ><span class="runtime-badge">PHP</span>
-            <div>
-              <strong>@sandbox-workers/php</strong
-              ><small>PHP 8.6 · WASI</small>
-            </div>
-            <span class="runtime-state">Experimental</span></a
-          >
-        </section>
-        <div id="playground" class="demo-heading">
-          <h2>Runtime Playground</h2>
-          <span>This demo runs the same package you deploy.</span>
+        <div id="playground">
+          <div id="languages" role="group" aria-label="Runtime"></div>
+          <div id="mode-toggle" role="group" aria-label="Execution mode">
+            <button id="mode-script" aria-pressed="true">Script</button>
+            <button id="mode-session" aria-pressed="false">REPL</button>
+          </div>
         </div>
         <div class="workspace">
-          <aside>
-            <div class="section-label">EXPLORER</div>
-            <label for="language">Runtime</label
-            ><select id="language">
-              <option value="javascript">JavaScript</option>
-            </select>
-            <div class="section-label mode-label">MODE</div>
-            <div
-              id="mode-toggle"
-              class="mode-toggle"
-              role="group"
-              aria-label="Execution mode"
-            >
-              <button
-                id="mode-script"
-                type="button"
-                aria-pressed="true"
-                title="Every run boots a fresh, stateless instance"
-              >
-                Script</button
-              ><button
-                id="mode-session"
-                type="button"
-                aria-pressed="false"
-                title="Evaluate code in a durable, per-browser REPL session"
-              >
-                REPL
-              </button>
-            </div>
-            <div class="section-label examples-label">
-              <span id="examples-label-text">EXAMPLES</span>
-              <span id="example-count">04</span>
-            </div>
-            <nav id="examples" aria-label="Code examples"></nav>
-            <div class="aside-note">
-              <span>◇</span><strong>Room to experiment</strong>
-              <p>
-                Write a script — the last expression is the result. Standard
-                libraries run inside an isolated Wasm instance. No host network
-                or files.
-              </p>
-              <a href="#api-panel">Explore the API ↓</a>
-            </div>
-          </aside>
-          <section class="editor-pane" id="editor-pane">
+          <section class="editor-pane" id="editor-pane" aria-label="Editor">
             <div class="pane-toolbar">
-              <span
-                ><span id="filename">experiment.js</span>
-                <span id="dirty" aria-label="Unsaved changes"></span
-              ></span>
-              <div>
-                <button id="reset" class="quiet">Reset</button
-                ><button id="repl-clear" class="quiet" hidden>Clear log</button
-                ><button id="run" class="run">▶ Run code <kbd>⌘ ↵</kbd></button>
-              </div>
+              <label for="examples" id="examples-label-text">Example</label>
+              <select id="examples" aria-labelledby="examples-label-text"></select>
+              <button id="reset" class="quiet">Reset</button>
+              <button id="repl-clear" class="quiet" hidden>Clear log</button>
             </div>
             <div id="repl-log" class="repl-log" hidden></div>
             <div id="editor" aria-label="JavaScript code editor"></div>
-            <div class="input-heading">
-              <label for="env-vars"
-                >ENV VARS
-                <span
-                  >Available as <code id="env-name">process.env</code></span
-                ></label
-              ><span>JSON</span>
+            <div id="environment" hidden>
+              <label for="env-vars">Environment variables · JSON via <code id="env-name">process.env</code></label>
+              <textarea id="env-vars" spellcheck="false" aria-label="Environment variables JSON">{"NAME":"world"}</textarea>
             </div>
-            <textarea
-              id="env-vars"
-              spellcheck="false"
-              aria-label="Environment variables JSON"
-            >
-{"NAME":"world"}</textarea>
-            <div class="editor-footer">
-              <span id="editor-mode">JavaScript · script</span
-              ><span id="editor-footer-hint"
-                >The last expression is the result</span
-              >
+            <div class="actions">
+              <button id="env-toggle" class="quiet" aria-expanded="false" aria-controls="environment"><code>{ }</code> Env vars</button>
+              <button id="run">▶ Run code</button>
             </div>
           </section>
-          <section class="result-pane">
+          <section class="result-pane" aria-label="Output">
             <div class="pane-toolbar">
-              <span>OUTPUT</span
-              ><span id="status" role="status" aria-live="polite">Ready</span>
+              <strong>Output</strong>
+              <span id="status" role="status">Ready</span>
             </div>
             <div id="session-bar" class="session-bar" hidden>
               <span>Session <code id="session-id"></code></span>
@@ -216,17 +109,14 @@
               </button>
             </div>
             <div id="output" role="tabpanel">
-              <div class="empty">
-                <div>↗</div>
-                <h3>Make something happen.</h3>
-                <p>
-                  Run your code to see the result here.<br />Your next idea
-                  starts with a line.
-                </p>
-              </div>
+              Run your code to see the result.
             </div>
             <div id="metrics"><span>— ms</span><span>— fuel</span></div>
           </section>
+        </div>
+        <div class="runtime-info">
+          <span id="engine"></span>
+          <a href="#quickstart">Deploy your own ↓</a>
         </div>
         <section id="quickstart" class="quickstart">
           <div class="quickstart-heading">
@@ -238,9 +128,6 @@
                 Service Binding.
               </p>
             </div>
-            <span class="release-note"
-              >v0.1.0<br />on npm as @sandbox-workers/*</span
-            >
           </div>
           <div class="deploy-buttons" aria-label="Deploy runtime Workers">
             <a
@@ -295,6 +182,19 @@
                 height="32"
                 loading="lazy"
             /></a>
+            <a
+              href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fphp"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Deploy PHP to Cloudflare"
+              ><span>PHP</span
+              ><img
+                src="https://deploy.workers.cloudflare.com/button"
+                alt="Deploy to Cloudflare"
+                width="180"
+                height="32"
+                loading="lazy"
+            /></a>
           </div>
           <p class="step-note">
             Each button deploys one private runtime. Connect it with a Service
@@ -323,20 +223,20 @@
               target="_blank"
               rel="noreferrer"
               >goccy/perl-wasm</a
-            >, and
+            >,
             <a
               href="https://github.com/ruby/ruby.wasm"
               target="_blank"
               rel="noreferrer"
               >ruby.wasm</a
-            >; sandbox-workers adds fuel metering and the Worker wrapper.
+            >, and <a href="https://github.com/syumai/php-wasm">syumai/php-wasm</a>.
           </p>
           <div class="install-steps">
             <article>
               <span class="step-number">01 / INSTALL</span>
               <h3>Create the runtime Worker</h3>
               <p>
-                After the first npm release, use the initializer. A prebuilt
+                Use the initializer. A prebuilt
                 Wasm engine is included; no C++ or Wasm toolchain needed.
               </p>
               <pre id="install-command">
@@ -347,8 +247,7 @@ pnpm dry-run
 pnpm run deploy</pre>
               <p class="step-note">
                 Choose a unique Worker name before deploying. The generated
-                Worker has no public URL. For now, install a local release
-                tarball as described in the repository README.
+                Worker has no public URL.
               </p>
             </article>
             <article>
@@ -461,7 +360,7 @@ Content-Type: application/json
               rel="noreferrer"
               >GITHUB</a
             >
-            · PLAYGROUND · v0.1.0</span
+            · PLAYGROUND</span
           >
         </footer>
       </main>
