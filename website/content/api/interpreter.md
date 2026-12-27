@@ -7,7 +7,7 @@ description: Create code contexts bound to a runtime Worker and run code with th
 
 `sandbox.interpreter` is always present on a `SandboxClient` — there is no attach step or subclass. A **code context** is a durable, named REPL bound to one runtime Worker by the **name of a Service Binding** in your own environment; running code in the same context lets top-level variables, functions, classes, and imported modules from one execution stay visible to the next. There is no `language` option anywhere: the binding determines the language. See [Code contexts](/concepts/code-contexts) for how this works under the hood, and [Use code contexts](/stateful/code-contexts) for a task-oriented walkthrough.
 
-Code contexts are supported for **JavaScript, Python, and Perl**. **Ruby does not support code contexts** — `GET /interpreter` on a Ruby runtime Worker always reports `contexts: false`, the same as any runtime Worker deployed with `--stateless`. Against such a binding, `createCodeContext()` fails with `ValidationFailedError`, and `runCode(code, { binding })` (no `context`) falls back to running statelessly instead.
+Code contexts are supported for **JavaScript, Python, Perl, and PHP**. **Ruby does not support code contexts** — `GET /interpreter` on a Ruby runtime Worker always reports `contexts: false`, the same as any runtime Worker deployed with `--stateless`. Against such a binding, `createCodeContext()` fails with `ValidationFailedError`, and `runCode(code, { binding })` (no `context`) falls back to running statelessly instead.
 
 ## Methods
 

@@ -13,8 +13,7 @@ export function engine(
     previewUrls: false,
     limits: { cpuMs: 2000 },
   } as const;
-  if (language === "ruby" || language === "php")
-    return defineConfig({ worker });
+  if (language === "ruby") return defineConfig({ worker });
 
   return defineConfig({
     worker: {
@@ -28,14 +27,18 @@ export function engine(
       },
       exports: {
         // Preserve both historical names from the v1 → v2 → v3 migrations.
-        SandboxSession: exports.durableObject({
-          state: "renamed",
-          renamedTo: "Interpreter",
-        }),
-        Sandbox: exports.durableObject({
-          state: "renamed",
-          renamedTo: "Interpreter",
-        }),
+        ...(language === "php"
+          ? {}
+          : {
+              SandboxSession: exports.durableObject({
+                state: "renamed",
+                renamedTo: "Interpreter",
+              }),
+              Sandbox: exports.durableObject({
+                state: "renamed",
+                renamedTo: "Interpreter",
+              }),
+            }),
         Interpreter: exports.durableObject({ storage: "sqlite" }),
       },
     },

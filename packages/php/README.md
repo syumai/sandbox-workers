@@ -1,6 +1,6 @@
 # sandbox-workers for PHP
 
-Experimental stateless runtime using the prebuilt PHP 8.6.1 WASI module from [syumai/php-wasm](https://github.com/syumai/php-wasm). Every call starts a new interpreter with up to 64 MiB of linear memory and 10 million fuel ticks. Public network access, host files, process creation, Composer installs and persistent code contexts are unavailable.
+PHP runtime using the prebuilt PHP 8.6.1 WASI module from [syumai/php-wasm](https://github.com/syumai/php-wasm). Each interpreter has up to 64 MiB of linear memory and 10 million fuel ticks. Public network access, host files, process creation, and Composer installs are unavailable.
 
 Bind the private Worker as PHP and call it from a Worker with the shared client.
 
@@ -11,6 +11,8 @@ const output = await runCode(env.PHP, '$x = (int) getenv("X"); $x ** 2;', {
   envVars: { X: "12" },
 });
 ```
+
+For stateful execution, deploy with the Interpreter binding and use a code context on the caller's Sandbox Durable Object. Top-level variables, functions and classes survive between calls to the same context. The shared workspace is available under `/workspace` when the File API is enabled. Plain `runCode` calls stay isolated.
 
 Use a single script with optional PHP opening and closing tags. Echo writes logs. The last top-level expression supplies the result. Scalars become text, arrays and objects become JSON, and null yields no result. Use getenv or $_ENV for request variables. Mixed HTML templates are unsupported.
 

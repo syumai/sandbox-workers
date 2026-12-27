@@ -14,7 +14,7 @@ There is no process execution, terminals, ports, or backups here: this project r
 | What runs on your side | Nothing extra — you call the runtime Worker directly        | A `Sandbox` Durable Object, hosted in your own Worker                 |
 | State between calls    | None — a fresh Wasm instance every call                     | Persists in a code context: top-level variables, functions, imports  |
 | Files                  | None                                                          | A shared `/workspace`, readable and writable by every code context    |
-| Languages              | JavaScript, Python, Perl, Ruby, and PHP                            | JavaScript, Python, and Perl (Ruby and PHP are stateless-only)                 |
+| Languages              | JavaScript, Python, Perl, Ruby, and PHP                            | JavaScript, Python, Perl, and PHP (Ruby is stateless-only)                 |
 | Setup                  | A `bindings.worker()` entry only                                      | `bindings.worker()` + `bindings.durableObject()` binding + migration + `export { Sandbox }` |
 | Client call            | `runCode(env.PYTHON, code)`                                  | `getSandbox(env.Sandbox, id).interpreter.runCode(code, { context })`  |
 
@@ -95,7 +95,7 @@ Every sandbox owns a writable `/workspace` directory, reachable from guest code 
 | [PHP](/runtimes/php) | [PHP 8.6.1](https://www.php.net/releases/8_6_1.php) with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI | `getenv("NAME")` |
 | [Ruby](/runtimes/ruby)             | CRuby 4.0.0 via [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1                 | `ENV["NAME"]`          |
 
-Every run creates a fresh Wasm instance unless it runs in a code context. Fuel, memory, and output bounds limit guest execution. Standard libraries depend on the selected engine; host networking, host files, and package installation are unavailable. **Ruby and PHP are stateless-only** and report `contexts: false`. These engines are upstream Wasm builds; sandbox-workers adds fuel metering and the Worker wrapper around them.
+Every run creates a fresh Wasm instance unless it runs in a code context. Fuel, memory, and output bounds limit guest execution. Standard libraries depend on the selected engine; host networking, host files, and package installation are unavailable. **Ruby is stateless-only** and reports `contexts: false`. These engines are upstream Wasm builds; sandbox-workers adds fuel metering and the Worker wrapper around them.
 
 ## Start here
 

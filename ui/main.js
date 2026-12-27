@@ -89,7 +89,7 @@ const clientSnippets = {
 // REPL SNIPPETS: one-liners inserted into the prompt on click (never
 // auto-evaluated). The first entry in each list is the declaration
 // template that fills the prompt on REPL entry / runtime switch — see
-// fillReplPrompt(). Ruby and PHP have no REPL mode, so they have no snippet lists.
+// fillReplPrompt(). Ruby has no REPL mode, so they have no snippet lists.
 const snippetLibrary = {
   javascript: [
     "let count = 1",
@@ -103,6 +103,13 @@ const snippetLibrary = {
     "count += 1",
     "count * 10",
     'def greet(name): return "Hello, " + name + "!"',
+    'greet("REPL")',
+  ],
+  php: [
+    "$count = 1;",
+    "$count += 1;",
+    "$count * 10",
+    'function greet($name) { return "Hello, $name!"; }',
     'greet("REPL")',
   ],
   perl: [
@@ -119,6 +126,7 @@ const replEmptyHints = {
     "Press Enter to evaluate the line. Then try `count += 1` and `count`.",
   python:
     "Press Enter to evaluate the line. Then try `count += 1` and `count`.",
+  php: "Press Enter to evaluate the line. Then try `$count += 1;` and `$count`.",
   perl: "Press Enter to evaluate the line. Then try `$count += 1;` and `$count`.",
 };
 const syntax = new Compartment();
@@ -153,7 +161,7 @@ try {
 // persist()), never the REPL prompt.
 let scriptDraft = typeof saved?.code === "string" ? saved.code : hello;
 // REPL mode: line-at-a-time evaluation against a durable sandbox code context.
-// `userMode` is the mode the user picked ("script" or "repl"); Ruby and PHP have no
+// `userMode` is the mode the user picked ("script" or "repl"); Ruby has no
 // REPL mode, so the *effective* mode (effectiveMode()) forces "script" there
 // without losing the user's preference for the other languages. `sessionIds`
 // maps each language to one Playground-generated sandbox id, persisted

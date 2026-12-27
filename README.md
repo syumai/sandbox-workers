@@ -7,7 +7,7 @@ Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, R
 | `packages/javascript`         | SpiderMonkey Wasm from goccy/spidermonkey-wasm, host adapter, and Worker | `@sandbox-workers/javascript` |
 | `packages/python`             | CPython 3.14.6 Wasm from goccy/python-wasm, standard library, and Worker | `@sandbox-workers/python`     |
 | `packages/perl`               | Perl 5.44.0 Wasm from goccy/perl-wasm, standard library, and Worker  | `@sandbox-workers/perl`       |
-| `packages/php` | Experimental stateless PHP 8.6.1 Worker | `@sandbox-workers/php` |
+| `packages/php` | PHP 8.6.1 Worker | `@sandbox-workers/php` |
 | `packages/ruby`               | CRuby 4.0.0 Wasm from ruby.wasm, standard library, and Worker        | `@sandbox-workers/ruby`       |
 | `packages/cli`                | Shared runtime initializer                                           | `@sandbox-workers/cli`        |
 | `website`                     | Blume documentation site                                             | Private workspace package     |
@@ -15,14 +15,14 @@ Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, R
 | `packages/interpreter`        | Runtime Worker base classes (build your own runtime)                 | `@sandbox-workers/interpreter` |
 | Root `src/`, `ui/`, `engine/` | Playground gateway, editor UI, and deployment configuration          | Private; not published to npm |
 
-The PHP runtime is experimental and available from this source tree. JavaScript, Python, Perl, Ruby, and PHP each run in a separate Worker. See [language runtimes](docs/languages.md) for compatibility limits and the PHP runtime.
+JavaScript, Python, Perl, Ruby, and PHP each run in a separate Worker. See [language runtimes](docs/languages.md) for compatibility limits and the PHP runtime.
 
 ## Engines
 
 - [goccy/spidermonkey-wasm](https://github.com/goccy/spidermonkey-wasm) v0.3.0 — SpiderMonkey 162
 - [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0 — CPython 3.14.6
 - [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2 — Perl 5.44.0
-- [PHP 8.6.1](https://www.php.net/releases/8_6_1.php) compiled with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI (stateless)
+- [PHP 8.6.1](https://www.php.net/releases/8_6_1.php) compiled with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI
 - [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 — CRuby 4.0.0
 
 The build verifies pinned interpreters, adds fuel metering and memory caps with Binaryen, and wraps each engine in a Worker.
@@ -88,9 +88,9 @@ export default {
 
 A Service Binding targets a **Worker deployed in your account**. Deploy the runtime before the calling application. `runCode` sends code only to that binding, never to the public Playground; it requires a Service Binding specifically (a `Sandbox` Durable Object namespace throws synchronously — see below). The core package is optional if you call `binding.fetch()` directly.
 
-### PHP (experimental)
+### PHP
 
-Build from source with `pnpm run build` and start the local Playground with `pnpm run dev:cf`. Try `POST /execute/php` with `{"code":"(int) getenv(\"X\") ** 2;", "envVars":{"X":"12"}}`. See [sandbox-workers for PHP](packages/php/README.md) for script semantics. PHP templates are generated when the pinned release contains this runtime.
+Build from source with `pnpm run build` and start the local Playground with `pnpm run dev:cf`. Try `POST /execute/php` with `{"code":"(int) getenv(\"X\") ** 2;", "envVars":{"X":"12"}}`. See [sandbox-workers for PHP](packages/php/README.md) for script semantics. Select PHP and REPL to reuse variables and functions across calls.
 
 ### Python, Perl, and Ruby
 
@@ -98,7 +98,7 @@ Replace `javascript` in the installation commands with `python`, `perl`, or `rub
 
 ### Sandboxes and code contexts
 
-`runCode` above is stateless: every call boots a fresh Wasm instance, with no persistence between calls. For a durable, stateful alternative, **your own Worker** — not the runtime Worker — hosts a `Sandbox` Durable Object (from `@sandbox-workers/core`) with a shared `/workspace` and one or more **code contexts**, each bound to a runtime Worker by the **name of a Service Binding** — there is no `language` option. Top-level variables persist across calls in the same context, surviving Durable Object eviction, hibernation, and redeploys via a memory snapshot taken after each execution. Code contexts are supported for JavaScript, Python, and Perl; Ruby does not support them, and neither does a runtime Worker generated with the CLI's `--stateless` flag — both report `contexts: false`.
+`runCode` above is stateless: every call boots a fresh Wasm instance, with no persistence between calls. For a durable, stateful alternative, **your own Worker** — not the runtime Worker — hosts a `Sandbox` Durable Object (from `@sandbox-workers/core`) with a shared `/workspace` and one or more **code contexts**, each bound to a runtime Worker by the **name of a Service Binding** — there is no `language` option. Top-level variables persist across calls in the same context, surviving Durable Object eviction, hibernation, and redeploys via a memory snapshot taken after each execution. Code contexts are supported for JavaScript, Python, Perl, and PHP; Ruby does not support them, and neither does a runtime Worker generated with the CLI's `--stateless` flag — both report `contexts: false`.
 
 ```ts
 // cloudflare.config.ts

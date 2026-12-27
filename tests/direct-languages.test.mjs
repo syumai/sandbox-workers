@@ -33,10 +33,10 @@ const cases = [
   [
     "php",
     php,
-    false,
+    true,
     '$x=41; echo getenv("MSG"); $x+1',
     'throw new Exception("oops");',
-    "isset($x) ? 0 : 42",
+    "++$x",
   ],
 ];
 for (const [name, create, stateful, code, failure, next] of cases) {

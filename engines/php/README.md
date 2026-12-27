@@ -10,12 +10,13 @@ npm install @sandbox-engines/php
 import { createSandbox } from "@sandbox-engines/php";
 
 using sandbox = await createSandbox();
-const result = await sandbox.evaluate('echo "Hello"; 6 * 7');
+await sandbox.evaluate('$n = 6;');
+const result = await sandbox.evaluate('echo "Hello"; $n * 7');
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Hello
 ```
 
-Each evaluation starts a fresh instance. PHP 8.6.1 runs on WASI. Temporary files under `/tmp` are private to one evaluation. The build omits mbstring, SQLite, OpenSSL and zip.
+Each sandbox keeps top-level variables, functions and classes between evaluations. Create a separate sandbox for each independent context. An explicit `exit` or a fatal error ends the interpreter. PHP 8.6.1 runs on WASI. Temporary files under `/tmp` are private to one evaluation. The build omits mbstring, SQLite, OpenSSL and zip.
 
 Await each evaluation before starting another. Use `close()` in a `finally` block
 when your tooling lacks `using` support. The workerd entry point needs a bundler

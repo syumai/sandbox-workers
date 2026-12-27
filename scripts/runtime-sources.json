@@ -26,7 +26,7 @@
   },
   {
     "file": "php.wasm",
-    "url": "https://raw.githubusercontent.com/syumai/php-wasm/0c2f562094b7a36485635b04dca39e2fd60d8e39/php-wasi.wasm",
-    "sha256": "77fa9cd68ee3eda5e84fef308df83c2042615483fb39fb11a481a547666782e0"
+    "url": "https://raw.githubusercontent.com/syumai/php-wasm/20f9675e5b127d72c20e6d455a03819afd8c15e4/php-wasi.wasm",
+    "sha256": "91806ca1b8458a6d314949b7dbf4ebcfe52793a7e145b319bd8dabc4bb468594"
   }
 ]

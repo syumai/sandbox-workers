@@ -19,10 +19,10 @@ console.log(result.value, result.stdout); // 42, Ada
 | @sandbox-engines/python | true | Yes |
 | @sandbox-engines/perl | true | Yes |
 | @sandbox-engines/ruby | false | No |
-| @sandbox-engines/php | false | No |
+| @sandbox-engines/php | true | No |
 
-A stateful sandbox preserves guest variables between evaluations. Ruby and PHP
-start a fresh instance per evaluation. All five factories support repeated
+A stateful sandbox preserves guest variables between evaluations. Ruby
+starts a fresh instance per evaluation. All five factories support repeated
 calls to `evaluate` on one handle. Await each evaluation before starting the
 next one. Overlapping calls reject. Use separate sandboxes for unrelated users.
 

@@ -7,7 +7,7 @@ This is the **stateful mode** guide. For the other mode — a one-shot call with
 
 Code contexts live inside a `Sandbox` Durable Object hosted by **your own** Worker (`export { Sandbox } from "@sandbox-workers/core"`) — see [Get started with stateful mode](/stateful/get-started) for the binding and migration. Each context is bound to a runtime Worker by the **name of a Service Binding** in your own environment; there is no `language` option. One sandbox can hold contexts of several languages at once, all sharing the sandbox's single `/workspace`.
 
-Code contexts are supported for **JavaScript, Python, and Perl**. **Ruby is not supported** — code contexts require the memory-snapshot mechanism the other languages use, which Ruby's engine does not support. A stateless-only runtime Worker: Ruby, or one deployed with the CLI's `--stateless` flag, reports the same `contexts: false`.
+Code contexts are supported for **JavaScript, Python, Perl, and PHP**. **Ruby is not supported** — code contexts require the memory-snapshot mechanism the other languages use, which Ruby's engine does not support. A stateless-only runtime Worker: Ruby, or one deployed with the CLI's `--stateless` flag, reports the same `contexts: false`.
 
 ## Create a context
 
@@ -94,3 +94,7 @@ Code runs with `exec` in a persistent `__main__` namespace. If the last statemen
 ### Perl
 
 Code runs with `eval` in package `main`. Package variables declared `our`, subroutines, and loaded modules persist across executions; `my` variables are lexically scoped to the one execution that declared them and do not survive to the next. `chdir($cwd)` runs before the body and `Cwd::getcwd()` is persisted afterward.
+
+### PHP
+
+Top-level variables, functions, classes and object references persist in the same interpreter. Each call refreshes `getenv()` and `$_ENV` from the current environment. When the File API is enabled, `chdir()` can change the current directory under `/workspace`. See [PHP](/runtimes/php) for a REPL example and snapshot behavior.

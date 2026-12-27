@@ -5,7 +5,7 @@ import {
   ExecutionLimitError,
 } from "@sandbox-engines/core/wasi";
 import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
-import { driver } from "./driver.mjs";
+import { boot, driver } from "./driver.mjs";
 
 function stop(message) {
   throw new ExecutionLimitError(message);
@@ -45,31 +45,30 @@ function temporaryDirectory() {
       return result;
     };
   }
-  return limitDirectory(new WorkspaceDirectory(new Map()));
+  const root = limitDirectory(new WorkspaceDirectory(new Map()));
+  return {
+    root,
+    reset() {
+      root.contents.clear();
+      entries = 0;
+      bytes = 0;
+    },
+  };
 }
 
-export function runPHP(module, payload, limits) {
-  const meter = budget(limits.fuel);
-  const tmp = temporaryDirectory();
-  const host = createWasi(module, null, meter, payload.envVars, tmp, {
-    workspacePath: "/tmp",
-    outputBytes: limits.outputBytes,
-    outputChunks: limits.outputChunks,
-  });
-  const instance = new WebAssembly.Instance(module, host.imports);
-  host.wasi.initialize(instance);
-  instance.exports.wasm_init();
-  // The upstream reactor can return up to 8 MiB of stdout and stderr.
-  // Wasmify rejects large messages before copying them to the host heap.
+// php-wasm's Wasmify service exposes php_new, php_eval and php_close.
+// Only successful evaluations and parse errors leave the handle usable.
+function call(ctx, source, expectResult = false) {
+  const closing = source === undefined;
+  const fields = [[1, ctx.handle]];
+  if (!closing) fields.push([2, source]);
   let response;
   try {
-    response = invoke(instance, "w_0_0", [[1, driver(payload.code)]])[1];
+    response = invoke(ctx.instance, closing ? "w_0_0" : "w_0_1", fields)[1];
   } catch (error) {
     if (error instanceof ResponseLimitError) stop("Output limit exceeded");
     throw error;
   }
-  const usage = meter.usage(instance.exports.memory);
-  // php-wasm/document.c returns two little-endian words and raw output.
   const header = new DataView(
     response.buffer,
     response.byteOffset,
@@ -77,44 +76,60 @@ export function runPHP(module, payload, limits) {
   );
   const status = header.getUint32(0, true);
   const size = header.getUint32(4, true);
-  if (status === 3 || response.length - 8 > (limits.outputBytes ?? 32768))
-    stop("Output limit exceeded");
+  if (status === 3) stop("Output limit exceeded");
   if (size > response.length - 8) throw new Error("Invalid PHP output");
+  if (closing || (status !== 0 && status !== 2)) ctx.invalid = true;
+  const stdout = response.subarray(8, 8 + size);
   const decoder = new TextDecoder();
-  host.capture("log", decoder.decode(response.subarray(8, 8 + size)));
-  host.capture("error", decoder.decode(response.subarray(8 + size)));
-  const logs = host.logs;
-  const direct = payload.direct ? { output: host.output } : {};
-  if (logs.stdout.length + logs.stderr.length > (limits.outputChunks ?? 200))
-    stop("Output limit exceeded");
-  const failure = (name, message) => ({
-    ...direct,
-    usage,
-    logs,
-    results: [],
-    error: { name, message, traceback: [] },
-  });
+  const split = expectResult && status === 0 ? stdout.lastIndexOf(0) : -1;
+  ctx.host.capture(
+    "log",
+    decoder.decode(split < 0 ? stdout : stdout.subarray(0, split)),
+  );
+  ctx.host.capture("error", decoder.decode(response.subarray(8 + size)));
   if (
     status &&
-    logs.stderr.some(
-      (line) =>
-        (line.includes("Allowed memory size") && line.includes("exhausted")) ||
-        line.includes("PHP Fatal error:  Out of memory"),
+    ctx.host.logs.stderr.some((line) =>
+      /Allowed memory size .*exhausted|PHP Fatal error: +Out of memory/.test(
+        line,
+      ),
     )
   )
     stop("Memory limit exceeded");
-  if (status)
-    return failure(
-      "PHPError",
-      logs.stderr.join("\n") || "PHP exited with status " + status,
-    );
-  const file = tmp.contents.get("result.json");
-  if (!file) return { ...direct, usage, logs, results: [] };
-  if (!file.data || file.data.length > 65536) stop("Result limit exceeded");
-  const result = JSON.parse(decoder.decode(file.data));
-  if (typeof result?.name === "string" && typeof result.message === "string")
-    return failure(result.name, result.message);
-  const value = result?.value;
+  if (status && status !== 256) {
+    const message =
+      ctx.host.logs.stderr.join("\n") ||
+      "PHP exited with status " + (status >= 256 ? status - 256 : status);
+    return { error: { name: "PHPError", message, traceback: [] } };
+  }
+  if (split < 0) return {};
+  const json = stdout.subarray(split + 1);
+  if (json.length > 65536) stop("Result limit exceeded");
+  return JSON.parse(decoder.decode(json));
+}
+
+function evaluate(ctx, source) {
+  const { error } = call(ctx, source);
+  if (error) throw new Error(error.message);
+  return "";
+}
+
+function execute(ctx, payload) {
+  const result = call(ctx, driver(payload), true);
+  if (payload.once && !ctx.invalid) {
+    const end = call(ctx);
+    if (end.error) return { results: [], error: end.error };
+  }
+  const logs = ctx.host.logs;
+  if (logs.stdout.length + logs.stderr.length > (payload.outputChunks ?? 200))
+    stop("Output limit exceeded");
+  const { value, cwd, name, message, error } = result;
+  if (error || name)
+    return {
+      cwd,
+      results: [],
+      error: error ?? { name, message, traceback: [] },
+    };
   const results =
     value == null
       ? []
@@ -123,5 +138,51 @@ export function runPHP(module, payload, limits) {
             ? { json: value }
             : { text: String(value) },
         ];
-  return { ...direct, usage, logs, results };
+  return { cwd, results };
+}
+
+export const phpDriver = {
+  initMethod: "w_0_2",
+  initFields: [],
+  sessionBoot: boot("/workspace"),
+  evaluate,
+  sessionExecute: execute,
+};
+
+export function createPHP(module, limits) {
+  const meter = budget(limits.fuel);
+  const tmp = temporaryDirectory();
+  const host = createWasi(module, null, meter, {}, tmp.root, {
+    workspacePath: "/tmp",
+    outputBytes: limits.outputBytes,
+    outputChunks: limits.outputChunks,
+  });
+  const instance = new WebAssembly.Instance(module, host.imports);
+  host.wasi.initialize(instance);
+  instance.exports.wasm_init();
+  const handle = invoke(instance, phpDriver.initMethod, [])[1];
+  if (!handle) throw new Error("PHP initialization failed");
+  const ctx = { host, instance, handle };
+  evaluate(ctx, boot("/tmp"));
+  return (payload) => {
+    if (ctx.invalid) throw new Error("PHP interpreter has exited");
+    if (!payload.once) meter.reset(limits.fuel);
+    host.resetLogs();
+    tmp.reset();
+    const { results, error } = execute(ctx, {
+      ...payload,
+      outputChunks: limits.outputChunks,
+    });
+    return {
+      results,
+      ...(error ? { error } : {}),
+      logs: host.logs,
+      usage: meter.usage(instance.exports.memory),
+      ...(payload.direct ? { output: host.output, invalid: ctx.invalid } : {}),
+    };
+  };
+}
+
+export function runPHP(module, payload, limits) {
+  return createPHP(module, limits)({ ...payload, once: true });
 }

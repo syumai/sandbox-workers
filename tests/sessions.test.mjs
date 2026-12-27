@@ -19,6 +19,8 @@ import {
   restoreWasmifySession,
 } from "@sandbox-workers/interpreter/wasmify";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
+import { phpDriver } from "../packages/php/src/engine.mjs";
+import { phpRuntime } from "../packages/php/src/metadata.ts";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
 import {
@@ -363,4 +365,92 @@ test("perl: open handles prevent snapshots and UTF-8 output survives restore", (
   assert.equal(read.error, undefined);
   assert.deepEqual(read.logs, { stdout: ["世界"], stderr: [] });
   assert.deepEqual(read.results, [{ json: ["hello", "日本語"] }]);
+});
+
+const phpModule = new WebAssembly.Module(
+  readFileSync("packages/php/dist/engine.wasm"),
+);
+function phpSession(workspace = new Workspace(), snapshot) {
+  const options = { workspace, cwd: "/workspace" };
+  return snapshot
+    ? restoreWasmifySession(
+        phpModule,
+        null,
+        phpDriver,
+        options,
+        snapshot,
+        phpRuntime.limits,
+      )
+    : bootWasmifySession(
+        phpModule,
+        null,
+        phpDriver,
+        options,
+        phpRuntime.limits,
+      );
+}
+
+test("php: snapshot restores object identity, functions and state without replay", () => {
+  const session = phpSession();
+  const first = session.execute({
+    code: 'class Box {public $n=41;} function inc($b){return ++$b->n;} $b=new Box; $ref=$b; echo getenv("X"); $value=getenv("X");',
+    envVars: { X: "世界" },
+  });
+  assert.deepEqual(first.logs.stdout, ["世界"]);
+  const saved = captureSnapshot(session);
+  const restored = phpSession(new Workspace(), saved);
+  assert.equal(restored.execute({ code: "echo ;" }).error.name, "ParseError");
+  assert.equal(
+    restored.execute({ code: 'throw new Exception("oops");' }).error.message,
+    "oops",
+  );
+  const next = restored.execute({
+    code: '[inc($ref),$b->n,$value,getenv("X"),isset($_ENV["X"])]',
+  });
+  assert.deepEqual(next.results, [{ json: [42, 42, "世界", false, false] }]);
+  assert.deepEqual(next.logs, { stdout: [], stderr: [] });
+  assert.deepEqual(session.execute({ code: "$b->n" }).results, [
+    { text: "41" },
+  ]);
+  assert.deepEqual(
+    phpSession().execute({ code: '[isset($b),function_exists("inc")]' })
+      .results,
+    [{ json: [false, false] }],
+  );
+});
+
+test("php: workspace, cwd, open descriptor and invalidation rules", () => {
+  const workspace = new Workspace();
+  const s = phpSession(workspace);
+  const first = s.execute({
+    code: 'mkdir("dir"); chdir("dir"); $f=fopen("hello","w"); fwrite($f,"hello");',
+  });
+  assert.equal(first.cwd, "/workspace/dir");
+  assert.equal(s.canSnapshot(), false);
+  assert.deepEqual(
+    s.execute({ code: 'fclose($f); file_get_contents("hello")' }).results,
+    [{ text: "hello" }],
+  );
+  assert.equal(s.canSnapshot(), true);
+  workspace.disabled = true;
+  assert.deepEqual(
+    s.execute({ code: '@file_get_contents("/workspace/dir/hello")' }).results,
+    [{ text: "false" }],
+  );
+  s.execute({ code: "exit(2);" });
+  assert.ok(s.invalid);
+  assert.equal(s.canSnapshot(), false);
+  const sparse = phpSession();
+  assert.equal(
+    sparse.execute({
+      code: '$f=fopen("sparse","w"); fseek($f,3000000); fwrite($f,"x");',
+    }).error.name,
+    "ExecutionLimitError",
+  );
+  const limited = phpSession();
+  assert.equal(
+    limited.execute({ code: "while(true){}" }).error.name,
+    "ExecutionLimitError",
+  );
+  assert.ok(limited.invalid);
 });

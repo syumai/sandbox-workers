@@ -1,5 +1,5 @@
 import { Directory, File, type Inode } from "@bjorn3/browser_wasi_shim";
-import { MAX_FILE_BYTES, WORKSPACE_TAG } from "./index.js";
+import { ExecutionLimitError, MAX_FILE_BYTES, WORKSPACE_TAG } from "./index.js";
 
 // Upgrades a plain File/Directory (created by the WASI shim's own
 // Directory.create_entry_for_path, e.g. from a guest `mkdir`/`open(O_CREAT)`)
@@ -27,6 +27,21 @@ export class WorkspaceFile extends File {
   }
   touch(): void {
     this.updatedAt = Date.now();
+  }
+  // The shim allocates through the open descriptor. Check the end of a
+  // sparse write before the host allocates the gap, including after a seek.
+  path_open(...args: Parameters<File["path_open"]>) {
+    const result = super.path_open(...args);
+    const fd = result.fd_obj;
+    if (fd) {
+      const write = fd.fd_write.bind(fd);
+      fd.fd_write = (data) => {
+        if (fd.file_pos + BigInt(data.length) > BigInt(MAX_FILE_BYTES))
+          throw new ExecutionLimitError("Filesystem limit exceeded");
+        return write(data);
+      };
+    }
+    return result;
   }
   // NOTE: the installed @bjorn3/browser_wasi_shim@0.4.2 moved fd_write/
   // fd_pwrite/fd_filestat_set_size off `File` and onto `OpenFile` (the fd

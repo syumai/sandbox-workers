@@ -7,7 +7,7 @@ Package: `@sandbox-workers/ruby`. Code is a script: the value of the last expres
 
 Engine: CRuby 4.0.0 compiled to Wasm by [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 (`@ruby/4.0-wasm-wasi`).
 
-**Ruby and PHP are stateless-only** and report `contexts: false`; see [Code contexts](/concepts/code-contexts) for why.
+**Ruby is stateless-only** and reports `contexts: false`; see [Code contexts](/concepts/code-contexts) for why.
 
 ## Deploy
 

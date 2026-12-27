@@ -80,7 +80,16 @@ run(process.execPath, [
   "scripts/meter-languages.mjs",
   spec.language,
 ]);
-run("pnpm", ["run", "build:packages"]);
+// Only the selected engine has metered bytecode. Build the Worker
+// dependencies without packaging the five standalone Wasm engines.
+for (const dir of [
+  "engines/core",
+  "packages/core",
+  "packages/interpreter",
+  "engines/perl",
+])
+  run("pnpm", ["exec", "tsc", "-p", dir + "/tsconfig.json"]);
+run(process.execPath, ["scripts/build-packages.mjs"]);
 const packageRoot = resolve(source, "packages", spec.language);
 await rm(output, { recursive: true, force: true });
 await cp(resolve(packageRoot, "dist"), output, { recursive: true });

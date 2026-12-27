@@ -1,9 +1,9 @@
 ---
 title: PHP
-description: Run a PHP script in a fresh, metered WebAssembly instance.
+description: Run PHP scripts and persistent code contexts in WebAssembly.
 ---
 
-The experimental Worker uses [PHP 8.6.1](https://www.php.net/releases/8_6_1.php), compiled from stable source with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI. It supports [stateless execution](/stateless) and reports `contexts: false`. Every request starts a new instance. The runtime is available from the source tree.
+The Worker uses [PHP 8.6.1](https://www.php.net/releases/8_6_1.php), compiled from stable source with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI. It supports [stateless execution](/stateless) and [code contexts](/stateful/code-contexts).
 
 ## Example
 
@@ -17,9 +17,21 @@ echo "Hello, $name!\n";
 
 The greeting appears in stdout. The last expression returns a JSON object. Scalars produce text and null produces no result. Opening and closing PHP tags are optional for a single script. Mixed HTML templates are unsupported.
 
+## Stateful execution
+
+Select PHP and REPL in the Playground. Enter these lines one at a time in the same context.
+
+```php
+$x = 41;
+function inc($n) { return $n + 1; }
+inc($x)
+```
+
+The last line returns `42`. Variables, functions, classes and object mutations persist in the context. When the File API is enabled, use `/workspace` for files shared across contexts. Close open files before the end of an evaluation to allow a snapshot. A fatal error or `exit` ends the current instance. The next call can resume from the last saved snapshot.
+
 ## Limits
 
-The Worker uses up to 64 MiB of linear memory and 10 million fuel ticks. It supports request-local environment values via `getenv()` and `$_ENV` and temporary files under `/tmp`. Files disappear after execution. Network access, subprocesses, Composer installs and external extensions are unavailable.
+The Worker uses up to 64 MiB of linear memory and 10 million fuel ticks. It supports request-local environment values via `getenv()` and `$_ENV` and, for stateless execution, a private `/tmp` that disappears after each call. Network access, subprocesses, Composer installs and external extensions are unavailable.
 
 The prebuilt module exposes functions such as `exec()` and `fsockopen()`. The WASI host provides no subprocess or network access, so these calls fail even when `function_exists()` returns true.
 

@@ -1,11 +1,4 @@
-// Language-neutral half of the "wasmify" embedded-interpreter session host
-// (Python and Perl's own Wasm builds, driven through the same protobuf-ish
-// ABI as `./protobuf.js`). TypeScript port of the shared parts of
-// the pre-split, now-deleted embedded.mjs; everything Python- or Perl-specific goes behind
-// the `WasmifyDriver` interface below, implemented by
-// `packages/python/src/engine.mjs` and `packages/perl/src/engine.mjs`.
-// Exported (together with `./protobuf.js`) from
-// `@sandbox-workers/interpreter/wasmify`.
+// Shared Wasmify host and driver types for Python, Perl and PHP.
 import {
   createWasi,
   budget,
@@ -39,19 +32,22 @@ export interface WasmifyContext {
   instance: WebAssembly.Instance;
   handle: bigint;
   host: WasiHost;
+  /** Set when a guest terminates its own handle, e.g. PHP exit(). */
+  invalid?: boolean;
 }
 
 /**
  * The language-specific half of an embedded ("wasmify") interpreter: what
  * `runWasmify`/`bootWasmifySession`/`restoreWasmifySession` need to drive
- * Python's or Perl's own Wasm build. No host wiring (WASI, fuel, snapshot
+ * the Python, Perl or PHP Wasm build. No host wiring (WASI, fuel, snapshot
  * replay) lives here -- that's all in this module, shared.
  */
-export interface WasmifyDriver {
+export interface WasmifySessionDriver {
   /** Use the wasmify v0.7.3 memory64 WASI and response layouts (Perl). */
   memory64?: boolean;
-  /** wasmify method id that creates the interpreter handle (Python "w_0_20", Perl "w_0_16"); called with [[1, "/stdlib"]]. */
+  /** Method and arguments for creating a handle. PHP takes no stdlib path. */
   initMethod: string;
+  initFields?: import("./protobuf.js").MessageField[];
   /** Script evaluated once after init when booting a session (PYTHON_SESSION_BOOT / the Perl session boot sub). */
   sessionBoot: string;
   /**
@@ -70,13 +66,16 @@ export interface WasmifyDriver {
     error?: EngineOutcome["error"];
     cwd?: string;
   };
+  /** Optional hook after a restore (Python's random.seed() + path_importer_cache pop). */
+  afterRestore?(ctx: WasmifyContext): void;
+}
+
+export interface WasmifyDriver extends WasmifySessionDriver {
   /** One stateless run (the old runEmbedded body after init): returns `{ results, error? }`. */
   runOnce(
     ctx: WasmifyContext,
     args: { code: string; envVars: Record<string, string> },
   ): { results: EngineOutcome["results"]; error?: EngineOutcome["error"] };
-  /** Optional hook after a restore (Python's random.seed() + path_importer_cache pop). */
-  afterRestore?(ctx: WasmifyContext): void;
 }
 
 function checkResultLimit(results: unknown): void {
@@ -105,7 +104,7 @@ export function runWasmify(
   const handle = (driver.memory64 ? invoke64 : invoke)(
     instance,
     driver.initMethod,
-    [[1, "/stdlib"]],
+    driver.initFields ?? [[1, "/stdlib"]],
   )[1] as bigint;
   if (!handle) throw new Error("Interpreter initialization failed");
 
@@ -131,7 +130,7 @@ export function runWasmify(
 // restore) a fresh session on the next call.
 function buildWasmifySessionApi(
   ctx: WasmifyContext,
-  driver: WasmifyDriver,
+  driver: WasmifySessionDriver,
   meter: ReturnType<typeof budget>,
   fuel: number,
   workspace: Workspace,
@@ -159,7 +158,7 @@ function buildWasmifySessionApi(
     canSnapshot() {
       return !invalid && !hasOpenGuestFds(ctx.host);
     },
-    // { handle, extra, memory }: Python/Perl carry no extra restore state
+    // { handle, extra, memory }: Python, Perl and PHP carry no extra restore state
     // beyond the interpreter handle (no interrupt addresses like JS), so
     // `extra` is empty; kept for shape parity with the JS session's
     // .snapshot() and with restoreWasmifySession's `snapshot` argument.
@@ -184,6 +183,7 @@ function buildWasmifySessionApi(
           cwd,
           envVars: payload.envVars ?? {},
         });
+        if (ctx.invalid) invalid = true;
         // Persist the reported cwd only if it still resolves to a directory
         // under /workspace; otherwise fall back to /workspace, matching the
         // design doc's leniency for an execution that chdir'd outside it.
@@ -247,7 +247,7 @@ function buildWasmifySessionApi(
 export function bootWasmifySession(
   module: WebAssembly.Module,
   archive: ArrayBuffer | Uint8Array | null,
-  driver: WasmifyDriver,
+  driver: WasmifySessionDriver,
   options: SessionOptions,
   limits: Pick<EngineLimits, "fuel">,
 ): SessionInstance {
@@ -263,7 +263,7 @@ export function bootWasmifySession(
   const handle = (driver.memory64 ? invoke64 : invoke)(
     instance,
     driver.initMethod,
-    [[1, "/stdlib"]],
+    driver.initFields ?? [[1, "/stdlib"]],
   )[1] as bigint;
   if (!handle) throw new Error("Interpreter initialization failed");
 
@@ -289,7 +289,7 @@ export function bootWasmifySession(
 export function restoreWasmifySession(
   module: WebAssembly.Module,
   archive: ArrayBuffer | Uint8Array | null,
-  driver: WasmifyDriver,
+  driver: WasmifySessionDriver,
   options: SessionOptions,
   snapshot: SessionSnapshotSource,
   limits: Pick<EngineLimits, "fuel">,

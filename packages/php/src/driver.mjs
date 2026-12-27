@@ -1,12 +1,17 @@
-// Use PHP's tokenizer so quoted semicolons, comments and nested blocks do not
-// split statements. Parse the rewritten script before evaluating it exactly once.
-export function driver(code) {
-  const hex = Array.from(new TextEncoder().encode(code), (b) =>
+function hex(code) {
+  return Array.from(new TextEncoder().encode(code), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+// Install helpers once per interpreter. Evaluate at top level so PHP owns
+// the variables, references and declarations across cells.
+export function boot(path) {
   return String.raw`
-ini_set('open_basedir', '/tmp');
+ini_set('open_basedir', '${path}');
 ini_set('memory_limit', '48M');
+// Use PHP's tokenizer so quoted semicolons, comments and nested blocks do not
+// split statements. Parse the rewritten script before evaluating it exactly once.
 function sandbox_script($source) {
     $source = preg_replace('/^\s*<\?php\b/i', '', $source);
     $tokens = token_get_all('<?php ' . $source);
@@ -47,14 +52,36 @@ function sandbox_script($source) {
     }
     return $source;
 }
-try {
-    $value = (static function () {
-        return eval(sandbox_script(hex2bin('${hex}')));
-    })();
-    $result = json_encode(['value' => $value], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE, 128);
-} catch (Throwable $e) {
-    $result = json_encode(['name' => get_class($e), 'message' => $e->getMessage()], JSON_INVALID_UTF8_SUBSTITUTE);
+function sandbox_prepare($cwd, $env) {
+    clearstatcache(true);
+    if ($cwd !== '') @chdir($cwd);
+    foreach (getenv() as $key => $_) {
+        putenv($key);
+        unset($_SERVER[$key]);
+    }
+    $_ENV = json_decode($env, true, 32, JSON_THROW_ON_ERROR);
+    foreach ($_ENV as $key => $val) {
+        putenv("$key=$val");
+        $_SERVER[$key] = $val;
+    }
 }
-file_put_contents('/tmp/result.json', $result);
+function sandbox_result($fields) {
+    $json = json_encode($fields + ['cwd' => getcwd()], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE, 128);
+    while (ob_get_level() && @ob_end_flush()) {}
+    echo "\0", $json;
+}
+`;
+}
+
+export function driver({ code, cwd = "", envVars = {} }) {
+  // JSON escapes NUL. The last NUL separates binary stdout from the result.
+  return String.raw`
+try {
+    sandbox_prepare(hex2bin('${hex(cwd)}'), hex2bin('${hex(JSON.stringify(envVars))}'));
+    sandbox_result(['value' => eval(sandbox_script(hex2bin('${hex(code)}')))]);
+} catch (Throwable $__sandbox_error) {
+    sandbox_result(['name' => get_class($__sandbox_error), 'message' => $__sandbox_error->getMessage()]);
+    unset($__sandbox_error);
+}
 `;
 }

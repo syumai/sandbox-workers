@@ -1,1 +1,1 @@
-export { default } from "@sandbox-workers/php";
+export { default, Interpreter } from "@sandbox-workers/php";
