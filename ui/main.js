@@ -390,6 +390,7 @@ function persist() {
 function selectExample(index) {
   selected = index;
   const e = examples[index];
+  $("env-error").hidden = true;
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: e.code },
   });
@@ -450,6 +451,8 @@ $("examples").onchange = () => {
 function switchLanguage(next, initial = false) {
   if (!initial) {
     if (next === language) return;
+    toggleEnv(false);
+    setPane("split");
     drafts.set(language, {
       code:
         effectiveMode() === "repl" ? scriptDraft : editor.state.doc.toString(),
@@ -506,12 +509,28 @@ renderExamples();
 $("mode-script").onclick = () => setMode("script");
 $("mode-session").onclick = () => setMode("repl");
 function toggleEnv(open) {
+  if (open && compact.matches) {
+    showSession(false);
+    setPane("editor");
+  }
+  $("env-error").hidden = true;
   $("environment").hidden = !open;
   $("env-toggle").setAttribute("aria-expanded", String(open));
 }
-$("env-toggle").onclick = () => toggleEnv($("environment").hidden);
-$("env-vars").oninput = persist;
-$("reset").onclick = () => selectExample(selected);
+$("env-toggle").onclick = () => {
+  const open = $("environment").hidden;
+  toggleEnv(open);
+  if (!open) setPane("split");
+};
+$("env-vars").oninput = () => {
+  $("env-error").hidden = true;
+  persist();
+};
+$("reset").onclick = () => {
+  toggleEnv(false);
+  setPane("split");
+  selectExample(selected);
+};
 $("repl-clear").onclick = () => {
   const sid = sessionIdFor(language);
   cells[sid] = [];
@@ -610,6 +629,13 @@ function parseEnvVars(text) {
 }
 
 function run() {
+  if (compact.matches) {
+    if (editor.hasFocus) editor.contentDOM.blur();
+    $("env-vars").blur();
+    toggleEnv(false);
+    showSession(false);
+    setPane("split");
+  }
   if (effectiveMode() === "repl") {
     submitReplLine(true);
     return;
@@ -629,6 +655,7 @@ async function runScript() {
   } catch {
     $("status").textContent = "Invalid env vars JSON";
     toggleEnv(true);
+    $("env-error").hidden = false;
     $("env-vars").focus();
     return;
   }
@@ -676,19 +703,6 @@ async function runScript() {
   display();
   const output = $("output");
   output.scrollTop = 0;
-  // Reveal short results in full and keep the Run button within reach.
-  const runButton = $("run").getBoundingClientRect();
-  if (
-    matchMedia("(max-width: 800px)").matches &&
-    runButton.bottom > 0 &&
-    runButton.top < innerHeight
-  ) {
-    const bottom = output
-      .closest(".result-pane")
-      .getBoundingClientRect().bottom;
-    const distance = Math.min(bottom + 12 - innerHeight, runButton.top - 16);
-    if (distance > 0) window.scrollBy(0, distance);
-  }
 }
 
 // ---- REPL mode --------------------------------------------------------
@@ -697,6 +711,8 @@ async function runScript() {
 
 function setMode(next) {
   if (next === effectiveMode()) return;
+  toggleEnv(false);
+  setPane("split");
   const wasRepl = effectiveMode() === "repl";
   userMode = next;
   const isRepl = effectiveMode() === "repl";
@@ -723,6 +739,8 @@ function syncModeUI() {
   $("mode-session").title = stateless
     ? "REPL mode is not available for this runtime (sessions aren't supported)"
     : "Evaluate code in a durable, per-browser REPL session";
+  $("session-toggle").hidden = !isRepl;
+  showSession(false);
   $("session-bar").hidden = !isRepl;
   $("session-strip").hidden = !isRepl;
   updateWorkspaceTabVisibility();
@@ -1016,6 +1034,7 @@ function submitReplLine(fromButton = false) {
   } catch {
     $("status").textContent = "Invalid env vars JSON";
     toggleEnv(true);
+    $("env-error").hidden = false;
     $("env-vars").focus();
     return;
   }
@@ -1025,7 +1044,7 @@ function submitReplLine(fromButton = false) {
   historyCursor = null;
   historyDraft = "";
   void runReplCell(code, envVars);
-  if (!fromButton || !matchMedia("(pointer: coarse)").matches) editor.focus();
+  if (!fromButton || !compact.matches) editor.focus();
 }
 
 async function runReplCell(code, envVars) {
@@ -1349,6 +1368,84 @@ async function deleteWorkspaceFile(path) {
     $("status").textContent = `Could not delete ${path}: ${error.message}`;
   }
 }
+
+// Use the same controls and editor instance in both layouts. Moving the
+// controls also keeps keyboard navigation in visual order.
+const compact = matchMedia(
+  "(max-width: 800px), (max-height: 500px) and (pointer: coarse)",
+);
+function setPane(pane) {
+  $("workspace").dataset.pane = pane;
+  for (const name of ["editor", "output"]) {
+    const button = $("expand-" + name);
+    button.setAttribute("aria-pressed", String(pane === name));
+    button.setAttribute(
+      "aria-label",
+      pane === name ? "Show code and output" : "Expand " + name,
+    );
+  }
+  editor.requestMeasure();
+}
+for (const name of ["editor", "output"]) {
+  $("expand-" + name).onclick = () => {
+    toggleEnv(false);
+    showSession(false);
+    setPane($("workspace").dataset.pane === name ? "split" : name);
+  };
+}
+function showSession(open) {
+  $("results").classList.toggle("show-session", open);
+  $("session-toggle").setAttribute("aria-expanded", String(open));
+}
+$("session-toggle").onclick = () => {
+  const open = !$("results").classList.contains("show-session");
+  showSession(open);
+  setPane(open ? "output" : "split");
+};
+function layout() {
+  if (compact.matches) {
+    $("editor-tools").prepend($("mode-toggle"));
+    $("actions").prepend($("reset"), $("repl-clear"));
+    $("workspace").append($("actions"));
+    $("metrics").append($("status"));
+  } else {
+    $("playground").append($("mode-toggle"));
+    $("editor-tools").append($("reset"), $("repl-clear"));
+    $("editor-pane").append($("actions"));
+    $("output-tools").append($("status"));
+  }
+  toggleEnv(false);
+  showSession(false);
+  setPane("split");
+}
+compact.addEventListener("change", layout);
+layout();
+
+for (const key of ["Tab", "(", ")", "[", "]", "{", "}", "=", ";", ":"]) {
+  const button = document.createElement("button");
+  button.textContent = key;
+  button.onpointerdown = (event) => event.preventDefault();
+  button.onclick = () => {
+    editor.dispatch({
+      ...editor.state.replaceSelection(key === "Tab" ? "  " : key),
+      scrollIntoView: true,
+    });
+    editor.focus();
+  };
+  $("key-row").append(button);
+}
+
+function fitKeyboard() {
+  const viewport = window.visualViewport;
+  if (!viewport || viewport.scale !== 1) return;
+  // iOS resizes the visual viewport, while Chromium can resize the layout.
+  $("app").style.setProperty("--visible-height", viewport.height + "px");
+  $("app").style.setProperty("--visible-top", viewport.offsetTop + "px");
+  $("app").classList.toggle("keyboard", viewport.height < innerHeight - 100);
+}
+window.visualViewport?.addEventListener("resize", fitKeyboard);
+window.visualViewport?.addEventListener("scroll", fitKeyboard);
+fitKeyboard();
 
 fetch("/languages")
   .then((res) => {

@@ -291,6 +291,11 @@ kbd {
   border-radius: 4px;
   padding: 3px 5px;
 }
+#env-error {
+  color: #ffaaaa;
+  font-size: 13px;
+  margin-top: 6px;
+}
 #environment {
   padding: 12px 16px;
   border-top: 1px solid var(--border);
@@ -375,7 +380,7 @@ kbd {
 .result-pane {
   background: #12161b;
 }
-.result-pane strong:before {
+.result-pane .pane-toolbar strong:before {
   content: ">_";
   color: var(--lime);
   margin-right: 10px;
@@ -997,97 +1002,154 @@ footer {
     display: none;
   }
 }
-@media (max-width: 800px) {
-  :root {
-    --height: clamp(174px, 27svh, 260px);
+.mobile-only,
+#key-row {
+  display: none;
+}
+@media (max-width: 800px), (max-height: 500px) and (pointer: coarse) {
+  .desktop-only,
+  .intro,
+  #output-tools,
+  #examples-label-text,
+  kbd,
+  #guide,
+  .session-bar,
+  .session-strip {
+    display: none;
   }
-  .editor-pane.repl {
-    --repl-prompt-h: 68px;
+  .mobile-only {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  body:not(:has(#guide :target)) #app {
+    position: fixed;
+    inset: var(--visible-top, 0) 0 auto;
+    height: var(--visible-height, 100dvh);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
   }
   header,
   main {
-    width: calc(100% - 28px);
+    width: calc(100% - 24px);
   }
   header {
-    height: 56px;
+    height: 50px;
+    flex: none;
+    border: 0;
   }
   .brand {
-    font-size: clamp(15px, 4.5vw, 17px);
+    font-size: clamp(15px, 4.5vw, 18px);
     gap: 6px;
   }
   .brand svg {
-    width: 24px;
+    width: 23px;
   }
   .header-links {
-    gap: 14px;
+    gap: 16px;
     font-size: 13px;
   }
-  .header-links .cta,
-  .stack,
-  kbd {
-    display: none;
+  .header-links .cta {
+    border: 0;
+    padding-inline: 0;
+    white-space: pre;
   }
-  .intro {
-    padding: 20px 0;
+  main {
+    flex: 1;
+    min-height: 0;
   }
-  h1 {
-    font-size: clamp(27px, 7.5vw, 36px);
-  }
-  .intro p {
-    font-size: 14px;
-    line-height: 1.4;
-    margin-top: 8px;
+  #studio {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
   }
   #playground {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
+    flex: none;
     margin-bottom: 10px;
   }
   #languages {
     display: grid;
+    width: 100%;
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     gap: 5px;
   }
   #languages button {
     flex-direction: column;
+    height: 58px;
     padding: 0;
     gap: 4px;
-    height: 64px;
     font-size: clamp(10px, 3vw, 13px);
   }
-  #languages button:before {
-    width: 22px;
-    height: 22px;
-  }
   #languages [data-language="php"]:before {
-    height: 22px;
-    width: 34px;
-    mask-size: 34px;
+    height: 20px;
+    width: 32px;
+    mask-size: 32px;
   }
   #mode-toggle {
-    padding: 3px;
+    padding: 2px;
+    background: #101318;
   }
   #mode-toggle button {
-    flex: 1;
+    padding: 0 10px;
+    font-size: 13px;
+    height: 36px;
   }
   .workspace {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .editor-pane,
+  .result-pane {
+    min-height: 0;
+    border-radius: 12px;
   }
   .pane-toolbar,
   .actions {
-    padding: 0 12px;
-    gap: 8px;
-    height: 56px;
+    padding: 0 8px;
+    gap: 6px;
+    height: 54px;
     font-size: 13px;
   }
+  select {
+    flex: 1;
+    padding: 0 5px;
+    height: 42px;
+  }
   .actions {
-    height: 62px;
+    border: 0;
+    background: none;
+    padding: 0 0 10px;
+    gap: 14px;
+    justify-content: flex-start;
+  }
+  .quiet {
+    padding: 0 3px;
+    font-size: 14px;
   }
   #run {
-    padding: 0 26px;
+    margin-left: auto;
+    justify-content: center;
+    min-width: 40%;
+    height: 100%;
+    padding: 0 14px;
+  }
+  .expand {
+    height: 44px;
+    min-width: 40px;
+    color: #b2c2cf;
+  }
+  .expand[aria-pressed="true"] {
+    color: var(--lime);
+    background: #283325;
+    border-radius: 8px;
+  }
+  .expand[aria-pressed="true"] path {
+    d: path("M3 8h5V3M12 3v5h5M17 12h-5v5M8 17v-5H3");
   }
   #editor,
   #env-vars,
@@ -1096,10 +1158,21 @@ footer {
   .workspace-panel textarea {
     font-size: 16px;
   }
-  select {
+  #editor,
+  .repl-log,
+  #output {
+    height: auto;
+    min-height: 0;
+    max-height: none;
     flex: 1;
-    padding: 0 5px;
-    height: 44px;
+  }
+  .editor-pane.repl {
+    --repl-prompt-h: 68px;
+  }
+  .cm-scroller,
+  .repl-log,
+  #output {
+    overscroll-behavior: contain;
   }
   .cm-scroller {
     line-height: 1.45 !important;
@@ -1107,32 +1180,126 @@ footer {
   .cm-content {
     padding: 10px 0 !important;
   }
-  #output {
-    max-height: 55svh;
-    padding: 14px;
+  .cm-gutters {
+    color: #8390a0 !important;
   }
-  #output:has(.workspace-panel) {
-    max-height: none;
+  #editor-pane:has(#environment:not([hidden]))
+    :is(#editor, #repl-log, #key-row) {
+    display: none;
+  }
+  #environment {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    padding: 10px;
+  }
+  #env-vars {
+    min-height: 0;
+    flex: 1;
+    resize: none;
+  }
+  #output {
+    padding: 12px 14px;
   }
   #output:not(:has(*)) {
-    min-height: 82px;
+    min-height: 0;
   }
   #output:not(:has(*)):before {
     display: none;
   }
-  .result-pane .pane-toolbar {
-    height: 44px;
+  .result-tabs:has(#workspace-tab:not([hidden])) {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .result-tabs:has(#workspace-tab:not([hidden])) #log-count {
+    display: none;
   }
   .result-tabs {
-    gap: 14px;
-    padding: 0 12px;
+    height: 44px;
+    gap: 16px;
+    padding: 0 8px 0 14px;
   }
   .result-tabs button:not(#copy) {
     font-size: 13px;
   }
+  .result-tabs .expand {
+    margin-left: -10px;
+  }
   #metrics {
     font-size: 11px;
-    padding: 10px 12px;
+    align-items: center;
+    padding: 0 12px;
+    min-height: 36px;
+    gap: 8px;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  #metrics span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #status {
+    order: -1;
+    font:
+      600 12px "DM Sans",
+      sans-serif;
+    max-width: 50%;
+    flex: none;
+  }
+  #session-toggle {
+    color: var(--lime);
+    min-height: 40px;
+    padding: 0;
+  }
+  #session-toggle[aria-expanded="true"] {
+    text-decoration: underline;
+  }
+  .show-session :is(.session-bar, .session-strip) {
+    display: flex;
+  }
+  .workspace[data-pane="editor"],
+  .workspace[data-pane="output"] {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  [data-pane="editor"] .result-pane,
+  [data-pane="output"] .editor-pane {
+    display: none;
+  }
+  .workspace:has(.cm-focused) #key-row {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--border);
+  }
+  #key-row button {
+    flex: 1;
+    font: 15px monospace;
+    min-width: 0;
+    height: 40px;
+    padding: 0;
+  }
+  #key-row button:active {
+    background: #394539;
+  }
+  #guide:has(:target) {
+    display: block;
+  }
+  main:has(#guide :target) #studio,
+  #guide .runtime-info {
+    display: none;
+  }
+  #guide .back {
+    justify-content: flex-start;
+    color: var(--lime);
+    height: 44px;
+  }
+  #quickstart {
+    margin-top: 0;
+    scroll-margin-top: 110px;
+  }
+  .quickstart h2 {
+    font-size: 25px;
   }
   #api-panel {
     flex-direction: column;
@@ -1151,52 +1318,126 @@ footer {
     align-items: center;
     min-height: 44px;
   }
-  .quickstart h2 {
-    font-size: 25px;
+  #metrics:has(#session-toggle:not([hidden])) span:nth-child(2) {
+    display: none;
+  }
+  #app.keyboard:not(:has(#guide :target)) :is(header, #playground) {
+    display: none;
+  }
+  #app.keyboard .workspace:has(.cm-focused, #env-vars:focus) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #app.keyboard .workspace:has(.cm-focused, #env-vars:focus) .result-pane {
+    display: none;
   }
 }
 @media (max-width: 380px) {
-  .runtime-info {
-    flex-wrap: wrap;
-    gap: 0;
+  header,
+  main {
+    width: calc(100% - 16px);
   }
   .header-links {
-    gap: 8px;
+    gap: 9px;
     font-size: 12px;
   }
-  #examples-label-text {
-    display: none;
+  #mode-toggle button {
+    padding: 0 6px;
   }
-  select {
-    max-width: 75%;
+  .actions {
+    gap: 8px;
   }
   .result-tabs {
-    gap: 8px;
-    padding: 0 8px;
+    gap: 9px;
+    padding: 0 5px 0 9px;
   }
   .result-tabs button:not(#copy) {
     font-size: 12px;
   }
-  #copy {
-    min-width: 30px;
+  #copy,
+  .expand {
+    min-width: 34px;
   }
   #log-count {
     display: none;
   }
+  #metrics span:nth-child(2) {
+    display: none;
+  }
 }
-
-@media (max-height: 650px) and (max-width: 800px) {
-  .intro {
-    padding: 10px 0;
-  }
-  .intro p {
-    font-size: 13px;
-    margin-top: 4px;
-  }
+@media (max-height: 680px) and (max-width: 800px) {
   header {
-    height: 48px;
+    height: 44px;
   }
   #languages button {
-    height: 54px;
+    height: 48px;
+  }
+  #playground {
+    margin-bottom: 6px;
+  }
+  .workspace {
+    gap: 5px;
+  }
+  .editor-pane.repl {
+    --repl-prompt-h: 62px;
+  }
+  .pane-toolbar {
+    height: 48px;
+  }
+  #output {
+    padding: 8px 10px;
+  }
+  .repl-log {
+    padding: 5px;
+  }
+  .repl-cell {
+    padding: 4px 7px;
+  }
+}
+@media (max-height: 500px) and (max-width: 800px),
+  (max-height: 500px) and (pointer: coarse) {
+  #app:not(:has(#guide :target)) header {
+    display: none;
+  }
+  #playground {
+    margin-bottom: 4px;
+  }
+  #languages button {
+    height: 40px;
+    gap: 3px;
+    flex-direction: row;
+  }
+  #languages button:before {
+    display: none;
+  }
+  @media (min-width: 640px) {
+    .workspace {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+  }
+  .workspace:has(.cm-focused, #env-vars:focus) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #app:has(.cm-focused, #env-vars:focus) #playground {
+    display: none;
+  }
+  .actions {
+    grid-column: 1/-1;
+    height: 46px;
+    padding-bottom: 3px;
+  }
+  .workspace:not([data-pane="split"]),
+  .workspace:has(.cm-focused, #env-vars:focus) {
+    grid-template-columns: 1fr;
+  }
+  .workspace:has(.cm-focused, #env-vars:focus) .result-pane {
+    display: none;
+  }
+  .workspace:has(.cm-focused, #env-vars:focus) #editor-tools {
+    display: none;
+  }
+  #metrics span:nth-child(2) {
+    display: none;
   }
 }
