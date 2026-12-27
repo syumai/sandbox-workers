@@ -40,7 +40,7 @@ Python and Perl's upstream ABI captures stdout until the execution completes, so
 
 ## The two host ABIs
 
-JavaScript, Python, and Perl share the same wasmify protobuf ABI; Ruby uses the official RubyVM ABI instead. See [Architecture](/concepts/architecture) for how that fits into the request flow.
+JavaScript, Python, Perl, and PHP share the same wasmify protobuf ABI; Ruby uses the official RubyVM ABI instead. See [Architecture](/concepts/architecture) for how that fits into the request flow.
 
 ## Related resources
 

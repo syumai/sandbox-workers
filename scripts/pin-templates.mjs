@@ -36,9 +36,16 @@ const entries = execFileSync(
 const languages = ["javascript", "python", "perl", "ruby", "php"].filter((id) =>
   entries.includes(`packages/${id}/src/worker.ts`),
 );
+const phpContexts =
+  languages.includes("php") &&
+  /export\s*\{[^}]*\bInterpreter\b/.test(
+    execFileSync("git", ["show", commit + ":packages/php/src/worker.ts"], {
+      encoding: "utf8",
+    }),
+  );
 await writeFile(
   "scripts/template-pin.json",
-  JSON.stringify({ commit, sha256, languages }, null, 2) + "\n",
+  JSON.stringify({ commit, sha256, languages, phpContexts }, null, 2) + "\n",
 );
 
 execFileSync(process.execPath, ["scripts/generate-templates.mjs"], {

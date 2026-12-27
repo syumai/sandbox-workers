@@ -430,6 +430,36 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   }
 }
 
+// ---- PHP -----------------------------------------------------------------
+{
+  const id = uniqueId("php-contexts");
+  const a = await createContext("php", id);
+  const b = await createContext("php", id);
+  const first = await execute("php", id, {
+    contextId: a.id,
+    code: '$n=41; function inc($n){return $n+1;} echo getenv("NAME"); @file_put_contents("/workspace/shared.txt", "from A");',
+    envVars: { NAME: "hello" },
+  });
+  assert.deepEqual(first.logs.stdout, ["hello"]);
+  assert.deepEqual(first.results, [{ text: fileApi ? "6" : "false" }]);
+  const other = await execute("php", id, {
+    contextId: b.id,
+    code: '[isset($n),function_exists("inc"),@file_get_contents("/workspace/shared.txt")]',
+  });
+  assert.deepEqual(other.results, [
+    { json: [false, false, fileApi ? "from A" : false] },
+  ]);
+  const resumed = await execute("php", id, {
+    contextId: a.id,
+    code: '[inc($n),getenv("NAME")]',
+  });
+  assert.deepEqual(resumed.results, [{ json: [42, false] }]);
+  assert.deepEqual(resumed.logs.stdout, []);
+  console.log(
+    "php: isolated contexts share only the enabled workspace and resume after switching",
+  );
+}
+
 // ---- Ruby: no code contexts, execute stays stateless -----------------------
 //
 // Unlike the pre-1.0 design, the sandbox (contexts, /workspace, GET /, ...)

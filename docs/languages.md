@@ -5,7 +5,7 @@
 | @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.76 MiB        | 64 MiB          | 50,000,000  |
 | @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.02 MiB                           | 64 MiB          | 100,000,000 |
 | @sandbox-workers/perl       | Perl 5.44.0 / goccy v0.3.2     | 19.35 MiB                          | 64 MiB          | 10,000,000  |
-| @sandbox-workers/php | PHP 8.6.1 | ~5.09 MiB | 64 MiB | 10,000,000 |
+| @sandbox-workers/php | PHP 8.6.1 | ~5.10 MiB | 64 MiB | 10,000,000 |
 | @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.27 MiB                          | 96 MiB          | 30,000,000  |
 
 Sizes were measured with `cf deploy --dry-run` using Cloudflare Vite plugin 2.2.3 on December 26, 2026. The gateway is approximately 84 KiB. Each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
@@ -34,11 +34,11 @@ Python and Perl's upstream ABI captures stdout until execution completes. Wasm m
 
 ## Sandboxes and code contexts
 
-`POST /execute` boots a fresh Wasm instance every call. A **sandbox** is a `Sandbox` Durable Object hosted by the caller's own Worker instead, owning a shared `/workspace` and one or more named **code contexts**, each bound to a runtime Worker by the name of a Service Binding — durable, stateful REPLs: top-level variables, functions, and imported modules persist across calls to the same context, and survive Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution on that binding's `Interpreter` Durable Object (see `docs/sandbox-1-0-design.md`, `docs/sessions-design.md`, and the [sandboxes and code contexts guide](../website/content/guides/code-contexts.md) for when a snapshot is skipped and how deleting a context compacts one). Code contexts are supported for JavaScript, Python, and Perl; a Ruby or PHP runtime Worker (or any runtime Worker deployed `--stateless`) reports `contexts: false` from `GET /interpreter`, and every `/interpreters/:key/*` route on it answers 400, except the context-less `POST /execute`, which runs statelessly. See the guide for the client API, the files API, and per-language REPL semantics.
+`POST /execute` boots a fresh Wasm instance every call. A **sandbox** is a `Sandbox` Durable Object hosted by the caller's own Worker instead, owning a shared `/workspace` and one or more named **code contexts**, each bound to a runtime Worker by the name of a Service Binding — durable, stateful REPLs: top-level variables, functions, and imported modules persist across calls to the same context, and survive Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution on that binding's `Interpreter` Durable Object (see `docs/sandbox-1-0-design.md`, `docs/sessions-design.md`, and the [sandboxes and code contexts guide](../website/content/guides/code-contexts.md) for when a snapshot is skipped and how deleting a context compacts one). Code contexts are supported for JavaScript, Python, Perl, and PHP; a Ruby runtime Worker (or any runtime Worker deployed `--stateless`) reports `contexts: false` from `GET /interpreter`, and every `/interpreters/:key/*` route on it answers 400, except the context-less `POST /execute`, which runs statelessly. See the guide for the client API, the files API, and per-language REPL semantics.
 
 ## PHP runtime
 
-The experimental runtime uses stable PHP 8.6.1 with [syumai/php-wasm](https://github.com/syumai/php-wasm) and the Embed SAPI. Each call starts a fresh WASI instance with a 64 MiB linear memory cap, a private temporary directory and no network access. The build includes ctype and tokenizer. Extensions such as mbstring, SQLite and OpenSSL are unavailable.
+The runtime uses PHP 8.6.1 with [syumai/php-wasm](https://github.com/syumai/php-wasm) and the Embed SAPI. Each code context owns a WASI instance with a 64 MiB linear memory cap and no network access. Stateless calls use a fresh instance with private temporary storage. The build includes ctype and tokenizer. Extensions such as mbstring, SQLite and OpenSSL are unavailable.
 
 ## Validation scope
 

@@ -5,7 +5,11 @@ import {
   type Engine,
 } from "@sandbox-workers/interpreter";
 import { phpRuntime } from "./metadata.js";
-import { runPHP } from "./engine.mjs";
+import {
+  bootWasmifySession,
+  restoreWasmifySession,
+} from "@sandbox-workers/interpreter/wasmify";
+import { phpDriver, runPHP } from "./engine.mjs";
 
 const engine: Engine = {
   language: phpRuntime.id,
@@ -13,6 +17,20 @@ const engine: Engine = {
   build: build.sha256,
   limits: phpRuntime.limits,
   run: (payload) => runPHP(wasm, payload, phpRuntime.limits),
+  sessions: {
+    boot: (options) =>
+      bootWasmifySession(wasm, null, phpDriver, options, phpRuntime.limits),
+    restore: (options, snapshot) =>
+      restoreWasmifySession(
+        wasm,
+        null,
+        phpDriver,
+        options,
+        snapshot,
+        phpRuntime.limits,
+      ),
+  },
 };
-
-export default defineInterpreterRuntime(engine).Worker;
+const { Worker, Interpreter } = defineInterpreterRuntime(engine);
+export { Interpreter };
+export default Worker;

@@ -8,7 +8,7 @@ description: Engine budgets, request and workspace limits, and the PHP runtime.
 | @sandbox-workers/javascript | SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0 | 25.76 MiB        | 64 MiB          | 50,000,000  |
 | @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.02 MiB                           | 64 MiB          | 100,000,000 |
 | @sandbox-workers/perl       | Perl 5.44.0 / goccy v0.3.2     | 19.35 MiB                          | 64 MiB          | 10,000,000  |
-| @sandbox-workers/php | PHP 8.6.1 | ~5.09 MiB | 64 MiB | 10,000,000 |
+| @sandbox-workers/php | PHP 8.6.1 | ~5.10 MiB | 64 MiB | 10,000,000 |
 | @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.27 MiB                          | 96 MiB          | 30,000,000  |
 
 Sizes were measured with `cf deploy --dry-run` using Cloudflare Vite plugin 2.2.3 on December 26, 2026. The gateway is approximately 84 KiB. Each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
@@ -19,7 +19,7 @@ Code is limited to 64 KiB and the request to 96 KiB. Python, Perl, Ruby, and PHP
 
 ## Sandboxes and code contexts
 
-A sandbox adds limits on top of the execution limits above: at most **8 code contexts per sandbox**, across all bindings — not 8 per binding — with only 1 interpreter resident in memory per runtime Worker (the rest are restored from their snapshot on next use). Code contexts are supported for JavaScript, Python, and Perl; not Ruby (see [Code contexts](/concepts/code-contexts)).
+A sandbox adds limits on top of the execution limits above: at most **8 code contexts per sandbox**, across all bindings — not 8 per binding — with only 1 interpreter resident in memory per runtime Worker (the rest are restored from their snapshot on next use). Code contexts are supported for JavaScript, Python, Perl, and PHP; not Ruby (see [Code contexts](/concepts/code-contexts)).
 
 The shared `/workspace` is limited to 1 MiB per file, 16 MiB total, and 4096 entries (files and directories together) — see [Files](/api/files) for the files API. The workspace sync between a sandbox and a runtime Worker's interpreter is a Workers RPC call (`executeInContext`), not an HTTP request, so it has no dedicated request-size cap of its own — Workers RPC's 32 MiB serialized-message limit comfortably covers the 16 MiB workspace, and only file contents the interpreter is actually missing are ever pulled across it — see [HTTP API](/api/http-api#workspace-sync-a-pull-over-rpc).
 
@@ -29,7 +29,7 @@ Each execution creates a fresh Wasm instance and memory; no context persists bet
 
 ## PHP runtime
 
-The experimental runtime uses stable PHP 8.6.1 with [syumai/php-wasm](https://github.com/syumai/php-wasm) and the Embed SAPI. Each call starts a fresh WASI instance with a 64 MiB linear memory cap, a private temporary directory and no network access. The build includes ctype and tokenizer. Extensions such as mbstring, SQLite and OpenSSL are unavailable.
+The runtime uses PHP 8.6.1 with [syumai/php-wasm](https://github.com/syumai/php-wasm) and the Embed SAPI. Each code context owns a WASI instance with a 64 MiB linear memory cap and no network access. Stateless calls use a fresh instance with private temporary storage. The build includes ctype and tokenizer. Extensions such as mbstring, SQLite and OpenSSL are unavailable.
 
 ## Validation scope
 

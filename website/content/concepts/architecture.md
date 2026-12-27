@@ -44,7 +44,7 @@ Each runtime Worker (`engine/index.ts` and its per-language variants) re-exports
 
 ## The two host ABIs
 
-JavaScript, Python, and Perl all talk to their engines through the same **wasmify protobuf ABI** (`@sandbox-workers/interpreter/wasmify`): the host serializes requests to the guest and reads back results, logs, and errors as protobuf messages over a shared calling convention. Ruby is the exception — it uses the official **RubyVM ABI** instead, which is why Ruby has different host-side integration code and different constraints (see [Runtime engines](/concepts/runtimes) and [Code contexts](/concepts/code-contexts)).
+JavaScript, Python, Perl, and PHP all talk to their engines through the same **wasmify protobuf ABI** (`@sandbox-workers/interpreter/wasmify`): the host serializes requests to the guest and reads back results, logs, and errors as protobuf messages over a shared calling convention. Ruby is the exception — it uses the official **RubyVM ABI** instead, which is why Ruby has different host-side integration code and different constraints (see [Runtime engines](/concepts/runtimes) and [Code contexts](/concepts/code-contexts)).
 
 ## What this is not
 

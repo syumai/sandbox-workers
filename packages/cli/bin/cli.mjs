@@ -39,15 +39,9 @@ const directory = resolve(directoryArg ?? "sandbox-runtimes");
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
 );
-// Code contexts (an Interpreter Durable Object backing memory snapshots) are
-// not supported for Ruby or PHP. RubyVM host state and PHP request state
-// rule out the memory-snapshot mechanism the other languages use (see
-// docs/sessions-design.md). --stateless opts any runtime out the same way,
-// producing a code-execution-only Worker (see docs/sandbox-1-0-design.md,
-// "Ruby" / stateless deployments). --stateless applies to every runtime in
-// the list.
-const supportsContexts = (runtime) =>
-  !["ruby", "php"].includes(runtime) && !stateless;
+// RubyVM requires host state that a memory snapshot cannot capture.
+// --stateless opts every requested runtime out of code contexts.
+const supportsContexts = (runtime) => runtime !== "ruby" && !stateless;
 const contextRuntimes = runtimeList.filter(supportsContexts);
 const statelessRuntimes = runtimeList.filter((r) => !supportsContexts(r));
 const anyContexts = contextRuntimes.length > 0;

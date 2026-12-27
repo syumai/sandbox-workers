@@ -21,7 +21,7 @@ for (const language of ["javascript", "python", "perl", "ruby", "php"]) {
       onlyBundle: false,
     },
   });
-  const supportsContexts = !["ruby", "php"].includes(language);
+  const supportsContexts = language !== "ruby";
   await writeFile(
     `packages/${language}/dist/worker.d.ts`,
     supportsContexts

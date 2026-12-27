@@ -24,9 +24,9 @@ for (const runtime of ["javascript", "python", "perl", "ruby", "php"])
     const indexSource = readFileSync(join(dir, `${runtime}.js`), "utf8");
     assert.match(indexSource, new RegExp("@sandbox-workers/" + runtime));
     // Code contexts (an Interpreter Durable Object backing memory
-    // snapshots) are wired for every language except Ruby and PHP; see
+    // snapshots) are wired for every language except Ruby; see
     // docs/sandbox-1-0-design.md.
-    if (["ruby", "php"].includes(runtime)) {
+    if (runtime === "ruby") {
       assert.doesNotMatch(config, /Interpreter|durableObject/);
       assert.doesNotMatch(indexSource, /Interpreter\b/);
     } else {
@@ -48,7 +48,7 @@ for (const runtime of ["javascript", "python", "perl", "ruby", "php"])
       assert.match(readme, /INTERPRETER_IDLE_TTL_MS/);
       assert.match(readme, /SANDBOX_IDLE_TTL_MS/);
     }
-    if (["ruby", "php"].includes(runtime)) {
+    if (runtime === "ruby") {
       const readme = readFileSync(join(dir, "README.md"), "utf8");
       assert.match(readme, /this Worker only serves stateless execution/);
       assert.match(

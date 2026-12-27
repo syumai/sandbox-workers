@@ -7,7 +7,7 @@ import { join } from "node:path";
 export async function checkWorker(
   directory,
   language,
-  contexts = !["ruby", "php"].includes(language),
+  contexts = language !== "ruby",
 ) {
   const config = JSON.parse(
     await readFile(

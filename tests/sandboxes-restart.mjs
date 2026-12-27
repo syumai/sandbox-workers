@@ -28,6 +28,7 @@ const ids = {
   javascript: "restart-js",
   python: "restart-py",
   perl: "restart-pl",
+  php: "restart-php",
 };
 
 function sandboxUrl(language, id, subpath = "") {
@@ -103,6 +104,15 @@ if (phase === "1") {
     `PHASE 1: defining state in sandboxes ${JSON.stringify(ids)} against ${base}`,
   );
 
+  const php = await execute("php", ids.php, {
+    code: 'class Box { public int $value = 41; } function inc($box) {return ++$box->value;} $box = new Box; @file_put_contents("/workspace/marker.txt", "phase1");',
+  });
+  assert.deepEqual(
+    php.results,
+    [{ text: fileApi ? "6" : "false" }],
+    JSON.stringify(php),
+  );
+  check(typeof php.context.snapshotMs === "number", "php: state snapshotted");
   const jsCode = fileApi
     ? "var counter = 41; function inc(n) { return n + 1; } " +
       "class Greeter { hello(name) { return 'hello ' + name; } } " +
@@ -191,6 +201,9 @@ if (phase === "1") {
     `PHASE 2: verifying state survived a Vite dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
   );
 
+  const php = await execute("php", ids.php, { code: "inc($box)" });
+  assert.deepEqual(php.results, [{ text: "42" }], JSON.stringify(php));
+  check(!php.error, "php: function, object and class survived restart");
   const js = await execute("javascript", ids.javascript, {
     code: "counter + '/' + inc(1) + '/' + new Greeter().hello('world')",
   });

@@ -11,14 +11,15 @@ import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 const {
   commit,
   sha256,
+  phpContexts = false,
   languages = ["javascript", "python", "perl", "ruby"],
 } = JSON.parse(await readFile("scripts/template-pin.json", "utf8"));
 for (const language of languages) {
   const directory = `templates/${language}`;
   await mkdir(directory, { recursive: true });
-  // Code contexts (an Interpreter Durable Object backing memory snapshots)
-  // are not supported for Ruby or PHP; see docs/sandbox-1-0-design.md.
-  const contextsSupported = !["ruby", "php"].includes(language);
+  // Older PHP source pins do not export an Interpreter.
+  const contextsSupported =
+    language !== "ruby" && (language !== "php" || phpContexts);
   const write = (name, value) =>
     writeFile(
       `${directory}/${name}`,

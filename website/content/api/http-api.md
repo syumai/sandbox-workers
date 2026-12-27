@@ -95,7 +95,7 @@ Served by every runtime Worker without a Durable Object round trip:
 { "language": "python", "engine": "CPython 3.14.6", "contexts": true }
 ```
 
-`contexts` is `false` for Ruby, PHP and for any runtime Worker deployed without an `INTERPRETER` Durable Object binding (the CLI's `--stateless` flag). This is the probe a `Sandbox` Durable Object runs before creating a code context against a binding.
+`contexts` is `false` for Ruby and for any runtime Worker deployed without an `INTERPRETER` Durable Object binding (the CLI's `--stateless` flag). This is the probe a `Sandbox` Durable Object runs before creating a code context against a binding.
 
 ### Code contexts (`/interpreters/:key/*`)
 

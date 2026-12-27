@@ -1,4 +1,4 @@
-import { runPHP } from "../packages/php/src/engine.mjs";
+import { phpDriver, runPHP } from "../packages/php/src/engine.mjs";
 import { phpRuntime } from "../packages/php/src/metadata.ts";
 // Runs @sandbox-workers/interpreter's `runEngineConformance` (packages/
 // interpreter/src/testing.ts) against the real `Engine` each of this repo's
@@ -201,7 +201,7 @@ test("ruby engine (stateless-only) passes runEngineConformance", async () => {
   });
 });
 
-test("php engine (stateless-only) passes runEngineConformance", async () => {
+test("php engine passes runEngineConformance", async () => {
   const wasm = loadWasm("php");
   const limits = phpRuntime.limits;
   const engine = {
@@ -210,11 +210,22 @@ test("php engine (stateless-only) passes runEngineConformance", async () => {
     build: loadBuild("php"),
     limits,
     run: (payload) => runPHP(wasm, payload, limits),
+    sessions: {
+      boot: (options) =>
+        bootWasmifySession(wasm, null, phpDriver, options, limits),
+      restore: (options, snapshot) =>
+        restoreWasmifySession(wasm, null, phpDriver, options, snapshot, limits),
+    },
   };
   await runEngineConformance(engine, {
     programs: {
       simple: { code: "1 + 1", expectResultText: "2" },
       error: { code: 'throw new Exception("boom");' },
+      stateful: {
+        define: "$counter=1;",
+        use: "$counter + 1",
+        expectResultText: "2",
+      },
     },
   });
 });
