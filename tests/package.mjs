@@ -1,5 +1,10 @@
 import { checkWorker, checkDevWorker } from "./worker-output.mjs";
-import { mkdtemp, readFile, writeFile, access } from "node:fs/promises";
+import {
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+  access,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -22,7 +27,10 @@ const cli = join(root, `dist/sandbox-workers-cli-${version}.tgz`);
 await access(core);
 await access(interpreter);
 await access(cli);
-const dir = await mkdtemp(join(tmpdir(), "sandbox-workers-package-"));
+await using temp = await mkdtempDisposable(
+  join(tmpdir(), "sandbox-workers-package-"),
+);
+const dir = temp.path;
 const run = (cmd, args, cwd = dir) =>
   execFileSync(cmd, args, {
     cwd,

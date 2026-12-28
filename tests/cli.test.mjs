@@ -1,6 +1,6 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, symlinkSync } from "node:fs";
+import { mkdtempDisposableSync, readFileSync, symlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -12,8 +12,8 @@ const run = (...args) =>
   });
 for (const runtime of ["javascript", "python", "perl", "ruby", "php"])
   test(`shared CLI: ${runtime} configuration and license guidance`, () => {
-    const root = mkdtempSync(join(tmpdir(), "sandbox-cli-")),
-      dir = join(root, runtime);
+    using root = mkdtempDisposableSync(join(tmpdir(), "sandbox-cli-"));
+    const dir = join(root.path, runtime);
     const output = run("init", runtime, dir);
     assert.match(output, /LICENSE and THIRD_PARTY_NOTICES/);
     const config = readFileSync(join(dir, `${runtime}.config.ts`), "utf8");
@@ -67,11 +67,13 @@ for (const runtime of ["javascript", "python", "perl", "ruby", "php"])
   });
 for (const runtime of ["javascript", "python", "perl"])
   test(`shared CLI: --stateless ${runtime} has no durable_objects/migrations and no Interpreter export`, () => {
-    const root = mkdtempSync(join(tmpdir(), "sandbox-cli-stateless-"));
+    using root = mkdtempDisposableSync(
+      join(tmpdir(), "sandbox-cli-stateless-"),
+    );
     // --stateless may appear before or after the directory argument.
-    const beforeDir = join(root, `${runtime}-before`);
+    const beforeDir = join(root.path, `${runtime}-before`);
     run("init", runtime, "--stateless", beforeDir);
-    const afterDir = join(root, `${runtime}-after`);
+    const afterDir = join(root.path, `${runtime}-after`);
     const output = run("init", runtime, afterDir, "--stateless");
     for (const dir of [beforeDir, afterDir]) {
       const config = readFileSync(join(dir, `${runtime}.config.ts`), "utf8");
@@ -95,14 +97,17 @@ for (const runtime of ["javascript", "python", "perl"])
 
 test("shared CLI: rejects unknown engines and dangling symlink overwrites", () => {
   assert.throws(() => run("init", "unknown"), /Command failed/);
-  const dir = mkdtempSync(join(tmpdir(), "sandbox-cli-symlink-"));
-  symlinkSync("/nonexistent-sandbox-target", join(dir, "python.js"));
-  assert.throws(() => run("init", "python", dir), /Refusing to overwrite/);
+  using root = mkdtempDisposableSync(join(tmpdir(), "sandbox-cli-symlink-"));
+  symlinkSync("/nonexistent-sandbox-target", join(root.path, "python.js"));
+  assert.throws(
+    () => run("init", "python", root.path),
+    /Refusing to overwrite/,
+  );
 });
 
 test("shared CLI: init javascript,python generates one config pair per runtime", () => {
-  const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-")),
-    dir = join(root, "runtimes");
+  using root = mkdtempDisposableSync(join(tmpdir(), "sandbox-cli-multi-"));
+  const dir = join(root.path, "runtimes");
   run("init", "javascript,python", dir);
   const jsConfig = readFileSync(join(dir, "javascript.config.ts"), "utf8");
   const pyConfig = readFileSync(join(dir, "python.config.ts"), "utf8");
@@ -157,8 +162,8 @@ test("shared CLI: init javascript,python generates one config pair per runtime",
 });
 
 test("shared CLI: init javascript,ruby documents contexts for javascript and stateless runCode for ruby", () => {
-  const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-")),
-    dir = join(root, "runtimes");
+  using root = mkdtempDisposableSync(join(tmpdir(), "sandbox-cli-multi-"));
+  const dir = join(root.path, "runtimes");
   run("init", "javascript,ruby", dir);
   const readme = readFileSync(join(dir, "README.md"), "utf8");
   assert.match(readme, /export \{ Sandbox \} from "@sandbox-workers\/core";/);
@@ -170,22 +175,24 @@ test("shared CLI: init javascript,ruby documents contexts for javascript and sta
 });
 
 test("shared CLI: rejects a duplicate runtime in the list", () => {
-  const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-")),
-    dir = join(root, "runtimes");
+  using root = mkdtempDisposableSync(join(tmpdir(), "sandbox-cli-multi-"));
+  const dir = join(root.path, "runtimes");
   assert.throws(() => run("init", "python,python", dir), /Command failed/);
 });
 
 test("shared CLI: rejects an unknown runtime in the list", () => {
-  const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-")),
-    dir = join(root, "runtimes");
+  using root = mkdtempDisposableSync(join(tmpdir(), "sandbox-cli-multi-"));
+  const dir = join(root.path, "runtimes");
   assert.throws(() => run("init", "python,unknown", dir), /Command failed/);
 });
 
 test("shared CLI: --stateless before or after the directory disables contexts for every runtime in the list", () => {
-  const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-stateless-"));
-  const beforeDir = join(root, "before");
+  using root = mkdtempDisposableSync(
+    join(tmpdir(), "sandbox-cli-multi-stateless-"),
+  );
+  const beforeDir = join(root.path, "before");
   run("init", "javascript,python", "--stateless", beforeDir);
-  const afterDir = join(root, "after");
+  const afterDir = join(root.path, "after");
   run("init", "javascript,python", afterDir, "--stateless");
   for (const dir of [beforeDir, afterDir]) {
     for (const runtime of ["javascript", "python"]) {
@@ -200,8 +207,10 @@ test("shared CLI: --stateless before or after the directory disables contexts fo
 });
 
 test("shared CLI: refuses to overwrite when only one generated file already exists", () => {
-  const root = mkdtempSync(join(tmpdir(), "sandbox-cli-multi-symlink-")),
-    dir = join(root, "runtimes");
+  using root = mkdtempDisposableSync(
+    join(tmpdir(), "sandbox-cli-multi-symlink-"),
+  );
+  const dir = join(root.path, "runtimes");
   // Plant a dangling symlink at the path of just one of the files the
   // multi-runtime init would write; the CLI's own mkdir(recursive) creates
   // the directory first.

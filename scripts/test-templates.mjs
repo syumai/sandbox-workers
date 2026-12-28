@@ -1,5 +1,5 @@
 import { checkWorker } from "../tests/worker-output.mjs";
-import { cp, mkdtemp, readdir, readFile } from "node:fs/promises";
+import { cp, mkdtempDisposable, readdir, readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -8,7 +8,10 @@ const root = process.cwd();
 const { phpContexts = false } = JSON.parse(
   await readFile("scripts/template-pin.json", "utf8"),
 );
-const dir = await mkdtemp(resolve(tmpdir(), "sandbox-deploy-templates-"));
+await using temp = await mkdtempDisposable(
+  resolve(tmpdir(), "sandbox-deploy-templates-"),
+);
+const dir = temp.path;
 console.log("Isolated validation directory:", dir);
 for (const language of process.argv.slice(2).length
   ? process.argv.slice(2)
