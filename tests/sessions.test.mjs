@@ -20,6 +20,8 @@ import {
 } from "@sandbox-workers/interpreter/wasmify";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { phpDriver } from "../packages/php/src/engine.mjs";
+import { rubyDriver } from "../packages/ruby/src/engine.mjs";
+import { rubyRuntime } from "../packages/ruby/src/metadata.ts";
 import { phpRuntime } from "../packages/php/src/metadata.ts";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
@@ -453,4 +455,51 @@ test("php: workspace, cwd, open descriptor and invalidation rules", () => {
     "ExecutionLimitError",
   );
   assert.ok(limited.invalid);
+});
+
+test("ruby: snapshots preserve the binding, methods and objects after a guest exception", () => {
+  const wasm = new WebAssembly.Module(
+    readFileSync("packages/ruby/dist/engine.wasm"),
+  );
+  const archive = readFileSync("packages/ruby/dist/stdlib.bin");
+  const options = () => ({ workspace: new Workspace(), cwd: "/workspace" });
+  const session = bootWasmifySession(
+    wasm,
+    archive,
+    rubyDriver,
+    options(),
+    rubyRuntime.limits,
+  );
+  const first = session.execute({
+    code: 'require "uri"; class Counter; def step(x) = x + 1; end; counter = Counter.new; x = 40; raise "oops"',
+    envVars: { NAME: "first" },
+  });
+  assert.equal(first.error?.name, "RuntimeError");
+  assert.ok(session.canSnapshot());
+  const snapshot = captureSnapshot(session);
+  session.close();
+  const restored = restoreWasmifySession(
+    wasm,
+    archive,
+    rubyDriver,
+    options(),
+    snapshot,
+    rubyRuntime.limits,
+  );
+  const result = restored.execute({
+    code: 'x = counter.step(x); puts "世界"; [x, ENV["NAME"], URI.parse("https://example.org").host]',
+  });
+  assert.equal(result.error, undefined);
+  assert.deepEqual(result.logs.stdout, ["世界"]);
+  assert.deepEqual(result.results, [{ json: [41, null, "example.org"] }]);
+  assert.deepEqual(restored.execute({ code: "counter.step(x)" }).results, [
+    { text: "42" },
+  ]);
+  assert.equal(
+    restored.execute({ code: 'f = File.open("test", "w"); nil' }).error,
+    undefined,
+  );
+  assert.equal(restored.canSnapshot(), false);
+  restored.execute({ code: "f.close" });
+  assert.equal(restored.canSnapshot(), true);
 });

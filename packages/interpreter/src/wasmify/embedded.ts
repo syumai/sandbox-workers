@@ -1,4 +1,4 @@
-// Shared Wasmify host and driver types for Python, Perl and PHP.
+// Shared Wasmify host and driver types for Python, Perl, Ruby and PHP.
 import {
   createWasi,
   budget,
@@ -39,13 +39,13 @@ export interface WasmifyContext {
 /**
  * The language-specific half of an embedded ("wasmify") interpreter: what
  * `runWasmify`/`bootWasmifySession`/`restoreWasmifySession` need to drive
- * the Python, Perl or PHP Wasm build. No host wiring (WASI, fuel, snapshot
+ * the Python, Perl, Ruby or PHP Wasm build. No host wiring (WASI, fuel, snapshot
  * replay) lives here -- that's all in this module, shared.
  */
 export interface WasmifySessionDriver {
   /** Use the wasmify v0.7.3 memory64 WASI and response layouts (Perl). */
   memory64?: boolean;
-  /** Method and arguments for creating a handle. PHP takes no stdlib path. */
+  /** Method and arguments for creating a handle. PHP and Ruby take no stdlib path. */
   initMethod: string;
   initFields?: import("./protobuf.js").MessageField[];
   /** Script evaluated once after init when booting a session (PYTHON_SESSION_BOOT / the Perl session boot sub). */
@@ -158,7 +158,7 @@ function buildWasmifySessionApi(
     canSnapshot() {
       return !invalid && !hasOpenGuestFds(ctx.host);
     },
-    // { handle, extra, memory }: Python, Perl and PHP carry no extra restore state
+    // { handle, extra, memory }: Python, Perl, Ruby and PHP carry no extra restore state
     // beyond the interpreter handle (no interrupt addresses like JS), so
     // `extra` is empty; kept for shape parity with the JS session's
     // .snapshot() and with restoreWasmifySession's `snapshot` argument.

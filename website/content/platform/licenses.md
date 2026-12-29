@@ -15,7 +15,7 @@ These projects produce the Wasm binaries this project ships; each package's `THI
 | Python     | CPython 3.14.6 | [goccy/python-wasm](https://github.com/goccy/python-wasm)             | v0.3.0  |
 | Perl       | Perl 5.44.0    | [goccy/perl-wasm](https://github.com/goccy/perl-wasm)                 | v0.3.2  |
 | PHP | PHP 8.6.1 | [PHP source](https://www.php.net/releases/8_6_1.php) and [syumai/php-wasm](https://github.com/syumai/php-wasm) | 8.6.1 |
-| Ruby       | CRuby 4.0.0    | [ruby.wasm](https://github.com/ruby/ruby.wasm)                        | 2.10.1  |
+| Ruby | CRuby 4.1.0 | [syumai/ruby-wasm](https://github.com/syumai/ruby-wasm) | e96a875 |
 
 | Runtime    | License and upstream notices                                                                                                                                                                                          |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

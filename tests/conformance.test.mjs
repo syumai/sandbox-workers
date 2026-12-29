@@ -29,7 +29,7 @@ import {
 } from "../packages/javascript/src/engine.mjs";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
-import { runRuby } from "../packages/ruby/src/engine.mjs";
+import { rubyDriver } from "../packages/ruby/src/engine.mjs";
 
 // Each engine's own resource limits (packages/<lang>/src/metadata.ts
 // `limits`), inlined rather than importing the built dist/metadata.js -- see
@@ -57,7 +57,7 @@ const LIMITS = {
     codeBytes: 65536,
     requestBytes: 98304,
     fuel: 30_000_000,
-    memoryBytes: 100663296,
+    memoryBytes: 67108864,
   },
 };
 
@@ -179,24 +179,39 @@ test("perl engine passes runEngineConformance", async () => {
   });
 });
 
-// Ruby has no `sessions` -- code contexts are not supported (see
-// packages/ruby/src/engine.mjs and packages/ruby/src/worker.ts) -- so only
-// stateless programs are given; runEngineConformance returns after the
-// stateless/identity checks for an Engine with no `sessions`.
-test("ruby engine (stateless-only) passes runEngineConformance", async () => {
+test("ruby engine passes runEngineConformance", async () => {
   const wasm = loadWasm("ruby");
+  const archive = loadArchive("ruby");
   const limits = LIMITS.ruby;
   const engine = {
     language: "ruby",
-    engineName: "CRuby 4.0.0 / ruby.wasm 2.10.1",
+    engineName: "CRuby 4.1.0 / syumai/ruby-wasm (WASI)",
     build: loadBuild("ruby"),
     limits,
-    run: (payload) => runRuby(wasm, payload, limits),
+    run: (payload) => runWasmify(wasm, archive, rubyDriver, payload, limits),
+    sessions: {
+      boot: (options) =>
+        bootWasmifySession(wasm, archive, rubyDriver, options, limits),
+      restore: (options, snapshot) =>
+        restoreWasmifySession(
+          wasm,
+          archive,
+          rubyDriver,
+          options,
+          snapshot,
+          limits,
+        ),
+    },
   };
   await runEngineConformance(engine, {
     programs: {
       simple: { code: "1 + 1", expectResultText: "2" },
-      error: { code: 'raise "boom"' },
+      error: { code: 'raise "broken"' },
+      stateful: {
+        define: "counter = 1; def inc(x) = x+1",
+        use: "inc(counter)",
+        expectResultText: "2",
+      },
     },
   });
 });

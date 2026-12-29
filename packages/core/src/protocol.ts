@@ -215,7 +215,7 @@ export type RuntimeBinding = { fetch(request: Request): Promise<Response> } & {
 /**
  * Body of `GET /interpreter`, served by every runtime Worker without a
  * Durable Object round trip (see docs/sandbox-1-0-design.md). `contexts` is
- * `false` for Ruby and for a Worker deployed without an `INTERPRETER`
+ * `false` for a Worker deployed without an `INTERPRETER`
  * binding (`--stateless`).
  */
 export interface InterpreterInfo {

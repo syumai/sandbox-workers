@@ -37,7 +37,7 @@ Every thrown error is `SandboxError` or one of its subclasses, all exported by `
 | --- | --- |
 | `Unknown binding 'X'` | No such key in your Worker's `env`, or the name doesn't match `/^[A-Za-z_][A-Za-z0-9_]*$/` |
 | `Binding 'X' is not a sandbox-workers runtime Worker` | The binding exists but has no `fetch` method, or `GET /interpreter` on it didn't return `{ language, engine, contexts }` |
-| `Code contexts are not supported by binding 'X' (language)` | The binding is a real runtime Worker, but it reports `contexts: false` (a stateless-only runtime Worker: Ruby, or one deployed with `--stateless`) |
+| `Code contexts are not supported by binding 'X' (language)` | The binding is a real runtime Worker, but it reports `contexts: false` (a stateless-only runtime Worker deployed with `--stateless`) |
 | `Pass a context or a binding` | `runCode()` was called with neither `context` nor `binding` |
 
 This probe runs only on `createCodeContext` and default-context creation, never on every execution.

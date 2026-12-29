@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { instrument } from "./instrument.mjs";
 
 // engine-build.json is each session-capable worker.ts's engine identity: the
@@ -40,16 +40,19 @@ for (const language of languages) {
         `packages/${language}/dist/engine.wasm does not exist; run the full build:languages first`,
       );
     });
+  } else if (language === "ruby") {
+    // syumai/ruby-wasm publishes a metered, memory-capped Worker binary.
+    await mkdir("packages/ruby/dist", { recursive: true });
+    await copyFile(
+      "engine/.build/languages/ruby.wasm",
+      "packages/ruby/dist/engine.wasm",
+    );
   } else {
-    const path =
-      language === "ruby"
-        ? "node_modules/@ruby/4.0-wasm-wasi/dist/ruby+stdlib.wasm"
-        : `engine/.build/languages/${language}.wasm`;
     console.log("Instrumenting", language);
     await instrument(
-      path,
+      `engine/.build/languages/${language}.wasm`,
       `packages/${language}/dist/engine.wasm`,
-      language === "ruby" ? 1536 : 1024,
+      1024,
     );
   }
   await writeEngineBuild(language);

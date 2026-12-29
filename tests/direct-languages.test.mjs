@@ -22,14 +22,7 @@ const cases = [
     'raise ValueError("oops")',
     "x+1",
   ],
-  [
-    "ruby",
-    ruby,
-    false,
-    '$x=41; puts ENV["MSG"]; $x+1',
-    'raise "oops"',
-    "defined?($x) ? 0 : 42",
-  ],
+  ["ruby", ruby, true, '$x=41; puts ENV["MSG"]; $x+1', 'raise "oops"', "$x+1"],
   [
     "php",
     php,

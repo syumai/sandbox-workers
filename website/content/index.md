@@ -14,14 +14,14 @@ There is no process execution, terminals, ports, or backups here: this project r
 | What runs on your side | Nothing extra — you call the runtime Worker directly        | A `Sandbox` Durable Object, hosted in your own Worker                 |
 | State between calls    | None — a fresh Wasm instance every call                     | Persists in a code context: top-level variables, functions, imports  |
 | Files                  | None                                                          | A shared `/workspace`, readable and writable by every code context    |
-| Languages              | JavaScript, Python, Perl, Ruby, and PHP                            | JavaScript, Python, Perl, and PHP (Ruby is stateless-only)                 |
+| Languages              | JavaScript, Python, Perl, Ruby, and PHP                            | JavaScript, Python, Perl, Ruby, and PHP                 |
 | Setup                  | A `bindings.worker()` entry only                                      | `bindings.worker()` + `bindings.durableObject()` binding + migration + `export { Sandbox }` |
 | Client call            | `runCode(env.PYTHON, code)`                                  | `getSandbox(env.Sandbox, id).interpreter.runCode(code, { context })`  |
 
 - **Choose stateless when** you need a one-shot, isolated execution and don't need state or files to survive between calls.
 - **Choose stateful when** you need variables, functions, or imports to persist across calls, or you need a shared `/workspace` across one or more languages.
 
-You can mix both against the same runtime Worker and the same binding names — a Worker deployed once serves either call shape. A stateless-only runtime Worker (Ruby, or one scaffolded with the CLI's `--stateless` flag) only supports stateless mode: it works normally with the free `runCode`, but `createCodeContext({ binding })` against it fails, and `sandbox.interpreter.runCode(code, { binding })` (no `context`) falls back to running statelessly.
+You can mix both against the same runtime Worker and the same binding names — a Worker deployed once serves either call shape. A stateless-only runtime Worker (one scaffolded with the CLI's `--stateless` flag) only supports stateless mode: it works normally with the free `runCode`, but `createCodeContext({ binding })` against it fails, and `sandbox.interpreter.runCode(code, { binding })` (no `context`) falls back to running statelessly.
 
 ## Examples
 
@@ -93,9 +93,9 @@ Every sandbox owns a writable `/workspace` directory, reachable from guest code 
 | [Python](/runtimes/python)         | CPython 3.14.6 via [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0   | `os.environ["NAME"]`  |
 | [Perl](/runtimes/perl)             | Perl 5.44.0 via [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2          | `$ENV{NAME}`           |
 | [PHP](/runtimes/php) | [PHP 8.6.1](https://www.php.net/releases/8_6_1.php) with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI | `getenv("NAME")` |
-| [Ruby](/runtimes/ruby)             | CRuby 4.0.0 via [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1                 | `ENV["NAME"]`          |
+| [Ruby](/runtimes/ruby)             | CRuby 4.1.0 via [syumai/ruby-wasm](https://github.com/syumai/ruby-wasm)                 | `ENV["NAME"]`          |
 
-Every run creates a fresh Wasm instance unless it runs in a code context. Fuel, memory, and output bounds limit guest execution. Standard libraries depend on the selected engine; host networking, host files, and package installation are unavailable. **Ruby is stateless-only** and reports `contexts: false`. These engines are upstream Wasm builds; sandbox-workers adds fuel metering and the Worker wrapper around them.
+Every run creates a fresh Wasm instance unless it runs in a code context. Fuel, memory, and output bounds limit guest execution. Standard libraries depend on the selected engine; host networking, host files, and package installation are unavailable. These engines are upstream Wasm builds; sandbox-workers adds fuel metering and the Worker wrapper around them.
 
 ## Start here
 

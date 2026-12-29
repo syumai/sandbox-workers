@@ -10,12 +10,13 @@ npm install @sandbox-engines/ruby
 import { createSandbox } from "@sandbox-engines/ruby";
 
 using sandbox = await createSandbox();
-const result = await sandbox.evaluate('puts "Hello"; 6 * 7');
+await sandbox.evaluate("x = 6");
+const result = await sandbox.evaluate('puts "Hello"; x * 7');
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Hello
 ```
 
-Each evaluation starts a fresh instance. The bundled CRuby runtime includes its standard library. Guest access to the JavaScript host is disabled.
+The same handle keeps local variables, methods and classes across evaluations. Create a new handle for each independent user. CRuby 4.1.0 runs on syumai/ruby-wasm with selected standard libraries. Guest access to the JavaScript host is disabled.
 
 Await each evaluation before starting another. Use `close()` in a `finally` block
 when your tooling lacks `using` support. The workerd entry point needs a bundler

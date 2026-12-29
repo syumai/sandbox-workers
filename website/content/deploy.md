@@ -80,7 +80,7 @@ This deploys **runtime Workers** only, one per selected runtime. Each serves bot
 
 ### Stateless-only runtime Workers
 
-Pass `--stateless` to scaffold stateless-only runtime Workers: no Interpreter binding or export in any `<runtime>.config.ts`, and each entrypoint exports only `default` (no `Interpreter` Durable Object class), so `GET /interpreter` reports `contexts: false` on every one of them. `--stateless` applies to every runtime in the list — there is no way to make some stateful and others stateless in one `init` call; run `init` again in a different directory for a mixed setup. This is always the case for Ruby, which has no `Interpreter` class regardless of the flag. A stateless-only runtime Worker still works normally in stateless mode — call it with the free `runCode` function:
+Pass `--stateless` to scaffold stateless-only runtime Workers: no Interpreter binding or export in any `<runtime>.config.ts`, and each entrypoint exports only `default` (no `Interpreter` Durable Object class), so `GET /interpreter` reports `contexts: false` on every one of them. `--stateless` applies to every runtime in the list — there is no way to make some stateful and others stateless in one `init` call; run `init` again in a different directory for a mixed setup. A stateless-only runtime Worker still works normally in stateless mode — call it with the free `runCode` function:
 
 ```ts
 import { runCode } from "@sandbox-workers/core";

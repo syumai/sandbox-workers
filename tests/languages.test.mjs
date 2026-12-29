@@ -7,14 +7,14 @@ import {
 } from "@sandbox-workers/interpreter/wasmify";
 import { pythonDriver } from "../packages/python/src/engine.mjs";
 import { perlDriver } from "../packages/perl/src/engine.mjs";
-import { runRuby } from "../packages/ruby/src/engine.mjs";
+import { rubyDriver } from "../packages/ruby/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
 
 // Each engine's own fuel limit (packages/<lang>/src/metadata.ts `limits.fuel`),
 // inlined here rather than importing the built dist/metadata.js so this test
 // file doesn't need `build:packages` to have run first.
 const FUEL = { python: 100_000_000, perl: 10_000_000, ruby: 30_000_000 };
-const DRIVERS = { python: pythonDriver, perl: perlDriver };
+const DRIVERS = { ruby: rubyDriver, python: pythonDriver, perl: perlDriver };
 
 const cases = {
   python: {
@@ -44,23 +44,12 @@ for (const [language, samples] of Object.entries(cases)) {
   const module = new WebAssembly.Module(
     readFileSync(`packages/${language}/dist/engine.wasm`),
   );
-  const archive =
-    language === "ruby"
-      ? null
-      : readFileSync(`packages/${language}/dist/stdlib.bin`);
+  const archive = readFileSync(`packages/${language}/dist/stdlib.bin`);
   const limits = { fuel: FUEL[language] };
   const run = (code, envVars = { NAME: "世界" }) =>
-    language === "ruby"
-      ? runRuby(module, { code, envVars }, limits)
-      : Promise.resolve().then(() =>
-          runWasmify(
-            module,
-            archive,
-            DRIVERS[language],
-            { code, envVars },
-            limits,
-          ),
-        );
+    Promise.resolve().then(() =>
+      runWasmify(module, archive, DRIVERS[language], { code, envVars }, limits),
+    );
   test(`${language}: last expression, envVars and stdout`, async () => {
     const r = await run(samples.normal);
     assert.deepEqual(r.results, [{ json: { name: "世界", sum: 45 } }]);
@@ -129,10 +118,8 @@ from statistics import mean
   });
   if (language === "ruby") {
     test("Ruby: JavaScript bridge is denied", async () => {
-      await assert.rejects(
-        run('require "js"; JS.global[:process].to_s'),
-        /disabled/,
-      );
+      const r = await run('require "js"; JS.global[:process].to_s');
+      assert.equal(r.error.name, "LoadError");
     });
     test("Ruby: a syntax error is reported in error, with logs preserved", async () => {
       const r = await run('puts "before"\n1 +');
@@ -438,20 +425,20 @@ for (const [language, files] of Object.entries({
     const module = new WebAssembly.Module(
       readFileSync(`packages/${language}/dist/engine.wasm`),
     );
-    const archive =
-      language === "ruby"
-        ? null
-        : readFileSync(`packages/${language}/dist/stdlib.bin`);
+    const archive = readFileSync(`packages/${language}/dist/stdlib.bin`);
     for (const file of files) {
       const payload = {
         code: readFileSync(`examples/${language}/${file}`, "utf8"),
         envVars: { NAME: "world", WORDS: "hello,world,hello" },
       };
       const limits = { fuel: FUEL[language] };
-      const result =
-        language === "ruby"
-          ? await runRuby(module, payload, limits)
-          : runWasmify(module, archive, DRIVERS[language], payload, limits);
+      const result = runWasmify(
+        module,
+        archive,
+        DRIVERS[language],
+        payload,
+        limits,
+      );
       assert.equal(result.error, undefined, file);
     }
   });

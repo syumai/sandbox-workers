@@ -6,7 +6,7 @@
 | @sandbox-workers/python     | CPython 3.14.6 / goccy v0.3.0  | 8.02 MiB                           | 64 MiB          | 100,000,000 |
 | @sandbox-workers/perl       | Perl 5.44.0 / goccy v0.3.2     | 19.35 MiB                          | 64 MiB          | 10,000,000  |
 | @sandbox-workers/php | PHP 8.6.1 | ~5.10 MiB | 64 MiB | 10,000,000 |
-| @sandbox-workers/ruby       | CRuby 4.0.0 / ruby.wasm 2.10.1 | 31.27 MiB                          | 96 MiB          | 30,000,000  |
+| @sandbox-workers/ruby       | CRuby 4.1.0 / syumai/ruby-wasm | 14.49 MiB                          | 64 MiB          | 30,000,000  |
 
 Sizes were measured with `cf deploy --dry-run` using Cloudflare Vite plugin 2.2.3 on December 26, 2026. The gateway is approximately 84 KiB. Each engine lives in its own Worker behind a Service Binding. Cloudflare's [64 MiB limit](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/) applies to the uncompressed bundle and replaces the previous gzip limits. Standard libraries shipped as zip assets count toward bundle size as well.
 
@@ -24,17 +24,17 @@ Code is limited to 64 KiB and the request to 96 KiB. Python, Perl, Ruby, and PHP
 
 ## Isolation and compatibility
 
-Each execution creates a fresh Wasm instance and memory. Host environment variables and secrets are never passed to the guest. The WASI adapter exposes a virtual standard library and `/dev/null`, without host files, sockets, or process creation. Python and Perl libraries are read-only. Ruby's embedded filesystem stays inside its instance. Ruby's JavaScript bridge is disabled, and its asynchronous initialization is serialized to avoid overlapping guest memories within one isolate.
+Each stateless execution creates a fresh Wasm instance and memory. Host environment variables and secrets are never passed to the guest. The WASI adapter exposes a virtual standard library and `/dev/null`, without host files, sockets, or process creation. Python, Perl and Ruby libraries are read-only. Ruby has no JavaScript host bridge.
 
 Binaryen inserts fuel callbacks at function entries and loops and caps Wasm memory pages. This stops synchronous infinite loops that timers alone cannot interrupt. Fuel includes interpreter startup and standard-library loading, so fuel values and execution speeds cannot be compared directly across languages.
 
-Python and Perl use goccy's protobuf ABI; Ruby uses the official RubyVM ABI. Unimplemented host capabilities fail explicitly. Installing pip, CPAN, or gem packages, adding arbitrary native extensions, and accessing network or OS services are unsupported.
+Python, Perl and Ruby use the Wasmify protobuf ABI. Unimplemented host capabilities fail explicitly. Installing pip, CPAN, or gem packages, adding arbitrary native extensions, and accessing network or OS services are unsupported.
 
 Python and Perl's upstream ABI captures stdout until execution completes. Wasm memory and fuel bound that accumulation, and the host checks output limits afterward. Ruby output is limited as it is written. Result serialization and parsing also have size bounds.
 
 ## Sandboxes and code contexts
 
-`POST /execute` boots a fresh Wasm instance every call. A **sandbox** is a `Sandbox` Durable Object hosted by the caller's own Worker instead, owning a shared `/workspace` and one or more named **code contexts**, each bound to a runtime Worker by the name of a Service Binding — durable, stateful REPLs: top-level variables, functions, and imported modules persist across calls to the same context, and survive Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution on that binding's `Interpreter` Durable Object (see `docs/sandbox-1-0-design.md`, `docs/sessions-design.md`, and the [sandboxes and code contexts guide](../website/content/guides/code-contexts.md) for when a snapshot is skipped and how deleting a context compacts one). Code contexts are supported for JavaScript, Python, Perl, and PHP; a Ruby runtime Worker (or any runtime Worker deployed `--stateless`) reports `contexts: false` from `GET /interpreter`, and every `/interpreters/:key/*` route on it answers 400, except the context-less `POST /execute`, which runs statelessly. See the guide for the client API, the files API, and per-language REPL semantics.
+`POST /execute` boots a fresh Wasm instance every call. A **sandbox** is a `Sandbox` Durable Object hosted by the caller's own Worker instead, owning a shared `/workspace` and one or more named **code contexts**, each bound to a runtime Worker by the name of a Service Binding — durable, stateful REPLs: top-level variables, functions, and imported modules persist across calls to the same context, and survive Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution on that binding's `Interpreter` Durable Object (see `docs/sandbox-1-0-design.md`, `docs/sessions-design.md`, and the [sandboxes and code contexts guide](../website/content/guides/code-contexts.md) for when a snapshot is skipped and how deleting a context compacts one). Code contexts are supported for JavaScript, Python, Perl, Ruby, and PHP; a runtime Worker deployed `--stateless` reports `contexts: false` from `GET /interpreter`, and every `/interpreters/:key/*` route on it answers 400, except the context-less `POST /execute`, which runs statelessly. See the guide for the client API, the files API, and per-language REPL semantics.
 
 ## PHP runtime
 

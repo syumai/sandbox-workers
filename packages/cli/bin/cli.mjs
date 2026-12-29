@@ -39,12 +39,6 @@ const directory = resolve(directoryArg ?? "sandbox-runtimes");
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
 );
-// RubyVM requires host state that a memory snapshot cannot capture.
-// --stateless opts every requested runtime out of code contexts.
-const supportsContexts = (runtime) => runtime !== "ruby" && !stateless;
-const contextRuntimes = runtimeList.filter(supportsContexts);
-const statelessRuntimes = runtimeList.filter((r) => !supportsContexts(r));
-const anyContexts = contextRuntimes.length > 0;
 
 function serviceBindings(indent) {
   return runtimeList
@@ -65,12 +59,10 @@ function buildReadme() {
     `\n\nImport helpers from \`cf/config\` in your caller and bind each Worker. Replace \`my-app\` with the caller name.\n`;
 
   let connect;
-  if (!anyContexts) {
+  if (stateless) {
     connect =
       `## Connect your application\n\n` +
-      `Code contexts (durable, stateful REPLs) are not supported by any runtime here${
-        stateless ? " (--stateless was used)" : ""
-      }; every Worker in this project only serves stateless execution. Bind each as a Service Binding and call it with the free \`runCode\` function:\n\n` +
+      `Code contexts (durable, stateful REPLs) are not supported by any runtime here (--stateless was used); every Worker in this project only serves stateless execution. Bind each as a Service Binding and call it with the free \`runCode\` function:\n\n` +
       `\`\`\`ts\n// In worker.env in cloudflare.config.ts\n${serviceBindings("  ")},\n\`\`\`\n\n` +
       `\`\`\`ts\nimport { runCode } from "@sandbox-workers/core";\n\n` +
       runtimeList
@@ -89,9 +81,9 @@ function buildReadme() {
       `Each context-capable runtime's \`<runtime>.config.ts\` already includes an \`INTERPRETER\` Durable Object binding (\`Interpreter\`, with SQLite storage), so your own Worker (the caller) can host a \`Sandbox\` Durable Object (from \`@sandbox-workers/core\`) and open code contexts bound to those Workers by name:\n\n` +
       `\`\`\`ts\n// In worker in cloudflare.config.ts\nexports: { Sandbox: exports.durableObject({ storage: "sqlite" }) },\nenv: {\n  Sandbox: bindings.durableObject({ worker: "my-app", exportName: "Sandbox" }),\n${serviceBindings("  ")},\n},\n\`\`\`\n\n` +
       `\`\`\`ts\n// your Worker's entry\nexport { Sandbox } from "@sandbox-workers/core";\n\`\`\`\n\n` +
-      `\`\`\`ts\nimport { getSandbox${statelessRuntimes.length > 0 ? ", runCode" : ""} } from "@sandbox-workers/core";\n\ninterface Env {\n  Sandbox: DurableObjectNamespace;\n${envFields}\n}\n\n` +
+      `\`\`\`ts\nimport { getSandbox } from "@sandbox-workers/core";\n\ninterface Env {\n  Sandbox: DurableObjectNamespace;\n${envFields}\n}\n\n` +
       `const sandbox = getSandbox<Env>(env.Sandbox, "user-42");\n` +
-      contextRuntimes
+      runtimeList
         .map(
           (r) =>
             `const ${r} = await sandbox.interpreter.createCodeContext({ binding: "${r.toUpperCase()}" });`,
@@ -99,7 +91,7 @@ function buildReadme() {
         .join("\n") +
       "\n";
 
-    const contextSet = new Set(contextRuntimes);
+    const contextSet = new Set(runtimeList);
     if (contextSet.has("python") && contextSet.has("javascript")) {
       // Mirrors website/content/stateful/get-started.md exactly: Python
       // writes /workspace/result.json, JavaScript reads it back, showing
@@ -117,7 +109,7 @@ function buildReadme() {
         `  "fs.readFileSync('/workspace/result.json', 'utf8')",\n` +
         `  { context: javascript },\n` +
         `);\n`;
-      const others = contextRuntimes.filter(
+      const others = runtimeList.filter(
         (r) => r !== "python" && r !== "javascript",
       );
       if (others.length > 0)
@@ -130,41 +122,30 @@ function buildReadme() {
             )
             .join("\n") +
           "\n";
-    } else if (contextRuntimes.length >= 2) {
+    } else if (runtimeList.length >= 2) {
       body +=
         "\n" +
-        contextRuntimes
+        runtimeList
           .map(
             (r) =>
               `await sandbox.interpreter.runCode(code, { context: ${r} }); // runs against the ${r} runtime Worker`,
           )
           .join("\n") +
         "\n";
-    } else if (contextRuntimes.length === 1) {
-      const r = contextRuntimes[0];
+    } else if (runtimeList.length === 1) {
+      const r = runtimeList[0];
       body +=
         `\n// A code context is a durable REPL: state survives across calls.\n` +
         `await sandbox.interpreter.runCode("x = 1", { context: ${r} });\n` +
         `const result = await sandbox.interpreter.runCode("x + 1", { context: ${r} }); // results: [{ text: "2" }]\n`;
     }
 
-    if (statelessRuntimes.length > 0) {
-      body +=
-        "\n" +
-        statelessRuntimes
-          .map(
-            (r) =>
-              `const ${r} = await runCode(env.${r.toUpperCase()}, "1 + 1"); // ${r.toUpperCase()}: this Worker only serves stateless execution`,
-          )
-          .join("\n") +
-        "\n";
-    }
     body += "```\n\n";
 
     body +=
       `A code context keeps top-level variables and functions alive across calls, surviving Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution; \`/workspace\` is shared by every context in the sandbox, including contexts bound to other runtime Workers. See [the code contexts guide](https://github.com/syumai/sandbox-workers/blob/main/website/content/stateful/code-contexts.md).\n\n` +
       `An idle sandbox is deleted automatically by your caller's own \`Sandbox\` Durable Object, based on \`SANDBOX_IDLE_TTL_MS\` (milliseconds, as a string) under \`worker.env\` in *your* \`cloudflare.config.ts\` -- it defaults to 24 hours if unset, and \`"0"\` disables expiry. Each context-capable runtime Worker's own \`Interpreter\` Durable Object (holding its contexts' memory snapshots) expires independently via \`INTERPRETER_IDLE_TTL_MS\` under \`worker.env\` in *its own* \`<runtime>.config.ts\`, same defaults; set it to at least \`SANDBOX_IDLE_TTL_MS\`, or a context's globals can already be gone (\`ContextNotFoundError\`) while the sandbox still lists it. For example:\n\n` +
-      `\`\`\`ts\n// Add to worker.env in ${contextRuntimes[0]}.config.ts\nINTERPRETER_IDLE_TTL_MS: bindings.text("3600000"), // 1 hour\n\`\`\`\n`;
+      `\`\`\`ts\n// Add to worker.env in ${runtimeList[0]}.config.ts\nINTERPRETER_IDLE_TTL_MS: bindings.text("3600000"), // 1 hour\n\`\`\`\n`;
     connect = body;
   }
 
@@ -184,7 +165,7 @@ function buildReadme() {
 
 const files = {};
 for (const runtime of runtimeList) {
-  const contextsSupported = supportsContexts(runtime);
+  const contextsSupported = !stateless;
   files[`${runtime}.js`] = contextsSupported
     ? `export { default, Interpreter } from "@sandbox-workers/${runtime}";\n`
     : `export { default } from "@sandbox-workers/${runtime}";\n`;

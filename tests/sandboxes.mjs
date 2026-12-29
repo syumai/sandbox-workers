@@ -460,42 +460,30 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
   );
 }
 
-// ---- Ruby: no code contexts, execute stays stateless -----------------------
-//
-// Unlike the pre-1.0 design, the sandbox (contexts, /workspace, GET /, ...)
-// is now hosted by the gateway's own Sandbox Durable Object, not by the
-// runtime Worker -- so it exists for ruby too. Only binding = "RUBY" itself
-// reports `contexts: false` (GET /interpreter), so creating a RUBY-bound
-// context (or routing an execute to one) is what's rejected, not the
-// sandbox's other routes. See docs/sandbox-1-0-design.md, "Ruby".
-
+// ---- Ruby -------------------------------------------------------
 {
-  const id = uniqueId("rb-stateless");
-  const r = await execute("ruby", id, { code: "1 + 1" });
-  assert.deepEqual(r.results, [{ text: "2" }]);
-  assert.ok(
-    !("context" in r),
-    "a ruby ExecutionResult should not report a context",
-  );
-  console.log(
-    "ruby: context-less execute runs statelessly with no context in the result",
-  );
-}
-
-{
-  const id = uniqueId("rb-contexts");
-  const res = await fetch(sandboxUrl("ruby", id, "/contexts"), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({}),
+  const id = uniqueId("ruby-contexts");
+  const a = await createContext("ruby", id);
+  const b = await createContext("ruby", id);
+  const first = await execute("ruby", id, {
+    contextId: a.id,
+    code: 'x=41; def inc(n) = n+1; puts ENV["NAME"]; File.write("shared.txt","hello") if ENV["WRITE"] == "yes"; x',
+    envVars: { NAME: "Ruby", WRITE: fileApi ? "yes" : "" },
   });
-  assert.equal(res.status, 400);
-  const body = await res.json();
-  assert.match(body.message, /not supported by binding 'RUBY'/);
-  checks++;
-  console.log(
-    "ruby: POST /contexts returns 400 (binding RUBY reports contexts: false)",
-  );
+  assert.deepEqual(first.logs.stdout, ["Ruby"]);
+  assert.deepEqual(first.results, [{ text: "41" }]);
+  const other = await execute("ruby", id, {
+    contextId: b.id,
+    code: '[defined?(x),defined?(inc),(File.read("shared.txt") rescue nil)]',
+  });
+  assert.deepEqual(other.results, [
+    { json: [null, null, fileApi ? "hello" : null] },
+  ]);
+  const resumed = await execute("ruby", id, {
+    contextId: a.id,
+    code: '[inc(x), ENV["NAME"]]',
+  });
+  assert.deepEqual(resumed.results, [{ json: [42, null] }]);
 }
 
 {

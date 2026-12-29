@@ -32,7 +32,7 @@ No state between calls, no files, no `/workspace`, and no `getSandbox` — top-l
 
 ## When to choose it
 
-Choose stateless mode when a call is self-contained: a single expression to evaluate, a transformation with no need to remember anything from a previous request. It is also the only mode a stateless-only runtime Worker (Ruby, or one deployed with the CLI's `--stateless` flag) supports.
+Choose stateless mode when a call is self-contained: a single expression to evaluate, a transformation with no need to remember anything from a previous request. It is also the only mode a stateless-only runtime Worker (one deployed with the CLI's `--stateless` flag) supports.
 
 You can switch to [stateful mode](/stateful) later against the same runtime Worker and the same binding names — deploying a runtime Worker doesn't commit you to one mode or the other.
 

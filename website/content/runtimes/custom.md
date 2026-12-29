@@ -50,7 +50,7 @@ Deploy it, add it as a Service Binding in your caller Worker's `cloudflare.confi
 - `language`, `engineName`, `build`: identify the runtime. `build` should change whenever the engine itself changes in a way that would make an old snapshot unsafe to restore — this repo's four packages use the sha256 of their `engine.wasm`. A stored snapshot whose `build` doesn't match boots fresh instead of restoring.
 - `limits`: `{ fuel, memoryBytes, codeBytes, requestBytes }`.
 - `run(payload)`: stateless execution. May throw `ExecutionLimitError` (re-exported from the package) for a resource limit; never throw for an ordinary guest-level error — return it as `outcome.error` instead.
-- `sessions` (optional): `{ boot(options), restore(options, snapshot) }`. Omit entirely for a stateless-only engine (`contexts: false`, matching `@sandbox-workers/ruby`).
+- `sessions` (optional): `{ boot(options), restore(options, snapshot) }`. Omit entirely for a stateless-only engine (`contexts: false`).
 
 `InterpreterServer`, the base every `Interpreter` Durable Object delegates to, enforces a small, fixed set of rules on top of this: `SessionInstance.execute()` never throws for a guest error or a resource limit (both come back as `outcome.error`); `instance.invalid` — not a thrown error — is what tells the server to drop a resident instance; a round whose outcome is `ExecutionLimitError` is never snapshotted; `canSnapshot()` returning `false` marks the *stored* snapshot stale without discarding it; and `snapshot()` returns a real `WebAssembly.Memory`, since code contexts are built entirely around linear-memory snapshots — a non-Wasm engine can still ship, but only as stateless-only. See the package README for the full contract and the reasoning behind each rule.
 

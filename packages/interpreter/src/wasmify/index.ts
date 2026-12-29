@@ -1,4 +1,4 @@
-// Shared Wasmify host and driver types for Python, Perl and PHP.
+// Shared Wasmify host and driver types for Python, Perl, Ruby and PHP.
 export {
   ResponseLimitError,
   message,

@@ -26,7 +26,7 @@ import type { Engine } from "./engine.js";
 /**
  * Env `InterpreterWorker` reads from directly. `INTERPRETER` is optional: a
  * Worker deployed without it (the CLI's `--stateless` flag, or an `Engine`
- * with no `sessions`, e.g. Ruby) still serves plain `/execute`; `GET
+ * with no `sessions`) still serves plain `/execute`; `GET
  * /interpreter` reports `{ contexts: false }`.
  */
 export interface InterpreterWorkerEnv {
@@ -130,7 +130,7 @@ export abstract class InterpreterWorker<
   // are returned as `{ ok: false, status, body }` rather than thrown
   // (Workers RPC only serializes `name`/`message`/`stack` off a thrown
   // `Error`, which would drop the `code`/`details`/HTTP status the sandbox
-  // relies on). A `contexts: false` engine (no `sessions`, e.g. Ruby, or any
+  // relies on). A `contexts: false` engine (no `sessions`, or any
   // engine deployed without the `INTERPRETER` binding) answers the same 400
   // here as `/interpreters/*` does over HTTP -- harmless even for an engine
   // that never exports its `Interpreter` DO at all, since the sandbox never

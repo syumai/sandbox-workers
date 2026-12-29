@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 const root = process.cwd();
-const { phpContexts = false } = JSON.parse(
+const { phpContexts = false, rubyContexts = false } = JSON.parse(
   await readFile("scripts/template-pin.json", "utf8"),
 );
 await using temp = await mkdtempDisposable(
@@ -33,7 +33,11 @@ for (const language of process.argv.slice(2).length
   const config = await checkWorker(
     target,
     language,
-    language === "php" ? phpContexts : undefined,
+    language === "php"
+      ? phpContexts
+      : language === "ruby"
+        ? rubyContexts
+        : undefined,
   );
   assert.equal(config.limits.cpuMs, 2000);
   console.log(language, "isolated build and dry-run passed");

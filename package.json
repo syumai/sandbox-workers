@@ -61,8 +61,6 @@
     "@bjorn3/browser_wasi_shim": "^0.4.2",
     "@cloudflare/vite-plugin": "2.2.3",
     "@cloudflare/workers-types": "latest",
-    "@ruby/4.0-wasm-wasi": "2.10.1",
-    "@ruby/wasm-wasi": "2.10.1",
     "binaryen": "^134.0.0",
     "cf": "1.4.0",
     "fflate": "^0.8.4",

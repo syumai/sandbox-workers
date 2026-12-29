@@ -5,6 +5,7 @@ for (const name of [
   "metadata.js",
   "metadata.d.ts",
   "engine.wasm",
+  "stdlib.bin",
 ])
   await stat(`dist/${name}`);
 const module = new WebAssembly.Module(await readFile("dist/engine.wasm"));

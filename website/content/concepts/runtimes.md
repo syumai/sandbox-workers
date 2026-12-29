@@ -23,11 +23,11 @@ JavaScript's fuel exhaustion works differently from the other engines. Rather th
 
 ## Memory caps
 
-Binaryen also caps each engine's Wasm linear memory at build time: 64 MiB for JavaScript, Python, Perl and PHP, and 96 MiB for Ruby. JavaScript additionally enforces its own 32 MiB heap cap and 1 MiB native stack quota when a runtime handle is created (`js_new`), so GC allocation failures and runaway recursion inside the JavaScript engine surface as catchable guest errors (`InternalError`) rather than trapping the whole instance.
+Binaryen also caps each engine's Wasm linear memory at build time: 64 MiB for all five engines. JavaScript additionally enforces its own 32 MiB heap cap and 1 MiB native stack quota when a runtime handle is created (`js_new`), so GC allocation failures and runaway recursion inside the JavaScript engine surface as catchable guest errors (`InternalError`) rather than trapping the whole instance.
 
 ## The WASI adapter
 
-Every engine runs behind a WASI adapter that exposes a virtual, **read-only** standard library and `/dev/null`. There are no host files, no sockets, no process creation, and no way to install packages (`pip`, `CPAN`, `gem`) or load native/dynamic extensions from inside the guest. Ruby's embedded filesystem stays entirely inside its own instance.
+Every engine runs behind a WASI adapter that exposes a virtual, **read-only** standard library and `/dev/null`. There are no host files, no sockets, no process creation, and no way to install packages (`pip`, `CPAN`, `gem`) or load native/dynamic extensions from inside the guest. Ruby mounts selected libraries read-only under `/stdlib`.
 
 ## Output accumulation
 
@@ -40,7 +40,7 @@ Python and Perl's upstream ABI captures stdout until the execution completes, so
 
 ## The two host ABIs
 
-JavaScript, Python, Perl, and PHP share the same wasmify protobuf ABI; Ruby uses the official RubyVM ABI instead. See [Architecture](/concepts/architecture) for how that fits into the request flow.
+JavaScript, Python, Perl, Ruby, and PHP share the same wasmify protobuf ABI. See [Architecture](/concepts/architecture) for how that fits into the request flow.
 
 ## Related resources
 

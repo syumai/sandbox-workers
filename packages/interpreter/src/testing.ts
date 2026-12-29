@@ -220,7 +220,7 @@ function unwrapExecute(
  *    `DELETE /` wipes it.
  *
  * If `engine.sessions` is absent, only steps 1-2 run (a stateless-only
- * engine, e.g. this repo's Ruby, has nothing else to check).
+ * engine has nothing else to check).
  */
 export async function runEngineConformance(
   engine: Engine,

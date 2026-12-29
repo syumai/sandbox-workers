@@ -1,13 +1,27 @@
 ---
 title: Ruby
-description: Execute code with CRuby 4.0.0 (ruby.wasm 2.10.1) inside a dedicated Wasm Worker.
+description: Execute code with CRuby 4.1.0 (syumai/ruby-wasm) inside a dedicated Wasm Worker.
 ---
 
 Package: `@sandbox-workers/ruby`. Code is a script: the value of the last expression is the result. Supports Enumerable and the bundled standard library. The JavaScript bridge is disabled. gem installation and arbitrary native extensions are unavailable.
 
-Engine: CRuby 4.0.0 compiled to Wasm by [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 (`@ruby/4.0-wasm-wasi`).
+Engine: CRuby 4.1.0 compiled to Wasm by [syumai/ruby-wasm](https://github.com/syumai/ruby-wasm).
 
-**Ruby is stateless-only** and reports `contexts: false`; see [Code contexts](/concepts/code-contexts) for why.
+## Stateful Ruby
+
+Deploy the runtime with its SQLite-backed `Interpreter` Durable Object and bind it as `RUBY`. In the caller, use the same context for related evaluations.
+
+```ts
+const context = await sandbox.interpreter.createCodeContext({ binding: "RUBY" });
+await sandbox.interpreter.runCode("x = 40; def add(n) = n + 2", { context });
+const result = await sandbox.interpreter.runCode("add(x)", { context });
+// result.results[0].text === "42"
+```
+
+The same context retains local variables, methods, classes, and loaded libraries. Each call refreshes `ENV`. Other contexts have separate Ruby state and can share files through `/workspace` when the File API is enabled. Close open files before the end of a call to allow a snapshot. The free `runCode` helper and `POST /execute` still start fresh on every call.
+
+For an existing stateless deployment, export `Interpreter` alongside `default`, declare it with SQLite storage, and bind it as `INTERPRETER`. Older releases such as 0.2.2 report `contexts: false`. Check `GET /interpreter` after upgrading.
+
 
 ## Deploy
 
