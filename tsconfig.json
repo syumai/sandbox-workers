@@ -16,13 +16,13 @@
   },
   "exclude": ["tests/fixtures/**/*.config.ts", "tests/fixtures/**/.cloudflare"],
   "include": [
-    "src/**/*.ts",
-    "engine/**/*.ts",
-    "packages/javascript/src/**/*.ts",
-    "packages/python/src/**/*.ts",
-    "packages/perl/src/**/*.ts",
-    "packages/php/src/**/*.ts",
-    "packages/ruby/src/**/*.ts",
+    "packages/types/**/*.d.ts",
+    "apps/playground/workers/*/worker.ts",
+    "packages/workers/javascript/src/**/*.ts",
+    "packages/workers/python/src/**/*.ts",
+    "packages/workers/perl/src/**/*.ts",
+    "packages/workers/php/src/**/*.ts",
+    "packages/workers/ruby/src/**/*.ts",
     "tests/types/**/*.ts",
     "tests/fixtures/**/*.ts"
   ]

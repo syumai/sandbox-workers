@@ -9,14 +9,14 @@ export default defineConfig({
       "**/*.jsonc",
       "**/*.json",
       "**/*.yaml",
-      "ui/*.html",
+      "apps/playground/ui/*.html",
       "templates/**",
       "**/licenses/**",
-      "examples/**",
+      "apps/playground/examples/**",
     ],
   },
   lint: {
-    ignorePatterns: ["tmp/**", "templates/**", "examples/**"],
+    ignorePatterns: ["tmp/**", "templates/**", "apps/playground/examples/**"],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       "vite-plus/vitest-matcher-types": "error",
@@ -24,11 +24,11 @@ export default defineConfig({
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     options: { typeAware: true, typeCheck: true },
   },
-  root: "ui",
+  root: "apps/playground/ui",
   test: {
     root: import.meta.dirname,
-    include: ["tests/*.test.mjs"],
+    include: ["tests/unit/*.test.mjs"],
     testTimeout: 30000,
   },
-  build: { outDir: "../dist/ui", emptyOutDir: true },
+  build: { outDir: "../../../dist/ui", emptyOutDir: true },
 });

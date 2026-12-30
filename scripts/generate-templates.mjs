@@ -4,7 +4,7 @@ import {
   tools,
   cloudflareConfig,
   viteConfig,
-} from "../packages/cli/bin/config.mjs";
+} from "../packages/workers/cli/bin/config.mjs";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 // The pin (commit + sha256 of its tarball) lives in template-pin.json so
 // scripts/pin-templates.mjs can update it without touching this script.

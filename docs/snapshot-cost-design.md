@@ -171,7 +171,7 @@ can lag by up to `TTL / 10` after an eviction. `expiresAt` reports the armed
 deadline, so it is always exact. Requests that already write `meta.sandbox`
 for another reason (`setEnvVars`) keep writing `lastUsed` for free.
 
-Behavioural change to document in `website/content/guides/code-contexts.md`: a
+Behavioural change to document in `apps/workers-docs/content/stateful/code-contexts.md`: a
 sandbox is deleted after somewhere between 0.9 × TTL and TTL of inactivity
 (today: exactly TTL, modulo alarm scheduling). `SESSION_IDLE_TTL_MS = "0"`
 still disables expiry entirely.
@@ -207,28 +207,28 @@ as rows written; the estimates above use those.
 
 ## Tests
 
-- `tests/snapshot-chunks.test.mjs` (new, pure Node): `chunkOf`,
+- `tests/unit/snapshot-chunks.test.mjs` (new, pure Node): `chunkOf`,
   `chunksToWrite` (changed page → its chunk; removed page inside a still
   non-zero chunk → upsert, not delete; all-zero chunk → delete; trailing
   partial chunk zero-filled), `readChunk` slicing, and a chunk-store
   round-trip through `restoreJavaScriptSession` / `restoreEmbeddedSession`
   for the three languages (port of the measurement script's section D).
-- `tests/sandboxes.mjs`: assert `snapshot.storedBytes` is a multiple of
+- `tests/integration/sandboxes.mjs`: assert `snapshot.storedBytes` is a multiple of
   1 MiB and `>= snapshot.bytes`; assert `expiresAt` does not move when two
   executes run within `TTL / 10` of each other and does move after a
   `SESSION_IDLE_TTL_MS` small enough to exceed it (run that case against a
   dev server started with `SESSION_IDLE_TTL_MS=20000`).
-- `tests/sandboxes-restart.mjs`: unchanged in spirit; it is the end-to-end
+- `tests/integration/sandboxes-restart.mjs`: unchanged in spirit; it is the end-to-end
   proof that chunked snapshots survive a workerd restart.
-- `tests/sessions.test.mjs`, `tests/workspace.test.mjs`: unchanged.
+- `tests/unit/sessions.test.mjs`, `tests/unit/workspace.test.mjs`: unchanged.
 - Manual: `GET /sandboxes/:id` on a format-2 sandbox after deploy returns a
   fresh sandbox (wipe path), no 500.
 
 ## Phases
 
 1. Decisions 1–3, format 3, tests, docs (`docs/sessions-design.md` storage
-   table, `website/content/guides/code-contexts.md`, `website/content/concepts/code-contexts.md`,
-   `website/content/platform/limits.md`). One PR.
+   table, `apps/workers-docs/content/stateful/code-contexts.md`, `apps/workers-docs/content/concepts/code-contexts.md`,
+   `apps/workers-docs/content/platform/limits.md`). One PR.
 2. Opt-in debounced flushing, env var `SNAPSHOT_FLUSH_DELAY_MS` (default
    `"0"` = flush on every execute, today's durability). When non-zero:
    execute updates in-memory state only and arms a flush alarm at

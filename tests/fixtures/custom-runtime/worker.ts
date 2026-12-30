@@ -1,6 +1,6 @@
-// Caller Worker for tests/custom-runtime.mjs: a third-party consumer of a
+// Caller Worker for tests/integration/custom-runtime.mjs: a third-party consumer of a
 // runtime Worker built on @sandbox-workers/interpreter (runtime.ts, a
-// stateless-only "calc" engine -- see packages/interpreter/README.md's
+// stateless-only "calc" engine -- see packages/workers/interpreter/README.md's
 // "Quick start") through @sandbox-workers/core, over a plain Service
 // Binding (CALC). Exercises the free `runCode`, envVars flowing through to
 // the engine, a guest error surfacing as `result.error`, and -- through
@@ -60,7 +60,7 @@ async function runScenario(env: Env) {
 
   // ... but runCode({ binding }) still works, falling back to the
   // stateless path -- and the result has no
-  // `context` field (see packages/core/src/protocol.ts's ExecutionResult).
+  // `context` field (see packages/workers/core/src/protocol.ts's ExecutionResult).
   const r4 = await sandbox.interpreter.runCode("6 * 7", { binding: "CALC" });
 
   return {

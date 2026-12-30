@@ -8,21 +8,21 @@ Submit arbitrary JavaScript to `POST /execute` and execute it inside **SpiderMon
 Browser / API client
         │ POST /execute/<language> { code, envVars }
         ▼
-sandbox-workers                     src/index.ts
-  ├── Static Assets / CodeMirror   ui/
+sandbox-workers                     apps/playground/workers/gateway/worker.ts
+  ├── Static Assets / CodeMirror   apps/playground/ui/
   └── URL path → Service Binding
         │ JAVASCRIPT
         ▼
-sandbox-engine-javascript          engine/index.ts (public URLs disabled)
+sandbox-engine-javascript          apps/playground/workers/javascript/worker.ts (public URLs disabled)
   ├── Worker/DO base classes       @sandbox-workers/interpreter (InterpreterWorker, Interpreter DO)
-  └── Host-side transform + ABI    packages/javascript/src/engine.mjs, packages/javascript/src/transform.mjs
+  └── Host-side transform + ABI    packages/workers/javascript/src/engine.mjs, packages/workers/javascript/src/transform.mjs
         └── Fresh Wasm instance per request
-              └── SpiderMonkey + packages/javascript/src/prelude.mjs
+              └── SpiderMonkey + packages/workers/javascript/src/prelude.mjs
 ```
 
-`engine/index.ts` is a one-line re-export of `packages/javascript`'s public entrypoint (`export { default, Interpreter } from "@sandbox-workers/javascript"`), whose `worker.ts` builds an `Engine` from `packages/javascript/src/engine.mjs` and passes it to `@sandbox-workers/interpreter`'s `defineInterpreterRuntime` -- the same package and pattern the Python, Perl, and Ruby runtime Workers (and any third-party runtime Worker) use. See `packages/interpreter/README.md` for the `Engine` contract and how to build a runtime Worker of your own.
+`apps/playground/workers/javascript/worker.ts` is a one-line re-export of `packages/workers/javascript`'s public entrypoint (`export { default, Interpreter } from "@sandbox-workers/javascript"`), whose `worker.ts` builds an `Engine` from `packages/workers/javascript/src/engine.mjs` and passes it to `@sandbox-workers/interpreter`'s `defineInterpreterRuntime` -- the same package and pattern the Python, Perl, Ruby, and PHP runtime Workers (and any third-party runtime Worker) use. See `packages/workers/interpreter/README.md` for the `Engine` contract and how to build a runtime Worker of your own.
 
-The runtime embeds a prebuilt SpiderMonkey (Firefox 162.0.2) Wasm module from `goccy/spidermonkey-wasm` v0.3.0, fuel-instrumented at build time by `scripts/instrument.mjs`, and talks to it through the same wasmify protobuf ABI used by the Python and Perl engines (`@sandbox-workers/interpreter/wasmify`). `packages/javascript/src/engine.mjs` transforms the submitted code on the host into an async IIFE with `transformForAsyncExecution` (acorn-based, `packages/javascript/src/transform.mjs`), creates a fresh JS runtime handle (`js_new`) with a 32 MiB heap cap and a 1 MiB native stack quota, evaluates a small prelude (`packages/javascript/src/prelude.mjs`) that installs `console` and a `__sandbox` helper, then evaluates the transformed IIFE text with `js_eval`. There is no Wizer snapshot step and no persistent guest state between requests: every call boots a fresh Wasm instance.
+The runtime embeds a prebuilt SpiderMonkey (Firefox 162.0.2) Wasm module from `goccy/spidermonkey-wasm` v0.3.0, fuel-instrumented at build time by `scripts/instrument.mjs`, and talks to it through the same wasmify protobuf ABI used by the Python and Perl engines (`@sandbox-workers/interpreter/wasmify`). `packages/workers/javascript/src/engine.mjs` transforms the submitted code on the host into an async IIFE with `transformForAsyncExecution` (acorn-based, `packages/workers/javascript/src/transform.mjs`), creates a fresh JS runtime handle (`js_new`) with a 32 MiB heap cap and a 1 MiB native stack quota, evaluates a small prelude (`packages/workers/javascript/src/prelude.mjs`) that installs `console` and a `__sandbox` helper, then evaluates the transformed IIFE text with `js_eval`. There is no Wizer snapshot step and no persistent guest state between requests: every call boots a fresh Wasm instance.
 
 The host denies every Wasm import it does not explicitly implement (randomness, clocks, and the fuel/interrupt hooks used for metering); unimplemented WASI calls and the never-used `thread-spawn`/`go_host_call` bridges are stubbed out. `SharedArrayBuffer` and `Atomics` are deleted from the guest's `globalThis` before any code runs, even though the engine's linear memory is declared shared (for a thread-spawn path this sandbox never enables).
 
@@ -63,7 +63,7 @@ curl http://localhost:8787/execute \
 
 Metric values above are illustrative. Code is a **script**: the value of the last top-level expression is the result (`await` also works, but a top-level `return` is not supported and surfaces as a guest `SyntaxError`). Data is passed with `envVars` and read as `process.env.NAME`; nothing from the host environment leaks in. An `undefined` result produces an empty `results` array. Containers (objects/arrays) are returned as `{ json }`; everything else is returned as `{ text }` using a `util.inspect`-like representation (strings single-quoted, BigInt values rendered as `123n`). Circular references in a JSON-serialized result fail. ES module `import`/`export`, npm resolution, and a Node.js environment are not provided; there are no Web builtins (no `fetch`, `URL`, `Response`, `TextEncoder`, timers), but `Intl` is available and backed by real ICU data.
 
-The runtime also accepts TypeScript automatically: there is no `language` field and no separate mode. The host adapter (`packages/javascript/src/transform.mjs`, running in Workers V8, never inside the guest Wasm) parses the submitted code as JavaScript first with acorn; any code that parses as JavaScript is never touched further, so JavaScript semantics are always preserved (for example `a < b > (c)` is a comparison, never a generic call). Only code that fails to parse as JavaScript — and isn't a plain top-level `return` — is handed to sucrase (`transform(code, { transforms: ["typescript"], disableESTransforms: true })`) to strip TypeScript-only syntax: type annotations, `interface`, generics, `as`/`satisfies`, `enum`, `namespace`, and parameter properties. Sucrase performs no type checking, so a TypeScript type error still runs and produces a result, like any other dynamically-typed JavaScript mistake; only a genuine TypeScript *syntax* error is reported back as a guest `SyntaxError`. `import`/`export` remain unsupported in both dialects, since the guest has no module system.
+The runtime also accepts TypeScript automatically: there is no `language` field and no separate mode. The host adapter (`packages/workers/javascript/src/transform.mjs`, running in Workers V8, never inside the guest Wasm) parses the submitted code as JavaScript first with acorn; any code that parses as JavaScript is never touched further, so JavaScript semantics are always preserved (for example `a < b > (c)` is a comparison, never a generic call). Only code that fails to parse as JavaScript — and isn't a plain top-level `return` — is handed to sucrase (`transform(code, { transforms: ["typescript"], disableESTransforms: true })`) to strip TypeScript-only syntax: type annotations, `interface`, generics, `as`/`satisfies`, `enum`, `namespace`, and parameter properties. Sucrase performs no type checking, so a TypeScript type error still runs and produces a result, like any other dynamically-typed JavaScript mistake; only a genuine TypeScript *syntax* error is reported back as a guest `SyntaxError`. `import`/`export` remain unsupported in both dialects, since the guest has no module system.
 
 `GET /languages` lists supported languages, execution modes, capabilities, and limits.
 
@@ -122,7 +122,7 @@ Deploy engines first. Their `workersDev` and `previewUrls` settings are false, a
 
 ## Other runtimes
 
-Python, Perl, and Ruby have independent `packages/<language>` packages and Workers. See [language runtimes](languages.md) for engines, limits, and build details. All four engines but Ruby (which uses the official RubyVM ABI) share the same wasmify protobuf ABI described here.
+Python, Perl, and Ruby have independent `packages/workers/<language>` packages and Workers. See [language runtimes](languages.md) for engines, limits, and build details. All four engines but Ruby (which uses the official RubyVM ABI) share the same wasmify protobuf ABI described here.
 
 ## References and dependencies
 
@@ -131,4 +131,4 @@ Python, Perl, and Ruby have independent `packages/<language>` packages and Worke
 - [StarlingMonkey](https://github.com/bytecodealliance/StarlingMonkey)
 - [Static Wasm imports in Workers](https://developers.cloudflare.com/workers/runtime-apis/webassembly/javascript/)
 
-Dependencies are pinned in `pnpm-lock.yaml`. Generated Wasm is excluded from Git and rebuilt with `pnpm run build:languages` (all four engines, including JavaScript). Distributed engines remain subject to their upstream licenses and third-party notices; see `packages/javascript/THIRD_PARTY_NOTICES.md`.
+Dependencies are pinned in `pnpm-lock.yaml`. Generated Wasm is excluded from Git and rebuilt with `pnpm run build:languages` (all four engines, including JavaScript). Distributed engines remain subject to their upstream licenses and third-party notices; see `packages/workers/javascript/THIRD_PARTY_NOTICES.md`.

@@ -1,8 +1,9 @@
 packages:
-  - engines/*
-  - packages/*
-  - website
-  - deploy/*
+  - packages/workers/*
+  - packages/engines/*
+  - apps/*-docs
+  - apps/playground/workers/*
+  - tests/fixtures/*
 
 allowBuilds:
   esbuild: true

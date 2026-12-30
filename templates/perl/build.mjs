@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -72,7 +73,6 @@ const run = (command, args) =>
 // The source tree is a pnpm workspace (workspace:* dependencies, pnpm-lock.yaml),
 // so it must be installed and built with pnpm; npm has no lockfile to work from.
 run("pnpm", ["install", "--frozen-lockfile"]);
-await mkdir(resolve(source, "engine/.build"), { recursive: true });
 run(process.execPath, ["scripts/fetch-languages.mjs"]);
 run(process.execPath, [
   "--stack-size=4096",
@@ -82,15 +82,21 @@ run(process.execPath, [
 ]);
 // Only the selected engine has metered bytecode. Build the Worker
 // dependencies without packaging the five standalone Wasm engines.
+// Older pinned releases keep the two package families in separate roots.
+const grouped = existsSync(
+  resolve(source, "packages/workers/core/package.json"),
+);
+const workers = grouped ? "packages/workers" : "packages";
+const engines = grouped ? "packages/engines" : "engines";
 for (const dir of [
-  "engines/core",
-  "packages/core",
-  "packages/interpreter",
-  "engines/perl",
+  engines + "/core",
+  workers + "/core",
+  workers + "/interpreter",
+  engines + "/perl",
 ])
   run("pnpm", ["exec", "tsc", "-p", dir + "/tsconfig.json"]);
 run(process.execPath, ["scripts/build-packages.mjs"]);
-const packageRoot = resolve(source, "packages", spec.language);
+const packageRoot = resolve(source, workers, spec.language);
 await rm(output, { recursive: true, force: true });
 await cp(resolve(packageRoot, "dist"), output, { recursive: true });
 await cp(resolve(packageRoot, "licenses"), resolve(output, "licenses"), {

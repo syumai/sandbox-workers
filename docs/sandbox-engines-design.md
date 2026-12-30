@@ -10,11 +10,11 @@
 
 この節は実装済みの範囲を示す。以下の設計案には未対応の機能も含む。
 
-- [5 言語の直接実行 API](../engines/README.md) は Node.js と workerd で共通。JavaScript・Python・Perl は変数を保持し、Ruby・PHP は評価ごとに新しい Wasm インスタンスを生成する。`sandbox.stateful` で判別できる。
-- [共通契約](../engines/core/src/index.ts) と WASI・wasmify の低レベル処理を切り出した。Workers 側では従来のエラー型とマウント識別子を再エクスポートする。
-- [Perl の直接実行](../engines/perl/README.md) は Node.js と workerd の両方で同じ createSandbox を使う。既存の Worker と共有するのは Wasm、標準ライブラリ、ホスト処理、応答デコーダー。Worker のセッションと snapshot の処理は従来の経路を維持する。
+- [5 言語の直接実行 API](../packages/engines/README.md) は Node.js と workerd で共通。JavaScript・Python・Perl は変数を保持し、Ruby・PHP は評価ごとに新しい Wasm インスタンスを生成する。`sandbox.stateful` で判別できる。
+- [共通契約](../packages/engines/core/src/index.ts) と WASI・wasmify の低レベル処理を切り出した。Workers 側では従来のエラー型とマウント識別子を再エクスポートする。
+- [Perl の直接実行](../packages/engines/perl/README.md) は Node.js と workerd の両方で同じ createSandbox を使う。既存の Worker と共有するのは Wasm、標準ライブラリ、ホスト処理、応答デコーダー。Worker のセッションと snapshot の処理は従来の経路を維持する。
 - 読み取り専用の単一階層マウント（例 `/app`）内には、任意の深さのファイルを配置できる。Python と Perl で利用可能。書き込み、差分取得、直接 API 経由の復元は未実装。
-- [PSGI の検証](../tests/perl-deploy.mjs) は perl-deploy のアダプタと Hello サンプルをそのまま読み込み、同じインスタンスで 2 回の POST 相当の処理を確認する。デプロイ API、ネットワーク経由の疎通、永続 CGI は検証対象外。
+- [PSGI の検証](../tests/integration/perl-deploy.mjs) は perl-deploy のアダプタと Hello サンプルをそのまま読み込み、同じインスタンスで 2 回の POST 相当の処理を確認する。デプロイ API、ネットワーク経由の疎通、永続 CGI は検証対象外。
 
 ### ローカルでの再現
 
@@ -26,7 +26,7 @@ pnpm run build:languages
 pnpm run build:packages
 pnpm run check
 pnpm test
-node tests/perl-deploy.mjs ../perl-deploy
+node tests/integration/perl-deploy.mjs ../perl-deploy
 ```
 
 配布上の注意点として、Workers 側の core と interpreter は新たに `@sandbox-engines/core` に依存する。ローカルでは workspace リンクと tarball で解決する。両 scope のバージョンを tagpr で揃え、リリース PR のマージ時に GitHub Actions から engines、Workers の順に公開する。初回は各パッケージで npm Trusted Publishing の設定が必要。

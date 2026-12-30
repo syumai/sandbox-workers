@@ -1,4 +1,4 @@
-// Caller Worker for tests/stateless.mjs: exercises the free `runCode`
+// Caller Worker for tests/integration/stateless.mjs: exercises the free `runCode`
 // function (@sandbox-workers/core) against a runtime Worker
 // (sandbox-stateless-fixture-engine) deployed WITHOUT an INTERPRETER
 // Durable Object binding, over a plain Service Binding (SANDBOX_SERVICE).

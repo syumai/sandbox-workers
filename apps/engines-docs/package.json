@@ -1,0 +1,15 @@
+{
+  "name": "@sandbox-engines/docs",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "blume dev",
+    "build": "blume build",
+    "validate": "blume validate"
+  },
+  "devDependencies": {
+    "blume": "2.3.2",
+    "flexsearch": "^0.8.212"
+  }
+}

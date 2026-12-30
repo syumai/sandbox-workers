@@ -33,8 +33,11 @@ const entries = execFileSync(
   ["ls-tree", "-r", "--name-only", commit, "packages"],
   { encoding: "utf8" },
 ).split("\n");
+const workers = entries.includes("packages/workers/core/package.json")
+  ? "packages/workers"
+  : "packages";
 const languages = ["javascript", "python", "perl", "ruby", "php"].filter((id) =>
-  entries.includes(`packages/${id}/src/worker.ts`),
+  entries.includes(`${workers}/${id}/src/worker.ts`),
 );
 function supportsContexts(language) {
   return (
@@ -42,7 +45,7 @@ function supportsContexts(language) {
     /export\s*\{[^}]*\bInterpreter\b/.test(
       execFileSync(
         "git",
-        ["show", commit + ":packages/" + language + "/src/worker.ts"],
+        ["show", `${commit}:${workers}/${language}/src/worker.ts`],
         {
           encoding: "utf8",
         },

@@ -14,7 +14,7 @@ Make code written against `@cloudflare/sandbox` (checked against 0.12.9)
 port to `@sandbox-workers/core` with few changes. The entry point, the code
 interpreter methods, the file methods, and the error classes match the SDK
 in name, argument order, and return shape. Fine-grained options may differ
-(documented in `packages/core/README.md` and `website/content/guides/code-contexts.md`). Breaking changes to the
+(documented in `packages/workers/core/README.md` and `apps/workers-docs/content/stateful/code-contexts.md`). Breaking changes to the
 unpublished 0.1.0 API and to the HTTP protocol are accepted.
 
 Explicitly out of scope: shell/process APIs (`exec`, `startProcess`, …),
@@ -331,7 +331,7 @@ sandbox (all contexts and files).
 
 ## Gateway (Playground)
 
-`src/index.ts` forwards `/languages/:language/sandboxes/:id[/...]` (GET,
+`apps/playground/workers/gateway/worker.ts` forwards `/languages/:language/sandboxes/:id[/...]` (GET,
 POST, DELETE) to the runtime binding as `/sandboxes/:id[/...]`, replacing
 the `/sessions/` route. `/execute[/lang]` and `/languages` are unchanged.
 
@@ -346,7 +346,7 @@ context listed by `GET .../contexts` (files stay). Workspace tab uses
 `op: "list"` → `files[].absolutePath`, `op: "read"`, `op: "write"`, `op:
 "delete"`. Error bodies are `ErrorResponse` (`json.message`). Keep the UI
 diff as small as possible: another checkout is concurrently renaming
-"Session" → "REPL" in `ui/index.html`/`ui/style.css`; do not touch those
+"Session" → "REPL" in `apps/playground/ui/index.html`/`apps/playground/ui/style.css`; do not touch those
 two files.
 
 ## Deployment
@@ -369,7 +369,7 @@ two files.
 A code-execution-only mode, with no Session/File API and no `getSandbox`,
 added 2026-09-06:
 
-- **Client**: `runCode(target, code, options?)` (`packages/core/src/client.ts`),
+- **Client**: `runCode(target, code, options?)` (`packages/workers/core/src/client.ts`),
   a free function alongside `getSandbox`. `options` is `StatelessRunCodeOptions`
   (`RunCodeOptions` minus `context` — there is no code context in stateless
   mode). It POSTs `{ code, language?, envVars? }` to `https://sandbox.internal/execute`
@@ -383,13 +383,13 @@ added 2026-09-06:
   an async implementation, so the throw is never a rejected promise.
 - **`/execute` language handling**: `readExecution(request, options?)` gained
   `options.runtimeLanguage` and `options.rejectContextId`
-  (`packages/core/src/protocol.ts`). With `runtimeLanguage` given, a
+  (`packages/workers/core/src/protocol.ts`). With `runtimeLanguage` given, a
   `language` key in the body is validated via the existing `resolveLanguage`
   (aliases accepted) instead of being unconditionally rejected; every runtime
   Worker's plain `/execute` route now passes its own language, so
   `{ code, language: "js" }` succeeds and `{ code, language: "python" }` on
   the javascript runtime 400s. The Playground gateway
-  (`src/index.ts`) passes the already-validated `id` from the URL path as
+  (`apps/playground/workers/gateway/worker.ts`) passes the already-validated `id` from the URL path as
   `runtimeLanguage` too, so the same validation applies through
   `/execute/<language>`. `ExecutionRequest` is unchanged (`{ code, envVars? }`)
   — `language` is validated, never returned or forwarded.
@@ -402,11 +402,11 @@ added 2026-09-06:
   contexts are not supported for ruby"; the others say "Code contexts are not
   supported: this Worker has no SANDBOX Durable Object binding"). The shared
   gate is `handleStatelessSandboxRoute(request, subpath, { reason, execute })`
-  in `packages/core/src/protocol.ts`; `execute` calls `readExecution` with
+  in `packages/workers/core/src/protocol.ts`; `execute` calls `readExecution` with
   `{ rejectContextId: reason }`, so there's no need to re-parse the body the
   way Ruby's now-removed `readRubySandboxExecution` did.
 - **CLI**: `sandbox-workers init <runtime> [directory] [--stateless]`
-  (`packages/cli/bin/cli.mjs`) — the flag may appear before or after
+  (`packages/workers/cli/bin/cli.mjs`) — the flag may appear before or after
   `directory`. With `--stateless`, or always for ruby, the generated
   configuration has no Durable Object binding or migration, `index.js` exports
   only `default`, and the README documents the `runCode(env.SANDBOX, code)`
@@ -416,19 +416,19 @@ added 2026-09-06:
   2026-09-07 the runtime argument is a comma-separated list, generating one
   Worker configuration + `<runtime>.js` per runtime in one project,
   with a single package.json covering all of them; see
-  `packages/cli/bin/cli.mjs`.)
-- **Docs**: `website/content/guides/execute-code.md` now leads with
+  `packages/workers/cli/bin/cli.mjs`.)
+- **Docs**: `apps/workers-docs/content/stateless/execute-code.md` now leads with
   `runCode(env.SANDBOX, code, options)` and states plainly that it's the
   stateless path (fresh Wasm instance per call), linking to
   `/guides/code-contexts` for `getSandbox(...).runCode`'s stateful default
-  context. `website/content/api/interpreter.md` documents `runCode()` and
-  `StatelessRunCodeOptions`; `website/content/api/http-api.md` documents the
+  context. `apps/workers-docs/content/api/interpreter.md` documents `runCode()` and
+  `StatelessRunCodeOptions`; `apps/workers-docs/content/api/http-api.md` documents the
   `language` field on `POST /execute` and the binding-less-Worker behavior;
-  `website/content/guides/deploy.md` documents the `--stateless` flag and the
+  `apps/workers-docs/content/deploy.md` documents the `--stateless` flag and the
   "delete the two blocks" manual equivalent.
 - **Fixture**: `tests/fixtures/stateless/` (a caller Worker plus a javascript
   runtime Worker built without a `SANDBOX` binding, via an entry that exports
-  only `default`) and `tests/stateless.mjs` (`pnpm run dev:stateless` /
+  only `default`) and `tests/integration/stateless.mjs` (`pnpm run dev:stateless` /
   `pnpm run test:stateless`, port 8799) exercise `runCode` end-to-end:
   envVars, callbacks, an accepted `language: "ts"`, a rejected
   `language: "python"`, a guest error in `result.error`, and the runtime's
@@ -437,19 +437,19 @@ added 2026-09-06:
 
 ## Tests
 
-- `tests/client.test.mjs` (new, pure Node): `getSandbox` against a fake
+- `tests/unit/client.test.mjs` (new, pure Node): `getSandbox` against a fake
   `Fetcher` and a fake `DurableObjectNamespace` — request paths/headers/bodies
   for every method, `Date` conversion, `Uint8Array` → base64, callbacks,
   `signal`/`timeout` forwarding, `createErrorFromResponse` mapping, the
   non-JSON fallback.
-- `tests/sandboxes.mjs` (replaces `tests/sessions.mjs`; `pnpm run
+- `tests/integration/sandboxes.mjs` (replaces `tests/sessions.mjs`; `pnpm run
   test:sessions` → `test:sandboxes`): the same scenarios re-expressed
   through the new routes, plus contexts (create/list/delete, isolation of
   globals between two contexts, shared workspace between contexts, default
   context reuse), `setEnvVars` layering, `moveFile`, `includeHidden`, Ruby's
   stateless `execute` and 400 for contexts, old-format storage being wiped
   is not testable over HTTP (skip).
-- `tests/sessions.test.mjs`, `tests/workspace.test.mjs`: unchanged (runtime
+- `tests/unit/sessions.test.mjs`, `tests/unit/workspace.test.mjs`: unchanged (runtime
   modules keep their contract).
 - `tests/do-binding.mjs` + `tests/fixtures/do-binding/`: a caller Worker that
   drives `getSandbox` over both transports (`pnpm run dev:do-binding`, then
@@ -457,5 +457,5 @@ added 2026-09-06:
   `[object DurableObjectNamespace]` / `[object Fetcher]`; the client checks
   that tag first because a Service Binding's RPC stub answers `typeof
   target.idFromName === "function"` too (promise pipelining).
-- `tests/sandboxes-restart.mjs` (was `tests/sessions-restart.mjs`): the
+- `tests/integration/sandboxes-restart.mjs` (was `tests/sessions-restart.mjs`): the
   two-phase restart test, unchanged in spirit.

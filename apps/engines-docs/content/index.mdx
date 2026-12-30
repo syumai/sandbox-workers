@@ -1,0 +1,76 @@
+---
+title: Overview
+description: Embed Python, JavaScript, Ruby, PHP and Perl in Node.js or workerd with a shared WebAssembly sandbox API.
+mode: custom
+---
+
+import "../home.css";
+
+<div className="engine-home">
+<section className="intro">
+<div>
+<div className="brand"><svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true"><path fill="currentColor" d="M1 9 16 1 31 9 16 17Z"/><path fill="currentColor" opacity=".65" d="M1 15 5 13 16 19 27 13 31 15 16 23Z"/><path fill="currentColor" opacity=".35" d="M1 21 5 19 16 25 27 19 31 21 16 29Z"/></svg> sandbox-engines</div>
+<h1>Run five languages <span>inside JavaScript.</span></h1>
+<p>Embed a WebAssembly interpreter in Node.js or workerd. Install one npm package per language and use the same API to run code, capture output, and keep state.</p>
+<div className="actions">
+<a href="/get-started">Get started <span aria-hidden="true">→</span></a>
+<a href="/api">API reference</a>
+</div>
+</div>
+<div className="sample">
+<div className="label">Install Python</div>
+
+```sh
+npm install @sandbox-engines/python
+```
+
+<div className="label">demo.mjs</div>
+
+```js
+import { createSandbox } from "@sandbox-engines/python";
+
+using py = await createSandbox();
+const code = "sum([12, 18, 15])";
+const result = await py.evaluate(code);
+
+if (result.ok) {
+  console.log(result.value);
+}
+```
+
+<div className="output">Output <strong>45</strong></div>
+</div>
+</section>
+
+<section className="languages">
+  <h2>Choose a language</h2>
+  <div>
+    <a href="/languages#javascript">
+      <b>JavaScript</b>SpiderMonkey
+    </a>
+    <a href="/languages#python">
+      <b>Python</b>CPython
+    </a>
+    <a href="/languages#ruby">
+      <b>Ruby</b>CRuby
+    </a>
+    <a href="/languages#php">
+      <b>PHP</b>PHP WASI
+    </a>
+    <a href="/languages#perl">
+      <b>Perl</b>Perl 5
+    </a>
+  </div>
+</section>
+
+<section className="guides">
+<h2>Explore the guides</h2>
+<div>
+<a href="/sessions"><b>Reuse an interpreter</b>Keep variables across evaluations and release the sandbox when you finish.</a>
+<a href="/files"><b>Pass data to a program</b>Set environment variables or mount read-only files for Python and Perl.</a>
+<a href="/limits"><b>Control execution</b>Set a fuel budget, limit output, and handle errors.</a>
+<a href="/workerd"><b>Deploy to workerd</b>Bundle a Wasm interpreter and call it from a Worker.</a>
+</div>
+</section>
+<footer>Experimental packages · <a href="https://github.com/syumai/sandbox-workers">GitHub</a> · <a href="https://sandbox-workers.syumai.dev/docs/">sandbox-workers docs</a></footer>
+</div>

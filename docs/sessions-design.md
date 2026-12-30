@@ -85,7 +85,7 @@ returns `{size}`; `exists` returns `{exists}`; `stat` returns
 `{type, size, updatedAt}`. Limits: 1 MiB per file, 16 MiB per workspace,
 4096 entries.
 
-The gateway (`src/index.ts`) forwards `/languages/:language/sessions/:id/...`
+The gateway (`apps/playground/workers/gateway/worker.ts`) forwards `/languages/:language/sessions/:id/...`
 to the runtime binding for `:language` as `/sessions/:id/...`.
 
 ## Typed client (`@sandbox-workers/core`)
@@ -185,7 +185,7 @@ interface Engine {
 
 `Host` is created by `createWasi` with the preopens `/stdlib` (Python, Perl),
 `/dev`, and the writable `/workspace` whose tree comes from
-`@sandbox-workers/core`'s `Workspace` (`packages/core/src/workspace.ts`). The
+`@sandbox-workers/core`'s `Workspace` (`packages/workers/core/src/workspace.ts`). The
 preopen order is fixed and part of the snapshot contract because wasi-libc
 records preopen fd numbers in linear memory.
 

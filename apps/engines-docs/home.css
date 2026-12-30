@@ -1,0 +1,218 @@
+.engine-home {
+  --ink: #132a2a;
+  --sub: #4a6063;
+  --teal: #00776a;
+  --line: #d6e4e1;
+  --wash: #eff8f6;
+  color: var(--ink);
+  max-width: 1120px;
+  margin: auto;
+}
+[data-theme="dark"] .engine-home {
+  --ink: #f0fafa;
+  --sub: #a6babc;
+  --teal: #62e2c2;
+  --line: #304444;
+  --wash: #172827;
+}
+.engine-home .intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6%;
+  padding: clamp(32px, 5vw, 84px) 0;
+}
+.engine-home .brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--teal);
+  font:
+    600 17px ui-monospace,
+    monospace;
+}
+.engine-home h1 {
+  margin: 22px 0;
+  font-size: clamp(38px, 4.65vw, 63px);
+  color: inherit;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  font-weight: 700;
+}
+.engine-home h1 span {
+  display: block;
+  color: var(--teal);
+}
+.engine-home p {
+  color: var(--sub);
+  max-width: 46ch;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.engine-home a {
+  color: inherit;
+  text-decoration: none;
+}
+.engine-home .actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+}
+.engine-home .actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 19px;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.engine-home .actions a:first-child {
+  color: white;
+  background: #00776a;
+  border-color: transparent;
+}
+.engine-home .actions a:hover {
+  border-color: var(--teal);
+  box-shadow: 0 3px 12px #00887522;
+}
+.engine-home .sample {
+  position: relative;
+  padding: 20px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 15px 32px -16px #004d402b;
+}
+.engine-home .label,
+.engine-home .output {
+  font:
+    500 13px ui-monospace,
+    monospace;
+  color: var(--sub);
+}
+.engine-home .output {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.engine-home .output strong {
+  color: var(--teal);
+  font-size: 17px;
+}
+.engine-home .sample pre {
+  margin: 9px 0 18px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.engine-home h2 {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  font-size: 24px;
+  letter-spacing: -0.035em;
+  color: inherit;
+}
+.engine-home :is(.languages, .guides) {
+  margin: 20px 0 52px;
+}
+.engine-home :is(.languages, .guides) > div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+.engine-home .guides > div {
+  grid-template-columns: repeat(2, 1fr);
+}
+.engine-home :is(.languages, .guides) a {
+  padding: 18px 20px;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.6;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.engine-home b {
+  display: block;
+  font-size: 17px;
+  color: var(--ink);
+  letter-spacing: -0.025em;
+}
+.engine-home b::after {
+  content: "↗";
+  float: right;
+  color: var(--teal);
+  font-weight: 400;
+}
+.engine-home :is(.languages, .guides) a:hover {
+  border-color: var(--teal);
+  background: var(--wash);
+}
+.engine-home footer {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.engine-home footer a {
+  color: var(--teal);
+}
+@media (max-width: 950px) {
+  .engine-home .intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .engine-home {
+    max-width: 650px;
+  }
+  .engine-home .languages > div {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .engine-home .languages a:last-child {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 600px) {
+  .engine-home .intro {
+    padding: 12px 0 24px;
+    gap: 26px;
+  }
+  .engine-home h1 {
+    font-size: clamp(29px, 9.4vw, 48px);
+    margin: 16px 0;
+  }
+  .engine-home p {
+    font-size: 16px;
+  }
+  .engine-home .actions {
+    margin-top: 20px;
+    gap: 8px;
+  }
+  .engine-home .actions a {
+    font-size: 14px;
+    padding: 0 10px;
+    flex: 1;
+    gap: 6px;
+  }
+  .engine-home .sample {
+    padding: 12px;
+  }
+  .engine-home .sample pre {
+    font-size: 12px;
+  }
+  .engine-home .sample pre code {
+    padding-inline: 10px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .engine-home .guides > div {
+    grid-template-columns: 1fr;
+  }
+  .engine-home :is(.languages, .guides) a {
+    padding: 14px;
+  }
+}

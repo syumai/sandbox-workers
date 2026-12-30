@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 const sources = JSON.parse(
   await readFile(new URL("./runtime-sources.json", import.meta.url), "utf8"),
 );
+await mkdir(".cache/languages", { recursive: true });
 for (const source of sources) {
-  await mkdir("engine/.build/languages", { recursive: true });
-  const path = `engine/.build/languages/${source.file}`;
+  const path = `.cache/languages/${source.file}`;
   let bytes;
   try {
     bytes = await readFile(path);
@@ -21,7 +21,7 @@ for (const source of sources) {
   }
   if (source.file.endsWith(".zip")) {
     const lang = source.file.split(".")[0];
-    await mkdir(`packages/${lang}/dist`, { recursive: true });
-    await copyFile(path, `packages/${lang}/dist/stdlib.bin`);
+    await mkdir(`packages/workers/${lang}/dist`, { recursive: true });
+    await copyFile(path, `packages/workers/${lang}/dist/stdlib.bin`);
   }
 }

@@ -1,4 +1,4 @@
-import { checkWorker } from "../tests/worker-output.mjs";
+import { checkWorker } from "../tests/packages/worker-output.mjs";
 import { cp, mkdtempDisposable, readdir, readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";

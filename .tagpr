@@ -1,7 +1,7 @@
 [tagpr]
 	vPrefix = true
 	releaseBranch = main
-	versionFile = packages/core/package.json,packages/interpreter/package.json,packages/cli/package.json,packages/javascript/package.json,packages/python/package.json,packages/perl/package.json,packages/ruby/package.json,packages/php/package.json,packages/javascript/src/metadata.ts,packages/python/src/metadata.ts,packages/perl/src/metadata.ts,packages/ruby/src/metadata.ts,packages/php/src/metadata.ts,engines/core/package.json,engines/javascript/package.json,engines/perl/package.json,engines/php/package.json,engines/python/package.json,engines/ruby/package.json
+	versionFile = packages/workers/core/package.json,packages/workers/interpreter/package.json,packages/workers/cli/package.json,packages/workers/javascript/package.json,packages/workers/python/package.json,packages/workers/perl/package.json,packages/workers/ruby/package.json,packages/workers/php/package.json,packages/workers/javascript/src/metadata.ts,packages/workers/python/src/metadata.ts,packages/workers/perl/src/metadata.ts,packages/workers/ruby/src/metadata.ts,packages/workers/php/src/metadata.ts,packages/engines/core/package.json,packages/engines/javascript/package.json,packages/engines/perl/package.json,packages/engines/php/package.json,packages/engines/python/package.json,packages/engines/ruby/package.json
 	changelog = true
 	release = true
 	majorLabels = major

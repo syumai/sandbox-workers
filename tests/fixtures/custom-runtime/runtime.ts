@@ -1,9 +1,9 @@
 // A minimal third-party runtime Worker built entirely on
 // @sandbox-workers/interpreter, consumed the way a third party would --
-// see packages/interpreter/README.md's "Quick start", which this fixture
+// see packages/workers/interpreter/README.md's "Quick start", which this fixture
 // mirrors almost verbatim. Stateless-only: no `sessions`, no `Interpreter`
 // Durable Object export.
-// Used by tests/custom-runtime.mjs via worker.ts (the caller).
+// Used by tests/integration/custom-runtime.mjs via worker.ts (the caller).
 import {
   defineInterpreterRuntime,
   type Engine,
