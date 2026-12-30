@@ -1,9 +1,6 @@
+import { openWasmifySession } from "@sandbox-engines/core/wasmify";
 import { WorkspaceDirectory } from "@sandbox-engines/core/files";
-import {
-  budget,
-  createWasi,
-  ExecutionLimitError,
-} from "@sandbox-engines/core/wasi";
+import { ExecutionLimitError } from "@sandbox-engines/core/wasi";
 import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
 import { boot, driver, scriptHelper } from "./driver.mjs";
 
@@ -153,35 +150,33 @@ export const phpDriver = {
 };
 
 export function createPHP(module, limits) {
-  const meter = budget(limits.fuel);
   const tmp = temporaryDirectory();
-  const host = createWasi(module, null, meter, {}, tmp.root, {
-    workspacePath: "/tmp",
-    outputBytes: limits.outputBytes,
-    outputChunks: limits.outputChunks,
-  });
-  const instance = new WebAssembly.Instance(module, host.imports);
-  host.wasi.initialize(instance);
-  instance.exports.wasm_init();
-  const handle = invoke(instance, phpDriver.initMethod, [])[1];
-  if (!handle) throw new Error("PHP initialization failed");
-  const ctx = { host, instance, handle };
-  evaluate(ctx, boot("/tmp"));
-  return (payload) => {
-    if (ctx.invalid) throw new Error("PHP interpreter has exited");
-    if (!payload.once) meter.reset(limits.fuel);
-    host.resetLogs();
-    tmp.reset();
-    const { results, error } = execute(ctx, {
-      ...payload,
+  const session = openWasmifySession(
+    module,
+    null,
+    { ...phpDriver, sessionBoot: boot("/tmp") },
+    {
+      fuel: limits.fuel,
+      root: tmp.root,
+      workspacePath: "/tmp",
+      outputBytes: limits.outputBytes,
       outputChunks: limits.outputChunks,
-    });
+    },
+  );
+  return (payload) => {
+    tmp.reset();
+    const { results, error } = session.execute(
+      { ...payload, outputChunks: limits.outputChunks },
+      !payload.once,
+    );
     return {
       results,
       ...(error ? { error } : {}),
-      logs: host.logs,
-      usage: meter.usage(instance.exports.memory),
-      ...(payload.direct ? { output: host.output, invalid: ctx.invalid } : {}),
+      logs: session.logs,
+      usage: session.usage(),
+      ...(payload.direct
+        ? { output: session.output, invalid: session.invalid }
+        : {}),
     };
   };
 }

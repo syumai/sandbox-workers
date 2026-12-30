@@ -5,9 +5,9 @@ import {
   runWasmify,
   bootWasmifySession,
 } from "@sandbox-workers/interpreter/wasmify";
-import { pythonDriver } from "../../packages/workers/python/src/engine.mjs";
-import { perlDriver } from "../../packages/workers/perl/src/engine.mjs";
-import { rubyDriver } from "../../packages/workers/ruby/src/engine.mjs";
+import { pythonDriver } from "../../packages/engines/python/src/engine.mjs";
+import { perlDriver } from "../../packages/engines/perl/src/engine.mjs";
+import { rubyDriver } from "../../packages/engines/ruby/src/engine.mjs";
 import { Workspace } from "@sandbox-workers/core";
 
 // Each engine's own fuel limit (packages/workers/<lang>/src/metadata.ts `limits.fuel`),

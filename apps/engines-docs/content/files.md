@@ -20,14 +20,15 @@ Supply a string map as `env` when creating a sandbox. Select the values intended
 Python and Perl accept `cwd` and `mounts`. The host supplies file contents as byte arrays. The mount path names a directory in the guest. Python adds the requested working directory to its import path.
 
 ```js
-import { createSandbox } from "@sandbox-engines/python";
+import { createSandbox } from "@sandbox-engines/core";
+import { python } from "@sandbox-engines/python";
 
 const source = new TextEncoder().encode("def double(n): return n * 2");
-using python = await createSandbox({
+using sandbox = await createSandbox(python, {
   mounts: { "/app": { readonly: true, files: { "maths.py": source } } },
   cwd: "/app",
 });
-const result = await python.evaluate("from maths import double\ndouble(21)");
+const result = await sandbox.evaluate("from maths import double\ndouble(21)");
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value); // 42
 ```
@@ -35,14 +36,15 @@ console.log(result.value); // 42
 ## Load a Perl file
 
 ```js
-import { createSandbox } from "@sandbox-engines/perl";
+import { createSandbox } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
 
 const source = new TextEncoder().encode("sub { 42 }");
-using perl = await createSandbox({
+using sandbox = await createSandbox(perl, {
   cwd: "/app",
   mounts: { "/app": { readonly: true, files: { "lib/answer.pl": source } } },
 });
-const result = await perl.evaluate('my $answer = do "./lib/answer.pl"; $answer->()');
+const result = await sandbox.evaluate('my $answer = do "./lib/answer.pl"; $answer->()');
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value); // 42
 ```
@@ -52,13 +54,13 @@ console.log(result.value); // 42
 Install `@sandbox-engines/core` alongside the language package. A workspace copies its seed files. The host decides when to save the resulting files, including after an error.
 
 ```js
-import { createWorkspace } from "@sandbox-engines/core";
-import { createSandbox } from "@sandbox-engines/perl";
+import { createSandbox, createWorkspace } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
 
 async function increment(files) {
   const app = createWorkspace(files);
-  using perl = await createSandbox({ cwd: "/app", mounts: { "/app": app } });
-  const result = await perl.evaluate(`
+  using sandbox = await createSandbox(perl, { cwd: "/app", mounts: { "/app": app } });
+  const result = await sandbox.evaluate(`
     open my $in, "<", "data/count" or die $!;
     my $n = <$in> + 1;
     close $in;
@@ -94,7 +96,7 @@ Some counters abort when `flock` or `chmod` returns zero. Both calls report “F
 ```js
 import { exclusiveCgiPrelude } from "@sandbox-engines/perl/legacy-cgi";
 
-const setup = await perl.evaluate(exclusiveCgiPrelude);
+const setup = await sandbox.evaluate(exclusiveCgiPrelude);
 if (!setup.ok) throw new Error(setup.error.message);
 ```
 

@@ -3,13 +3,14 @@
 Run Python in a metered WebAssembly sandbox on Node.js or workerd.
 
 ```sh
-npm install @sandbox-engines/python
+npm install @sandbox-engines/core @sandbox-engines/python
 ```
 
 ```js
-import { createSandbox } from "@sandbox-engines/python";
+import { createSandbox } from "@sandbox-engines/core";
+import { python } from "@sandbox-engines/python";
 
-using sandbox = await createSandbox();
+using sandbox = await createSandbox(python);
 const result = await sandbox.evaluate('print("Hello")\n6 * 7');
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Hello

@@ -9,7 +9,7 @@ import {
   runJavaScript,
   createJavaScriptSession,
   restoreJavaScriptSession,
-} from "./engine.mjs";
+} from "../../../engines/javascript/src/engine.mjs";
 
 const engine: Engine = {
   language: javascriptRuntime.id,

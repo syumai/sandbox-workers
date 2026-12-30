@@ -1,5 +1,7 @@
+import { definition } from "../../../engines/php/src/definition.js";
+
 export const phpRuntime = {
-  id: "php",
+  id: definition.id,
   name: "PHP",
   package: "@sandbox-workers/php",
   version: "0.2.3",
@@ -15,7 +17,7 @@ export const phpRuntime = {
   limits: {
     codeBytes: 65536,
     requestBytes: 98304,
-    fuel: 10000000,
+    fuel: definition.defaultFuel,
     memoryBytes: 67108864,
   },
 } as const;

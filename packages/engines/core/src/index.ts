@@ -1,5 +1,10 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 
+export {
+  createSandbox,
+  type SandboxEngine,
+  type SandboxEvaluator,
+} from "./sandbox.js";
 import type { Workspace } from "./workspace.js";
 export { createWorkspace, type Workspace } from "./workspace.js";
 export {
@@ -41,8 +46,6 @@ export interface Sandbox extends Disposable, AsyncDisposable {
   evaluate(code: string): Promise<EvaluationResult>;
   close(): void;
 }
-
-export type SandboxFactory = (options?: SandboxOptions) => Promise<Sandbox>;
 
 export class WorkspaceError extends Error {
   code: string;

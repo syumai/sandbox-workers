@@ -1,8 +1,12 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createWorkspace, MAX_FILE_BYTES } from "@sandbox-engines/core";
-import { createSandbox } from "@sandbox-engines/perl";
-import { createSandbox as python } from "@sandbox-engines/python";
+import {
+  createSandbox,
+  createWorkspace,
+  MAX_FILE_BYTES,
+} from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
+import { python } from "@sandbox-engines/python";
 import counter from "../integration/engine-workspace.mjs";
 
 test("Perl resumes a counter after closing and recreating the sandbox", async () => {
@@ -15,7 +19,7 @@ test("workspace snapshots isolate binary changes, renames and deletions", async 
   const app = createWorkspace(files);
   const other = createWorkspace(files);
   input.fill(0);
-  const sandbox = await createSandbox({
+  const sandbox = await createSandbox(perl, {
     cwd: "/app",
     mounts: { "/app": app, "/other": other },
   });
@@ -57,14 +61,17 @@ test("workspace validates paths, conflicting seeds, reserved mounts and size lim
     /limit/,
   );
   await assert.rejects(
-    createSandbox({ mounts: { "/stdlib": createWorkspace() } }),
+    createSandbox(perl, { mounts: { "/stdlib": createWorkspace() } }),
     /reserved/,
   );
 });
 
 test("Python writes into the host workspace and enforces sparse write limits", async () => {
   const app = createWorkspace();
-  const sandbox = await python({ mounts: { "/app": app }, cwd: "/app" });
+  const sandbox = await createSandbox(python, {
+    mounts: { "/app": app },
+    cwd: "/app",
+  });
   try {
     const result = await sandbox.evaluate(
       'with open("x", "wb") as f:\n    f.write(b"ok")\n42',

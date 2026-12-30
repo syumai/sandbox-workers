@@ -10,10 +10,10 @@
 
 この節は実装済みの範囲を示す。以下の設計案には未対応の機能も含む。
 
-- [5 言語の直接実行 API](../packages/engines/README.md) は Node.js と workerd で共通。JavaScript・Python・Perl は変数を保持し、Ruby・PHP は評価ごとに新しい Wasm インスタンスを生成する。`sandbox.stateful` で判別できる。
+- [5 言語の直接実行 API](../packages/engines/README.md) は Node.js と workerd で共通。5 言語とも同一ハンドルでの連続評価と変数の保持に対応する。`sandbox.stateful` で判別できる。
 - [共通契約](../packages/engines/core/src/index.ts) と WASI・wasmify の低レベル処理を切り出した。Workers 側では従来のエラー型とマウント識別子を再エクスポートする。
-- [Perl の直接実行](../packages/engines/perl/README.md) は Node.js と workerd の両方で同じ createSandbox を使う。既存の Worker と共有するのは Wasm、標準ライブラリ、ホスト処理、応答デコーダー。Worker のセッションと snapshot の処理は従来の経路を維持する。
-- 読み取り専用の単一階層マウント（例 `/app`）内には、任意の深さのファイルを配置できる。Python と Perl で利用可能。書き込み、差分取得、直接 API 経由の復元は未実装。
+- [Perl の直接実行](../packages/engines/perl/README.md) は Node.js と workerd の両方で同じ createSandbox を使う。既存の Worker と共有するのは Wasm、標準ライブラリ、ホスト処理、応答デコーダー。セッションの初期化・評価・復元も共通化し、Worker は永続化と RPC を担当する。
+- Python と Perl では読み取り専用のマウントと書き込み可能な `createWorkspace()` を利用できる。`files()` で保存したファイルを次のインスタンスに渡せる。直接 API はインタープリターのメモリ復元を公開しない。
 - [PSGI の検証](../tests/integration/perl-deploy.mjs) は perl-deploy のアダプタと Hello サンプルをそのまま読み込み、同じインスタンスで 2 回の POST 相当の処理を確認する。デプロイ API、ネットワーク経由の疎通、永続 CGI は検証対象外。
 
 ### ローカルでの再現
@@ -64,7 +64,7 @@ flowchart TB
   P["perl-deploy / Node.js 等"] --> L
   H --> L
   subgraph Engines["sandbox-engines · 直接利用可能な実行基盤"]
-    L["言語別パッケージ · 共通の createSandbox"]
+    L["言語別パッケージ · 名前付きエンジン"]
     L --> C["共通処理 · 制限 / 仮想 FS / WASI"]
     L --> G["言語別 Driver と Wasm"]
     C --> G
@@ -76,7 +76,7 @@ flowchart TB
 | パッケージ案 | 責務 |
 | --- | --- |
 | `@sandbox-engines/core` | 共通の型、エラー、制限、仮想 FS。WASI や wasmify は必要な実装だけが読み込めるようにする |
-| `@sandbox-engines/{lang}` | 同名の factory、言語別 Driver、Wasm、必要な標準ライブラリ |
+| `@sandbox-engines/{lang}` | 名前付きエンジン、言語別 Driver、Wasm、必要な標準ライブラリ |
 | `@sandbox-workers/core` | 既存 SDK、Sandbox DO、共有ファイルの正本、同期プロトコル |
 | `@sandbox-workers/interpreter` | Worker、RPC、Interpreter DO、実行結果の変換、SQLite 保存。将来の名称候補は `@sandbox-workers/adapter` |
 | `@sandbox-workers/{lang}` | 対応する言語実装と Workers アダプタを組み合わせ、既存の Worker エクスポートを維持 |
@@ -86,34 +86,37 @@ flowchart TB
 
 まず同一 monorepo 内で npm scope と依存関係を分ける案を推す。アダプタと新 API を同時に変更・検証できる。リポジトリを分ける時期はリリース周期や保守体制を見て決める。名称の採用と GitHub 組織・npm scope の取得は別作業とする。
 
-## 3. 利用者から見た API 案
+## 3. v0.3.0 の API と移行計画
 
-言語別パッケージが同じ名前で factory を公開する。言語名による分岐や全言語を登録する中央レジストリは不要。以下は設計例で、現在の npm 版には未実装。
+`@sandbox-engines/core` が `createSandbox(engine, options?)` を公開する。言語別の factory をそのまま登録する案でも動的な選択はできるが、制限値の検証やハンドルの管理が各 factory に残る。そこで言語側は ID、既定の fuel、状態保持の可否、初期化処理を渡し、core が制限値の検証、同時実行の拒否、無効化、破棄を担当する。core に言語の一覧や Wasm は登録しない。
 
 ```ts
-import type { SandboxFactory } from '@sandbox-engines/core'
-import { createSandbox } from '@sandbox-engines/perl'
+import { createSandbox, type SandboxEngine } from '@sandbox-engines/core'
+import { perl } from '@sandbox-engines/perl'
 
-async function run(factory: SandboxFactory, code: string) {
-  using sandbox = await factory()
+async function run(engine: SandboxEngine, code: string) {
+  using sandbox = await createSandbox(engine)
   return await sandbox.evaluate(code)
 }
 
-const result = await run(createSandbox, '"Hello"')
+const result = await run(perl, '"Hello"')
 ```
+
+- 0.2.x の言語別 `createSandbox(options)` を廃止する。言語パッケージからは名前付きエンジンを読み込む。呼び出し側は core を明示的に依存に加える。
+- JavaScript は共通の SpiderMonkey セッションを使う。Python、Perl、Ruby、PHP は `@sandbox-engines/core/wasmify` で初期化、評価、スナップショットの復元を行う。単発実行と継続実行のスコープ、Perl のネイティブ値、PHP の一時ディレクトリなど、言語固有の挙動は各ドライバーに残す。Worker アダプタが作業ディレクトリの制約と RPC の応答形式を扱い、Durable Object が保存と寿命を管理する。
+- Dynamic Workers 用のモジュール配布は別作業とする。関数を持つエンジンオブジェクトを別 isolate に転送しない。
+- この変更の PR に `minor` ラベルを付け、既存のパッチリリース PR を先にマージせず、tagpr の更新後に両スコープ全14パッケージと5言語の metadata が同じ 0.3.0 になったことを確認する。
+- CI で同一コミットの tarball を隔離環境で検証し、リリース PR のマージで engines の core・5言語、workers の core・interpreter・5言語・CLI の順に公開する。npm 公開完了後に両サイトと Playground を更新し、テンプレートの再固定 PR を検証する。
 
 ### 最小契約
 
 ```ts
-export type SandboxFactory = (options?: SandboxOptions) => Promise<Sandbox>
+export function createSandbox(engine: SandboxEngine, options?: SandboxOptions): Promise<Sandbox>
 
 export interface SandboxOptions {
   env?: Record<string, string>
   cwd?: string
-  mounts?: Record<string, {
-    files: Record<string, Uint8Array>
-    readonly: boolean
-  }>
+  mounts?: Record<string, ReadonlyMount | Workspace>
   limits?: Partial<{
     fuel: number
     codeBytes: number
@@ -140,13 +143,13 @@ export type EvaluationResult = Output & (
 - 1 インスタンスは 1 つの実行環境を表す。別ユーザー間で使い回さない。評価ごとに fuel と出力カウンタをリセットする。初期化にも別途上限を適用する。
 - ゲストの例外は失敗結果として返す。Wasm trap や回復不能な fuel 超過ではインスタンスを無効化し、再利用を拒否する。ホスト側は破棄して再生成する。`using` と `await using` は、正常終了時も例外時もスコープを抜けるときに `close()` と同じ処理を行う。複数回の解放は安全。複数リクエストにまたがって保持する場合は、所有者が最後に `close()` を呼ぶ。
 - 同一インスタンスで評価が重なった場合は拒否する。アプリが必要とする読み込み・評価・保存全体の直列化はホストが担う。
-- 一つのインスタンスで評価を繰り返せること、変数を保持できること、スナップショットから復元できることは別々に扱う。現行の Ruby と PHP は単発のみ。未対応の機能を要求された場合は明示的に失敗させる。
+- 一つのインスタンスで評価を繰り返せること、変数を保持できること、スナップショットから復元できることは別々に扱う。5 言語とも連続評価に対応する。未対応の機能を要求された場合は明示的に失敗させる。
 - 変更差分の取得、バイナリ入出力、snapshot / restore は拡張インタフェースの候補。Perl の戻り値は文字列から始め、全言語に JSON 変換を強制しない。
 
 ### perl-deploy での利用イメージ
 
 ```ts
-const sandbox = await createSandbox({
+const sandbox = await createSandbox(perl, {
   mounts: { '/app': { files, readonly: true } },
   cwd: '/app',
   limits: { fuel: 2_000_000_000 },

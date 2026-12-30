@@ -29,6 +29,7 @@ const ids = {
   python: "restart-py",
   perl: "restart-pl",
   php: "restart-php",
+  ruby: "restart-ruby",
 };
 
 function sandboxUrl(language, id, subpath = "") {
@@ -113,6 +114,12 @@ if (phase === "1") {
     JSON.stringify(php),
   );
   check(typeof php.context.snapshotMs === "number", "php: state snapshotted");
+  const ruby = await execute("ruby", ids.ruby, {
+    code: 'counter = 41; def inc(n) = n + 1; File.write("marker.txt", "phase1") if ENV["WRITE"] == "yes"; counter',
+    envVars: { WRITE: fileApi ? "yes" : "" },
+  });
+  assert.deepEqual(ruby.results, [{ text: "41" }], JSON.stringify(ruby));
+  check(typeof ruby.context.snapshotMs === "number", "ruby: state snapshotted");
   const jsCode = fileApi
     ? "var counter = 41; function inc(n) { return n + 1; } " +
       "class Greeter { hello(name) { return 'hello ' + name; } } " +
@@ -201,6 +208,9 @@ if (phase === "1") {
     `PHASE 2: verifying state survived a cf dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
   );
 
+  const ruby = await execute("ruby", ids.ruby, { code: "inc(counter)" });
+  assert.deepEqual(ruby.results, [{ text: "42" }], JSON.stringify(ruby));
+  check(!ruby.error, "ruby: local variable and method survived restart");
   const php = await execute("php", ids.php, { code: "inc($box)" });
   assert.deepEqual(php.results, [{ text: "42" }], JSON.stringify(php));
   check(!php.error, "php: function, object and class survived restart");

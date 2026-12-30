@@ -1,5 +1,5 @@
+import { ExecutionLimitError } from "./constants.js";
 import {
-  ExecutionLimitError,
   type ExecutionLimits,
   type Sandbox,
   type EvaluationResult,
@@ -27,14 +27,36 @@ export function executionLimits(
   return limits;
 }
 
-type Evaluate = (code: string) => EvaluationResult | Promise<EvaluationResult>;
+export type SandboxEvaluator = (
+  code: string,
+  invalidate: () => void,
+) => EvaluationResult | Promise<EvaluationResult>;
+
+export interface SandboxEngine {
+  readonly id: string;
+  readonly stateful: boolean;
+  readonly defaultFuel: number;
+  initialize(
+    options: SandboxOptions,
+    limits: ExecutionLimits,
+  ): SandboxEvaluator | Promise<SandboxEvaluator>;
+}
+
+export async function createSandbox(
+  engine: SandboxEngine,
+  options: SandboxOptions = {},
+): Promise<Sandbox> {
+  const limits = executionLimits(engine.defaultFuel, options.limits);
+  const evaluate = await engine.initialize(options, limits);
+  return managedSandbox(engine.stateful, limits, evaluate);
+}
 
 // Drop the callback on disposal so that a retained handle does not keep the
 // instance and its linear memory alive. Ruby can yield during initialization.
 export function managedSandbox(
   stateful: boolean,
   limits: ExecutionLimits,
-  run: Evaluate | undefined,
+  run: SandboxEvaluator | undefined,
 ): Sandbox {
   let busy = false;
   function close() {
@@ -57,7 +79,7 @@ export function managedSandbox(
         throw new ExecutionLimitError("Code limit exceeded");
       busy = true;
       try {
-        const result = await run(code);
+        const result = await run(code, close);
         if (
           encoder.encode(result.stdout).length +
             encoder.encode(result.stderr).length >

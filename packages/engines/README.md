@@ -7,14 +7,15 @@ The standalone documentation lives in `apps/engines-docs`. From the repository r
 it, or `pnpm run engines-docs:build` to generate `apps/engines-docs/dist/`.
 Run `pnpm run engines-docs:deploy` to validate, build and publish the [Blume site](https://sandbox-engines.syumai.dev/) on Cloudflare Workers. Set `ENGINES_DOCS_SITE_URL` to override the origin used in generated links for a preview build.
 
-The five experimental packages share a single factory signature. After building
+Use the shared `createSandbox` function with a named engine from each language package. After building
 the monorepo with `pnpm run build:languages` and `pnpm run build:packages`, run
 this example from the repository root with Node.js 26.
 
 ```js
-import { createSandbox } from "@sandbox-engines/python";
+import { createSandbox } from "@sandbox-engines/core";
+import { python } from "@sandbox-engines/python";
 
-using sandbox = await createSandbox({ env: { NAME: "Ada" } });
+using sandbox = await createSandbox(python, { env: { NAME: "Ada" } });
 const result = await sandbox.evaluate('import os\nprint(os.environ["NAME"])\n6 * 7');
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Ada
@@ -28,7 +29,7 @@ console.log(result.value, result.stdout); // 42, Ada
 | @sandbox-engines/ruby | true | No |
 | @sandbox-engines/php | true | No |
 
-A stateful sandbox preserves guest variables between evaluations. All five factories support repeated
+A stateful sandbox preserves guest variables between evaluations. All five engines support repeated
 calls to `evaluate` on one handle. Await each evaluation before starting the
 next one. Overlapping calls reject. Use separate sandboxes for unrelated users.
 
@@ -47,6 +48,12 @@ higher host budget is supplied.
 Node.js loads local assets. The workerd entry point expects a bundler that
 imports Wasm as compiled modules and standard library archives as data. Each
 package includes its own engine. No Service Binding or Durable Object is needed.
+
+## Migrating to 0.3
+
+Install `@sandbox-engines/core` alongside the language packages at the same version. Each language exports its named engine. Replace the 0.2 language factory with `createSandbox(engine, options)` from core. Use `SandboxEngine` for an engine selected at runtime. See the [multi-language example](../../apps/engines-docs/content/api.md).
+
+The direct and Cloudflare runtimes share the language drivers and live session implementations. The Workers adapter supplies persistence, RPC envelopes and workspace policy. Direct callers still own their in-memory workspaces.
 
 ## Release order
 

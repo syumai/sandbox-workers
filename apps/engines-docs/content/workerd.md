@@ -15,10 +15,11 @@ Check your deployment size against the host's limits after bundling. Import just
 
 ## Return a computed result
 
-Install `@sandbox-engines/javascript` in a Worker project. Use this module as its entry point. A request to `/?n=7` should return `{"square":49}`.
+Install `@sandbox-engines/core` and `@sandbox-engines/javascript` in a Worker project. Use this module as its entry point. A request to `/?n=7` should return `{"square":49}`.
 
 ```js
-import { createSandbox } from "@sandbox-engines/javascript";
+import { createSandbox } from "@sandbox-engines/core";
+import { javascript } from "@sandbox-engines/javascript";
 
 export default {
   async fetch(request) {
@@ -26,7 +27,7 @@ export default {
     if (!n || !/^[0-9]{1,6}$/.test(n)) {
       return new Response("Supply up to six digits in n", { status: 400 });
     }
-    const sandbox = await createSandbox({ env: { N: n } });
+    const sandbox = await createSandbox(javascript, { env: { N: n } });
     try {
       const result = await sandbox.evaluate("Number(process.env.N) ** 2");
       if (!result.ok) return new Response("Evaluation failed", { status: 500 });

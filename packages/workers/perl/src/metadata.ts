@@ -1,5 +1,7 @@
+import { definition } from "../../../engines/perl/src/definition.js";
+
 export const perlRuntime = {
-  id: "perl",
+  id: definition.id,
   name: "Perl",
   package: "@sandbox-workers/perl",
   version: "0.2.3",
@@ -15,7 +17,7 @@ export const perlRuntime = {
   limits: {
     codeBytes: 65536,
     requestBytes: 98304,
-    fuel: 10000000,
+    fuel: definition.defaultFuel,
     memoryBytes: 67108864,
   },
 } as const;

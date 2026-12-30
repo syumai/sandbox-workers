@@ -1,10 +1,11 @@
+import { createSandbox } from "@sandbox-engines/core";
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createSandbox } from "@sandbox-engines/perl";
+import { perl } from "@sandbox-engines/perl";
 
 test("direct Perl isolates state, resets output and survives die", async () => {
-  const a = await createSandbox({ env: { GREETING: "hello" } });
-  const b = await createSandbox();
+  const a = await createSandbox(perl, { env: { GREETING: "hello" } });
+  const b = await createSandbox(perl);
   try {
     const first = await a.evaluate(
       'our $counter = 1; print $ENV{GREETING}; warn "msg\\n"; $counter',
@@ -42,7 +43,7 @@ test("direct Perl isolates state, resets output and survives die", async () => {
 
 test("Perl reads a private copy of the mounted app and cannot modify it", async () => {
   const bytes = Buffer.from('sub { "loaded" }');
-  const s = await createSandbox({
+  const s = await createSandbox(perl, {
     cwd: "/app",
     mounts: { "/app": { readonly: true, files: { "lib/app.pl": bytes } } },
   });
@@ -66,10 +67,12 @@ test("Perl reads a private copy of the mounted app and cannot modify it", async 
 
 test("Perl checks UTF-8 input, output and result limits separately", async () => {
   await assert.rejects(
-    createSandbox({ limits: { fuel: NaN } }),
+    createSandbox(perl, { limits: { fuel: NaN } }),
     /Invalid limit/,
   );
-  const s = await createSandbox({ limits: { codeBytes: 4, resultBytes: 2 } });
+  const s = await createSandbox(perl, {
+    limits: { codeBytes: 4, resultBytes: 2 },
+  });
   await assert.rejects(s.evaluate('"あ"'), /Code limit/);
   assert.equal((await s.evaluate('"ab"')).value, "ab");
   s.close();
@@ -79,7 +82,7 @@ test("Perl checks UTF-8 input, output and result limits separately", async () =>
     [{ interpreterResponseBytes: 64 }, '"a" x 70', /response limit/],
     [{}, "1 while 1", /fuel/],
   ]) {
-    const sandbox = await createSandbox({ limits });
+    const sandbox = await createSandbox(perl, { limits });
     await assert.rejects(sandbox.evaluate(code), reason);
     assert.ok(sandbox.invalid);
     await assert.rejects(sandbox.evaluate("1"), /invalid/);
@@ -87,7 +90,7 @@ test("Perl checks UTF-8 input, output and result limits separately", async () =>
 });
 
 test("using closes a sandbox on block exit and tolerates explicit close", async () => {
-  const sandbox = await createSandbox();
+  const sandbox = await createSandbox(perl);
   {
     using active = sandbox;
     assert.equal((await active.evaluate("42")).value, 42);
@@ -95,14 +98,14 @@ test("using closes a sandbox on block exit and tolerates explicit close", async 
   assert.ok(sandbox.invalid);
   await assert.rejects(sandbox.evaluate("1"), /closed/);
   {
-    using early = await createSandbox();
+    using early = await createSandbox(perl);
     early.close();
     assert.ok(early.invalid);
   }
 });
 
 test("await using closes a sandbox on exceptions without masking the error", async () => {
-  const sandbox = await createSandbox();
+  const sandbox = await createSandbox(perl);
   const failure = new Error("application failure");
   await assert.rejects(
     async () => {

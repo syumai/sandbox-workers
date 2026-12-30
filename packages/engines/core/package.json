@@ -12,6 +12,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./wasmify": {
+      "types": "./dist/wasmify.d.ts",
+      "import": "./dist/wasmify.js"
+    },
     "./wasi": {
       "types": "./dist/wasi.d.ts",
       "import": "./dist/wasi.js"

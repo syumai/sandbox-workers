@@ -1,14 +1,19 @@
 # @sandbox-engines/perl
 
 An experimental Perl 5.44 sandbox for Node.js and workerd. The package
-exports the same factory in both environments. Node.js loads the adjacent
+exports the named `perl` engine in both environments. Node.js loads the adjacent
 assets from disk. Workers bundlers must load `.wasm` as a compiled module and
 `.bin` as data. The engine requires Wasm memory64.
 
-```js
-import { createSandbox } from "@sandbox-engines/perl";
+```sh
+npm install @sandbox-engines/core @sandbox-engines/perl
+```
 
-using sandbox = await createSandbox({
+```js
+import { createSandbox } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
+
+using sandbox = await createSandbox(perl, {
   mounts: {
     "/app": {
       readonly: true,
@@ -48,12 +53,12 @@ and `/workspace` are reserved. Use relative file names within each mount.
 For writable files, install `@sandbox-engines/core` and pass a workspace.
 
 ```js
-import { createWorkspace } from "@sandbox-engines/core";
-import { createSandbox } from "@sandbox-engines/perl";
+import { createSandbox, createWorkspace } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
 
 const app = createWorkspace();
-using perl = await createSandbox({ cwd: "/app", mounts: { "/app": app } });
-const result = await perl.evaluate('open my $f, ">", "count" or die $!; print $f 1; close $f or die $!; 1');
+using sandbox = await createSandbox(perl, { cwd: "/app", mounts: { "/app": app } });
+const result = await sandbox.evaluate('open my $f, ">", "count" or die $!; print $f 1; close $f or die $!; 1');
 if (!result.ok) throw new Error(result.error.message);
 const saved = app.files();
 ```
@@ -71,7 +76,7 @@ it once in a fresh sandbox before loading the script.
 ```js
 import { exclusiveCgiPrelude } from "@sandbox-engines/perl/legacy-cgi";
 
-const setup = await perl.evaluate(exclusiveCgiPrelude);
+const setup = await sandbox.evaluate(exclusiveCgiPrelude);
 if (!setup.ok) throw new Error(setup.error.message);
 ```
 

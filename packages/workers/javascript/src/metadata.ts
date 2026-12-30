@@ -1,5 +1,7 @@
+import { definition } from "../../../engines/javascript/src/definition.js";
+
 export const javascriptRuntime = {
-  id: "javascript",
+  id: definition.id,
   name: "JavaScript",
   package: "@sandbox-workers/javascript",
   version: "0.2.3",
@@ -17,7 +19,7 @@ export const javascriptRuntime = {
   limits: {
     codeBytes: 65536,
     requestBytes: 98304,
-    fuel: 50000000,
+    fuel: definition.defaultFuel,
     memoryBytes: 67108864,
   },
 } as const;

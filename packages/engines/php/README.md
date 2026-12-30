@@ -3,13 +3,14 @@
 Run PHP in a metered WebAssembly sandbox on Node.js or workerd.
 
 ```sh
-npm install @sandbox-engines/php
+npm install @sandbox-engines/core @sandbox-engines/php
 ```
 
 ```js
-import { createSandbox } from "@sandbox-engines/php";
+import { createSandbox } from "@sandbox-engines/core";
+import { php } from "@sandbox-engines/php";
 
-using sandbox = await createSandbox();
+using sandbox = await createSandbox(php);
 await sandbox.evaluate('$n = 6;');
 const result = await sandbox.evaluate('echo "Hello"; $n * 7');
 if (!result.ok) throw new Error(result.error.message);

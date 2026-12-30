@@ -8,6 +8,7 @@ export {
   type DecodedMessage,
 } from "./protobuf.js";
 export {
+  createWasmifyEngine,
   runWasmify,
   bootWasmifySession,
   restoreWasmifySession,

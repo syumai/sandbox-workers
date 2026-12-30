@@ -401,6 +401,13 @@ importers:
       '@sandbox-engines/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      acorn:
+        specifier: ^8.19.2
+        version: 8.19.2
+      sucrase:
+        specifier: ^3.35.1
+        version: 3.35.1
 
   packages/engines/perl:
     dependencies:
@@ -450,14 +457,7 @@ importers:
         specifier: latest
         version: 5.20261223.1
 
-  packages/workers/javascript:
-    devDependencies:
-      acorn:
-        specifier: ^8.19.2
-        version: 8.19.2
-      sucrase:
-        specifier: ^3.35.1
-        version: 3.35.1
+  packages/workers/javascript: {}
 
   packages/workers/perl: {}
 

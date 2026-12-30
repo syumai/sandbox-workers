@@ -1,3 +1,4 @@
+import { openWasmifySession } from "@sandbox-engines/core/wasmify";
 import { ExecutionLimitError } from "@sandbox-engines/core";
 
 export function checkOptions(options, { mounts = false, cwd = false } = {}) {
@@ -28,4 +29,34 @@ export function evaluation(outcome, limits, output) {
   const value =
     entry && Object.hasOwn(entry, "json") ? entry.json : entry?.text;
   return { ok: true, value, ...output };
+}
+
+export function directSession(
+  module,
+  archive,
+  driver,
+  options,
+  limits,
+  settings = {},
+) {
+  const session = openWasmifySession(module, archive, driver, {
+    fuel: limits.fuel,
+    mounts: options.mounts,
+    outputBytes: limits.outputBytes,
+    outputChunks: limits.outputChunks,
+    ...settings,
+  });
+  const envVars = { ...options.env };
+  let cwd = options.cwd ?? "/";
+  return (code, invalidate) => {
+    const outcome = session.execute({
+      code,
+      envVars,
+      cwd,
+      direct: true,
+    });
+    if (session.invalid) invalidate();
+    cwd = outcome.cwd ?? cwd;
+    return evaluation(outcome, limits, session.output);
+  };
 }

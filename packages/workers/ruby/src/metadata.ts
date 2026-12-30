@@ -1,5 +1,7 @@
+import { definition } from "../../../engines/ruby/src/definition.js";
+
 export const rubyRuntime = {
-  id: "ruby",
+  id: definition.id,
   name: "Ruby",
   package: "@sandbox-workers/ruby",
   version: "0.2.3",
@@ -15,7 +17,7 @@ export const rubyRuntime = {
   limits: {
     codeBytes: 65536,
     requestBytes: 98304,
-    fuel: 30000000,
+    fuel: definition.defaultFuel,
     memoryBytes: 67108864,
   },
 } as const;

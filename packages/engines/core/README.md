@@ -4,10 +4,10 @@ Shared TypeScript interfaces, resource limits and WebAssembly host utilities
 for sandbox-engines. Install a language package to run code.
 
 ```ts
-import type { SandboxFactory } from "@sandbox-engines/core";
+import { createSandbox, type SandboxEngine } from "@sandbox-engines/core";
 
-export async function run(factory: SandboxFactory, code: string) {
-  using sandbox = await factory();
+export async function run(engine: SandboxEngine, code: string) {
+  using sandbox = await createSandbox(engine);
   return await sandbox.evaluate(code);
 }
 ```
