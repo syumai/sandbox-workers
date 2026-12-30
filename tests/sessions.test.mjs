@@ -421,6 +421,40 @@ test("php: snapshot restores object identity, functions and state without replay
   );
 });
 
+test("php: a pre-template snapshot gains template support without resetting state", () => {
+  const legacy = bootWasmifySession(
+    phpModule,
+    null,
+    {
+      ...phpDriver,
+      sessionBoot:
+        phpDriver.sessionBoot.replaceAll(
+          "sandbox_script_v2",
+          "sandbox_script",
+        ) + "\n$count = 41;",
+    },
+    { workspace: new Workspace(), cwd: "/workspace" },
+    phpRuntime.limits,
+  );
+  const restored = phpSession(new Workspace(), captureSnapshot(legacy));
+  assert.deepEqual(
+    restored.execute({ code: "<p><?= ++$count ?></p>" }).logs.stdout,
+    ["<p>42</p>"],
+  );
+});
+
+test("php: templates share variables across cells and snapshots", () => {
+  const session = phpSession();
+  session.execute({ code: "$count = 41;" });
+  const rendered = session.execute({ code: "<p><?= ++$count ?></p>" });
+  assert.deepEqual(rendered.logs.stdout, ["<p>42</p>"]);
+  assert.deepEqual(rendered.results, []);
+  const restored = phpSession(new Workspace(), captureSnapshot(session));
+  assert.deepEqual(restored.execute({ code: "$count" }).results, [
+    { text: "42" },
+  ]);
+});
+
 test("php: workspace, cwd, open descriptor and invalidation rules", () => {
   const workspace = new Workspace();
   const s = phpSession(workspace);

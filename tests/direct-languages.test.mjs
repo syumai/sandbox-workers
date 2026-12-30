@@ -88,6 +88,15 @@ test("unsupported filesystem options are rejected explicitly", async () => {
   }
 });
 
+test("PHP templates preserve whitespace and share the direct sandbox", async () => {
+  using s = await php();
+  await s.evaluate('$name = "世界";');
+  const result = await s.evaluate("\n<p><?= $name ?></p>\n");
+  assert.equal(result.stdout, "\n<p>世界</p>\n");
+  const indented = await s.evaluate("  <?php echo 1; ?>!");
+  assert.equal(indented.stdout, "  1!");
+});
+
 test("PHP WASI keeps /tmp private to each direct evaluation", async () => {
   using s = await php();
   const first = await s.evaluate(

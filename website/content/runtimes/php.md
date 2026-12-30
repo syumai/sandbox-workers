@@ -15,7 +15,21 @@ echo "Hello, $name!\n";
 ['name' => $name, 'answer' => 6 * 7];
 ```
 
-The greeting appears in stdout. The last expression returns a JSON object. Scalars produce text and null produces no result. Opening and closing PHP tags are optional for a single script. Mixed HTML templates are unsupported.
+The greeting appears in stdout. The last expression returns a JSON object. Scalars produce text and null produces no result. Opening and closing PHP tags are optional for a single script.
+
+## HTML templates
+
+Choose **HTML template** in the Playground, or try this example.
+
+```php
+<ul>
+<?php foreach (['Tea & coffee', 'Water'] as $item): ?>
+  <li><?= htmlspecialchars($item) ?></li>
+<?php endforeach; ?>
+</ul>
+```
+
+PHP runs the entire template in one evaluation. Rendered HTML goes to `logs.stdout`. The Playground displays it as text. Use an explicit `return` inside a PHP block to provide a separate result. Templates share variables with other cells in the same code context.
 
 ## Stateful execution
 
