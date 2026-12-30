@@ -4,7 +4,7 @@ import build from "./engine-build.json";
 import { defineInterpreterRuntime } from "@sandbox-workers/interpreter";
 import { createWasmifyEngine } from "@sandbox-workers/interpreter/wasmify";
 import { rubyRuntime } from "./metadata.js";
-import { rubyDriver } from "../../../engines/ruby/src/engine.mjs";
+import { rubyDriver } from "../../../engines/ruby/src/engine.js";
 
 const engine = createWasmifyEngine(wasm, archive, rubyRuntime, build.sha256, {
   driver: rubyDriver,

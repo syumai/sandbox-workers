@@ -1,9 +1,19 @@
-import { pythonDriver } from "./engine.mjs";
-import { directSession, checkOptions } from "../../shared/result.mjs";
+import type {
+  SandboxOptions,
+  ExecutionLimits,
+  SandboxEvaluator,
+} from "@sandbox-engines/core";
+import { pythonDriver } from "./engine.js";
+import { directSession, checkOptions } from "../../shared/result.js";
 
 export { definition } from "./definition.js";
 
-export function instantiate(module, archive, options, limits) {
+export function instantiate(
+  module: WebAssembly.Module,
+  archive: ArrayBuffer | Uint8Array | null,
+  options: SandboxOptions,
+  limits: ExecutionLimits,
+): SandboxEvaluator {
   checkOptions(options, { mounts: true, cwd: true });
   const { cwd } = options;
   if (cwd !== undefined && (!cwd.startsWith("/") || cwd.includes("\0")))

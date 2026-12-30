@@ -3,7 +3,7 @@ import build from "./engine-build.json";
 import { defineInterpreterRuntime } from "@sandbox-workers/interpreter";
 import { createWasmifyEngine } from "@sandbox-workers/interpreter/wasmify";
 import { phpRuntime } from "./metadata.js";
-import { phpDriver, runPHP } from "../../../engines/php/src/engine.mjs";
+import { phpDriver, runPHP } from "../../../engines/php/src/engine.js";
 
 const engine = createWasmifyEngine(wasm, null, phpRuntime, build.sha256, {
   driver: phpDriver,

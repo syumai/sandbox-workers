@@ -1,7 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { runPHP } from "../../packages/engines/php/src/engine.mjs";
+import { runPHP } from "../../packages/engines/php/src/engine.ts";
 import { phpRuntime } from "../../packages/workers/php/src/metadata.ts";
 
 const wasm = new WebAssembly.Module(

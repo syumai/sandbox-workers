@@ -25,7 +25,7 @@ const ILLEGAL_RETURN =
  * unsupported (there is no module system in the guest); `enum`, `namespace`,
  * and parameter properties are rewritten by sucrase's transform.
  */
-export function transformForAsyncExecution(code) {
+export function transformForAsyncExecution(code: string) {
   if (!code || !code.trim()) return EMPTY;
   const program = tryParseJavaScript(code);
   if (program) return applyLastExpression(code, program);
@@ -53,7 +53,7 @@ export function transformForAsyncExecution(code) {
   if (hasTopLevelReturn(stripped)) return ILLEGAL_RETURN;
   return `(async () => {\n${stripped}\n})()`;
 }
-function tryParseJavaScript(code) {
+function tryParseJavaScript(code: string) {
   try {
     return acorn.parse(code, {
       ecmaVersion: "latest",
@@ -64,7 +64,7 @@ function tryParseJavaScript(code) {
     return null;
   }
 }
-function applyLastExpression(code, program) {
+function applyLastExpression(code: string, program: acorn.Program) {
   const body = program.body;
   const last = body.at(-1);
   let statements = code;
@@ -83,7 +83,7 @@ function applyLastExpression(code, program) {
  * switch, labeled statements) and stops descending at any function-like or
  * class boundary.
  */
-function hasTopLevelReturn(code) {
+function hasTopLevelReturn(code: string) {
   let program;
   try {
     program = acorn.parse(code, {
@@ -130,7 +130,7 @@ export { hasTopLevelReturn };
 // evaluates the (possibly stripped) source directly and unwrapped, so
 // js_eval reports a genuine SyntaxError instead of the `return` silently
 // exiting the `hoist` mode's async IIFE.
-export function transformForRepl(code) {
+export function transformForRepl(code: string) {
   if (!code || !code.trim()) return { mode: "raw", code: "" };
   let program = tryParseJavaScript(code);
   let source = code;
@@ -167,7 +167,7 @@ export function transformForRepl(code) {
     // because this path never wraps the code in a function.
     return { mode: "raw", code: source };
   }
-  const hoisted = [];
+  const hoisted: string[] = [];
   let bodyText = "";
   let cursor = 0;
   const body = program.body;
@@ -198,14 +198,21 @@ export function transformForRepl(code) {
   return { mode: "hoist", code: wrapped };
 }
 
-function toAssignment(code, node) {
+function toAssignment(
+  code: string,
+  node: acorn.FunctionDeclaration | acorn.ClassDeclaration,
+) {
   const name = node.id.name;
   const before = code.slice(node.start, node.id.start);
   const after = code.slice(node.id.end, node.end);
   return `${name} = ${before}${name}${after}`;
 }
 
-function rewriteVariableDeclaration(code, node, hoisted) {
+function rewriteVariableDeclaration(
+  code: string,
+  node: acorn.VariableDeclaration,
+  hoisted: string[],
+) {
   const parts = [];
   for (const decl of node.declarations) {
     collectNames(decl.id, hoisted);
@@ -218,7 +225,7 @@ function rewriteVariableDeclaration(code, node, hoisted) {
   return parts.length ? `${parts.join(", ")};` : "";
 }
 
-function collectNames(pattern, names) {
+function collectNames(pattern: acorn.Pattern, names: string[]) {
   if (!pattern) return;
   switch (pattern.type) {
     case "Identifier":
@@ -249,12 +256,13 @@ function collectNames(pattern, names) {
 // top level. Walks generically over every node property that looks like an
 // AST node/array of nodes, stopping at function boundaries (a nested
 // function's own await does not make the outer script need hoisting).
-function hasTopLevelAwait(program) {
-  const isFunctionBoundary = (type) =>
+function hasTopLevelAwait(program: acorn.Program) {
+  const isFunctionBoundary = (type: string) =>
     type === "FunctionDeclaration" ||
     type === "FunctionExpression" ||
     type === "ArrowFunctionExpression";
-  function walk(node, insideFunction) {
+  function walk(value: unknown, insideFunction: boolean): boolean {
+    const node = value as Record<string, unknown>;
     if (!node || typeof node !== "object") return false;
     if (Array.isArray(node)) return node.some((n) => walk(n, insideFunction));
     if (typeof node.type !== "string") return false;
@@ -281,7 +289,14 @@ function hasTopLevelAwait(program) {
   return walk(program, false);
 }
 
-function statementHasReturn(node) {
+function statementHasReturn(
+  node:
+    | acorn.Statement
+    | acorn.ModuleDeclaration
+    | acorn.Expression
+    | null
+    | undefined,
+): boolean {
   if (!node || typeof node.type !== "string") return false;
   switch (node.type) {
     case "ReturnStatement":
