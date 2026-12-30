@@ -47,6 +47,14 @@ try {
     const code = `
      import assert from "node:assert/strict";
      import {createSandbox} from "${pkg.name}";
+     if ("${name}" === "perl") {
+       const {createWorkspace}=await import("@sandbox-engines/core");
+       const {exclusiveCgiPrelude}=await import("@sandbox-engines/perl/legacy-cgi");
+       const app=createWorkspace({count:Uint8Array.of(48)});
+       using perl=await createSandbox({mounts:{"/app":app}});
+       assert.equal((await perl.evaluate(exclusiveCgiPrelude)).value,1);
+       assert.equal((await perl.evaluate('chmod 0600, "/app/count"')).value,1);
+     }
      using sandbox=await createSandbox();
      const result=await sandbox.evaluate("40 + 2");
      assert.equal(result.value,42,JSON.stringify(result));

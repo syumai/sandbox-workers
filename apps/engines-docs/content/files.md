@@ -86,3 +86,16 @@ A workspace stays readable after the sandbox closes. Mounting the same workspace
 - File names are relative to the mount. Nested paths such as `lib/answer.pl` work. Empty segments, `.`, `..`, and conflicting file and directory names are invalid.
 - Use `readonly: true` for fixed inputs or `createWorkspace()` for writable files. Renames across separate mounts fail.
 - Choose an absolute guest directory for `cwd`. JavaScript, Ruby, and PHP reject both filesystem options during creation.
+
+## Legacy Perl CGI scripts
+
+Some counters abort when `flock` or `chmod` returns zero. Both calls report “Function not implemented” by default on read-only and writable mounts. If the host serializes the complete load, evaluate and save cycle and separately controls access to files, it can opt in before compiling the script.
+
+```js
+import { exclusiveCgiPrelude } from "@sandbox-engines/perl/legacy-cgi";
+
+const setup = await perl.evaluate(exclusiveCgiPrelude);
+if (!setup.ok) throw new Error(setup.error.message);
+```
+
+The prelude makes unqualified `flock` return 1 for supported requests on open handles and `chmod` return the number of existing paths. It supplies no locking or permission enforcement. It leaves `chown` and `alarm` untouched. An ownership change can report success without changing ownership, and `alarm` returns zero without scheduling a timeout. See the [Perl package documentation](https://github.com/syumai/sandbox-workers/tree/main/packages/engines/perl#legacy-cgi-compatibility) for the supported flags.
