@@ -16,7 +16,13 @@
       "node": "./dist/node.mjs",
       "default": "./dist/worker.mjs"
     },
-    "./engine.wasm": "./dist/engine.wasm"
+    "./engine.wasm": "./dist/engine.wasm",
+    "./bundle": {
+      "types": "./dist/bundle.d.ts",
+      "workerd": "./dist/bundle.js",
+      "node": "./dist/bundle-node.js",
+      "default": "./dist/bundle.js"
+    }
   },
   "dependencies": {
     "@sandbox-engines/core": "workspace:*"
@@ -26,7 +32,7 @@
     "sucrase": "^3.35.1"
   },
   "scripts": {
-    "build": "node ../build.mjs",
+    "build": "node ../build.mjs && node ../build-bundle.ts",
     "prepack": "pnpm run build"
   },
   "description": "Run JavaScript in a WebAssembly sandbox on Node.js and workerd",

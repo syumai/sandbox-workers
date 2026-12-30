@@ -7,6 +7,7 @@ export default {
     "files",
     "limits",
     "workerd",
+    "dynamic-workers",
     "api",
   ],
 };
