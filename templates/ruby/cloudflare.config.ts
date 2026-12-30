@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 
 const name = "sandbox-ruby";
 
@@ -10,5 +10,11 @@ export default defineConfig({
     workersDev: false,
     previewUrls: false,
     limits: { cpuMs: 2000 },
+    env: {
+      INTERPRETER: bindings.durableObject({ worker: name, exportName: "Interpreter" }),
+    },
+    exports: {
+      Interpreter: exports.durableObject({ storage: "sqlite" }),
+    },
   },
 });

@@ -37,7 +37,50 @@ Public and preview URLs are disabled. Deploying the runtime does not deploy the 
 
 ## Sandboxes and code contexts
 
-Code contexts (durable, stateful REPLs backed by a Durable Object) are not supported for ruby. This template only serves the stateless `POST /execute`. See [the sandboxes and code contexts guide](https://github.com/syumai/sandbox-workers/blob/main/website/content/stateful/code-contexts.md).
+This template's `cloudflare.config.ts` includes an `INTERPRETER` Durable Object binding (`Interpreter`, with SQLite storage), so your own Worker (the caller) can host a `Sandbox` Durable Object (from `@sandbox-workers/core`) and open a durable sandbox with one or more named **code contexts** bound to this Worker by name, instead of the stateless `runCode` above:
+
+```ts
+// cloudflare.config.ts
+import { bindings, defineConfig, exports } from "cf/config";
+
+const name = "my-app";
+export default defineConfig({
+  worker: {
+    name,
+    entrypoint: "src/index.ts",
+    compatibilityDate: "2026-09-04",
+    env: {
+      Sandbox: bindings.durableObject({ worker: name, exportName: "Sandbox" }),
+      RUBY: bindings.worker({ worker: "sandbox-ruby" }),
+    },
+    exports: {
+      Sandbox: exports.durableObject({ storage: "sqlite" }),
+    },
+  },
+});
+```
+
+```ts
+// your Worker's entry
+export { Sandbox } from "@sandbox-workers/core";
+```
+
+```ts
+import { getSandbox } from "@sandbox-workers/core";
+
+const sandbox = getSandbox(env.Sandbox, "user-42");
+const ctx = await sandbox.interpreter.createCodeContext({ binding: "RUBY", cwd, envVars });
+await sandbox.interpreter.runCode(code, { context: ctx });
+```
+
+A code context keeps top-level variables and functions alive across calls, surviving Durable Object eviction, hibernation, and redeploys via a linear-memory snapshot taken after each execution; a `/workspace` is shared by every context in the sandbox, including contexts bound to other runtime Workers. See [the sandboxes and code contexts guide](https://github.com/syumai/sandbox-workers/blob/main/website/content/stateful/code-contexts.md) for language-specific REPL semantics, the files API, the snapshot mechanism, and limits.
+
+An idle sandbox is deleted automatically by your caller's own `Sandbox` Durable Object, based on `SANDBOX_IDLE_TTL_MS` (milliseconds, as a string) under `worker.env` in *your* `cloudflare.config.ts` — it defaults to 24 hours (`86400000`) if unset, and `"0"` disables expiry entirely. This Worker's own `Interpreter` Durable Object (holding each context's memory snapshot) expires independently via `INTERPRETER_IDLE_TTL_MS` under `worker.env` in *this* `cloudflare.config.ts`, with the same defaults — set it to at least `SANDBOX_IDLE_TTL_MS`, or a context's globals can already be gone (`ContextNotFoundError`) while the sandbox still lists it. For example:
+
+```ts
+// Add this field to worker.env in cloudflare.config.ts
+INTERPRETER_IDLE_TTL_MS: bindings.text("3600000"), // 1 hour
+```
 
 ## Licenses
 
