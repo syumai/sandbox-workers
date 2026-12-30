@@ -5,7 +5,7 @@
 // `INTERPRETER` Durable Object binding, `POST /execute` (stateless), and the
 // `executeInContext` RPC method the caller-hosted `Sandbox` Durable Object
 // invokes over the Service Binding to this Worker.
-import { WorkerEntrypoint } from "cloudflare:workers";
+import { type RpcStub, WorkerEntrypoint } from "cloudflare:workers";
 import {
   ApiError,
   INTERPRETER_KEY_HEADER,
@@ -138,41 +138,35 @@ export abstract class InterpreterWorker<
   async executeInContext(
     key: string,
     args: InterpreterExecuteArgs,
-    getFiles: GetWorkspaceFiles,
+    getFiles: GetWorkspaceFiles | RpcStub<GetWorkspaceFiles>,
   ): Promise<InterpreterExecuteRpcResult> {
-    try {
-      if (!INTERPRETER_KEY_PATTERN.test(key)) {
-        const { status, body } = errorBody(
-          new ApiError(400, "Invalid interpreter key"),
-        );
-        return { ok: false, status, body };
-      }
-      if (!this.engine.sessions) {
-        const { status, body } = errorBody(
-          new ApiError(
-            400,
-            `Code contexts are not supported for ${this.engine.language}`,
-          ),
-        );
-        return { ok: false, status, body };
-      }
-      if (!this.env.INTERPRETER) {
-        const { status, body } = errorBody(
-          new ApiError(400, NO_INTERPRETER_BINDING),
-        );
-        return { ok: false, status, body };
-      }
-      const stub = this.env.INTERPRETER.get(
-        this.env.INTERPRETER.idFromName(key),
-      ) as unknown as RuntimeBinding;
-      // Keep the callback live until the Interpreter has finished pulling files.
-      return await stub.executeInContext(key, args, getFiles);
-    } finally {
-      // The forwarding Worker owns the incoming RPC stub. Local callers
-      // can also pass a plain function without a disposer.
-      (getFiles as GetWorkspaceFiles & Partial<Disposable>)?.[
-        Symbol.dispose
-      ]?.();
+    // RPC provides a disposable stub. Local callers can pass a plain function.
+    using _callback = getFiles && Symbol.dispose in getFiles ? getFiles : null;
+    if (!INTERPRETER_KEY_PATTERN.test(key)) {
+      const { status, body } = errorBody(
+        new ApiError(400, "Invalid interpreter key"),
+      );
+      return { ok: false, status, body };
     }
+    if (!this.engine.sessions) {
+      const { status, body } = errorBody(
+        new ApiError(
+          400,
+          `Code contexts are not supported for ${this.engine.language}`,
+        ),
+      );
+      return { ok: false, status, body };
+    }
+    if (!this.env.INTERPRETER) {
+      const { status, body } = errorBody(
+        new ApiError(400, NO_INTERPRETER_BINDING),
+      );
+      return { ok: false, status, body };
+    }
+    const stub = this.env.INTERPRETER.get(
+      this.env.INTERPRETER.idFromName(key),
+    ) as unknown as RuntimeBinding;
+    // Keep the callback live until the Interpreter has finished pulling files.
+    return await stub.executeInContext(key, args, getFiles);
   }
 }
