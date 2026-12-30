@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.2.3](https://github.com/syumai/sandbox-workers/compare/v0.2.2...v0.2.3) - 2026-12-30
+
+### Other changes
+- Support stateful PHP sandboxes and durable code contexts by @syumai in https://github.com/syumai/sandbox-workers/pull/21
+- Add a standalone documentation site for sandbox-engines by @syumai in https://github.com/syumai/sandbox-workers/pull/24
+- Keep the mobile Playground editor, output and Run button in one viewport by @syumai in https://github.com/syumai/sandbox-workers/pull/23
+- Clean up temporary directories after CLI, package and template tests by @syumai in https://github.com/syumai/sandbox-workers/pull/25
+- Enable stateful Ruby contexts with CRuby 4.1 and syumai/ruby-wasm by @syumai in https://github.com/syumai/sandbox-workers/pull/26
+- Support mixed HTML and PHP templates in scripts and persistent contexts by @syumai in https://github.com/syumai/sandbox-workers/pull/27
+
 ## [v0.2.2](https://github.com/syumai/sandbox-workers/compare/v0.2.1...v0.2.2) - 2026-12-26
 
 ### Other changes
