@@ -62,14 +62,16 @@ sub __sandbox_session_execute {
 }
 "booted"`;
 
-// Captures stdout/stderr into `host`, throws on an interpreter-level
-// failure, and returns the driver's string result. Used for
-// `driver.evaluate` (PERL_SESSION_BOOT at session boot; there is no
-// post-restore hook for Perl, unlike Python's random reseed).
-function evaluatePerlRaw(instance, handle, host, code) {
-  const out = invokePerlRaw(instance, handle, code);
+// Both native values and Worker envelopes use the same bridge and stream limits.
+export function capturePerl({ instance, handle, host }, code, responseBytes) {
+  const out = invokePerlRaw(instance, handle, code, responseBytes);
   if (out.stdout) host.capture("log", out.stdout);
   if (out.stderr) host.capture("error", out.stderr);
+  return out;
+}
+
+function evaluatePerlRaw(ctx, code) {
+  const out = capturePerl(ctx, code);
   if (!out.ok) throw new Error(out.error || "Perl execution failed");
   if (typeof out.value !== "string") throw new Error("Invalid Perl envelope");
   return out.value;
@@ -81,11 +83,11 @@ export const perlDriver = {
   initMethod: "w_0_16",
   sessionBoot: PERL_SESSION_BOOT,
   evaluate(ctx, code) {
-    return evaluatePerlRaw(ctx.instance, ctx.handle, ctx.host, code);
+    return evaluatePerlRaw(ctx, code);
   },
   sessionExecute(ctx, { code, cwd, envVars }) {
     const call = `__sandbox_session_execute('${hexEncode(code)}', '${hexEncode(cwd)}', '${hexEncode(JSON.stringify(envVars ?? {}))}')`;
-    const value = evaluatePerlRaw(ctx.instance, ctx.handle, ctx.host, call);
+    const value = evaluatePerlRaw(ctx, call);
     const envelope = JSON.parse(value);
     return {
       results: envelope.results,
@@ -137,9 +139,7 @@ if ($__sandbox_err) {
   $__sandbox_envelope = { results => \\@__sandbox_results, error => undef };
 }
 JSON::PP->new->allow_nonref->utf8->encode($__sandbox_envelope);`;
-    const out = invokePerlRaw(ctx.instance, ctx.handle, driverCode);
-    if (out.stdout) ctx.host.capture("log", out.stdout);
-    if (out.stderr) ctx.host.capture("error", out.stderr);
+    const out = capturePerl(ctx, driverCode);
     if (!out.ok)
       return {
         results: [],

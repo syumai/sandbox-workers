@@ -1,9 +1,9 @@
-import { createWorkspace } from "@sandbox-engines/core";
-import { createSandbox } from "@sandbox-engines/perl";
+import { createSandbox, createWorkspace } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
 
 export async function increment(files) {
   const workspace = createWorkspace(files);
-  const sandbox = await createSandbox({
+  const sandbox = await createSandbox(perl, {
     mounts: { "/app": workspace },
     cwd: "/app",
   });

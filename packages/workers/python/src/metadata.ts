@@ -1,5 +1,7 @@
+import { definition } from "../../../engines/python/src/definition.js";
+
 export const pythonRuntime = {
-  id: "python",
+  id: definition.id,
   name: "Python",
   package: "@sandbox-workers/python",
   version: "0.2.3",
@@ -15,7 +17,7 @@ export const pythonRuntime = {
   limits: {
     codeBytes: 65536,
     requestBytes: 98304,
-    fuel: 100000000,
+    fuel: definition.defaultFuel,
     memoryBytes: 67108864,
   },
 } as const;

@@ -84,7 +84,7 @@ export default defineConfig({
 
 ## Wasm-based engines
 
-If your engine is Wasm and WASI-hosted (like this repo's own five), two subpaths save you from reimplementing WASI wiring or a snapshot-replay recipe: `@sandbox-workers/interpreter/wasi` (the WASI host, a fuel meter, and the `canSnapshot()` precondition helper) and `@sandbox-workers/interpreter/wasmify` (a language-neutral session host for an embedded interpreter driven through the wasmify protobuf ABI, as `packages/workers/python/src/engine.mjs` and `packages/workers/perl/src/engine.mjs` show). A non-embedded Wasm engine — this repo's `@sandbox-workers/javascript`, whose SpiderMonkey build talks to the host through its own bridge — uses only `./wasi`.
+If your engine is Wasm and WASI-hosted (like this repo's own five), two subpaths save you from reimplementing WASI wiring or a snapshot-replay recipe: `@sandbox-workers/interpreter/wasi` (the WASI host, a fuel meter, and the `canSnapshot()` precondition helper) and `@sandbox-workers/interpreter/wasmify` (a language-neutral session host for an embedded interpreter driven through the wasmify protobuf ABI, as `packages/engines/python/src/engine.mjs` and `packages/engines/perl/src/engine.mjs` show). A non-embedded Wasm engine — this repo's `@sandbox-workers/javascript`, whose SpiderMonkey build talks to the host through its own bridge — uses only `./wasi`.
 
 ## Testing
 

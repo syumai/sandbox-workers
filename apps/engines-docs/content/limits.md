@@ -24,20 +24,20 @@ Fuel does not measure elapsed time. Host-side size checks can run after guest co
 The following example triggers both paths. Install `@sandbox-engines/core` alongside `@sandbox-engines/python` to import the error class directly.
 
 ```js
-import { ExecutionLimitError } from "@sandbox-engines/core";
-import { createSandbox } from "@sandbox-engines/python";
+import { createSandbox, ExecutionLimitError } from "@sandbox-engines/core";
+import { python } from "@sandbox-engines/python";
 
-using python = await createSandbox({ limits: { codeBytes: 16 } });
-const result = await python.evaluate("1 / 0");
+using sandbox = await createSandbox(python, { limits: { codeBytes: 16 } });
+const result = await sandbox.evaluate("1 / 0");
 if (!result.ok) console.log(result.error.name); // ZeroDivisionError
 
 try {
-  await python.evaluate("12345678901234567");
+  await sandbox.evaluate("12345678901234567");
 } catch (error) {
   if (!(error instanceof ExecutionLimitError)) throw error;
   console.log(error.message); // Code limit exceeded
 }
-console.log(python.invalid); // false
+console.log(sandbox.invalid); // false
 ```
 
 The host checks source length before execution. You can shorten the code and retry on the same handle. If the interpreter becomes invalid, [create a fresh handle](/sessions).

@@ -21,6 +21,10 @@
   "dependencies": {
     "@sandbox-engines/core": "workspace:*"
   },
+  "devDependencies": {
+    "acorn": "^8.19.2",
+    "sucrase": "^3.35.1"
+  },
   "scripts": {
     "build": "node ../build.mjs",
     "prepack": "pnpm run build"

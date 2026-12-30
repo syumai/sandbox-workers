@@ -2,25 +2,26 @@ import { build } from "vite-plus/pack";
 import { mkdir, writeFile } from "node:fs/promises";
 for (const language of ["javascript", "python", "perl", "ruby", "php"]) {
   await mkdir(`packages/workers/${language}/dist`, { recursive: true });
-  await build({
-    entry: [
-      `packages/workers/${language}/src/worker.ts`,
-      `packages/workers/${language}/src/metadata.ts`,
-    ],
-    outDir: `packages/workers/${language}/dist`,
-    // Preserve the metered engine and stdlib already in dist.
-    clean: false,
-    fixedExtension: false,
-    dts: false,
-    platform: "neutral",
-    inputOptions: { resolve: { mainFields: ["module", "main"] } },
-    target: "es2022",
-    deps: {
-      neverBundle: [/^cloudflare:/, /\.(wasm|bin)$/],
-      alwaysBundle: /^[^./]/,
-      onlyBundle: false,
-    },
-  });
+  // The template manifest verifies worker.js and its binary assets. Keep
+  // metadata standalone so the Worker doesn't import an unhashed JS chunk.
+  for (const entry of ["worker", "metadata"]) {
+    await build({
+      entry: [`packages/workers/${language}/src/${entry}.ts`],
+      outDir: `packages/workers/${language}/dist`,
+      // Preserve the metered engine and stdlib already in dist.
+      clean: false,
+      fixedExtension: false,
+      dts: false,
+      platform: "neutral",
+      inputOptions: { resolve: { mainFields: ["module", "main"] } },
+      target: "es2022",
+      deps: {
+        neverBundle: [/^cloudflare:/, /\.(wasm|bin)$/],
+        alwaysBundle: /^[^./]/,
+        onlyBundle: false,
+      },
+    });
+  }
 
   await writeFile(
     `packages/workers/${language}/dist/worker.d.ts`,

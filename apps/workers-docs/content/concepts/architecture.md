@@ -40,7 +40,9 @@ Your Worker → Sandbox DO → runtime Worker → Interpreter DO → Wasm engine
                                                    snapshot restore/save)
 ```
 
-Each runtime Worker (`apps/playground/workers/<language>/worker.ts`) re-exports a language package under `packages/workers/<language>/src`. On the host side, that package transforms or prepares the submitted code — for example, JavaScript's `packages/workers/javascript/src/engine.mjs` wraps the submitted code in an async IIFE before evaluation — and drives the engine through the shared WASI/wasmify host in `@sandbox-workers/interpreter`'s `./wasi` and `./wasmify` subpaths. A stateless execution gets its own Wasm instance and linear memory every time; a code-context execution restores the engine from its stored snapshot instead of booting fresh (see [Code contexts](/concepts/code-contexts)).
+Each runtime Worker connects its Service Binding and Durable Object to the same language driver used by `@sandbox-engines`. The drivers live in `packages/engines/<language>/src`. JavaScript uses the SpiderMonkey session implementation there. Python, Perl, Ruby and PHP use `@sandbox-engines/core/wasmify` to initialize the interpreter, execute code and restore pages from snapshots.
+
+The Worker adapter in `@sandbox-workers/interpreter` handles the RPC response, enforces the `/workspace` policy and stores snapshots in Durable Object SQLite. A stateless execution gets a fresh Wasm instance. A [code context](/concepts/code-contexts) can reuse a live instance or restore its stored state.
 
 ## The two host ABIs
 

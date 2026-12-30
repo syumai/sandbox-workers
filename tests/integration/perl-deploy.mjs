@@ -1,5 +1,6 @@
+import { createSandbox } from "@sandbox-engines/core";
 // Optional integration check against a local yusukebe/perl-deploy checkout.
-import { createSandbox } from "@sandbox-engines/perl";
+import { perl } from "@sandbox-engines/perl";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ const adapter = (name) =>
 const files = {
   "app.psgi": readFileSync(join(root, "examples/hello/app.psgi")),
 };
-const sandbox = await createSandbox({
+const sandbox = await createSandbox(perl, {
   mounts: { "/app": { readonly: true, files } },
   limits: { fuel: 2_000_000_000 },
 });

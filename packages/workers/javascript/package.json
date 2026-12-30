@@ -33,10 +33,6 @@
     }
   },
   "types": "./dist/worker.d.ts",
-  "devDependencies": {
-    "acorn": "^8.19.2",
-    "sucrase": "^3.35.1"
-  },
   "engines": {
     "node": ">=22.12"
   },

@@ -44,18 +44,27 @@ try {
       (await readdir(join(path, "licenses"))).sort(),
       (await readdir(`packages/workers/${name}/licenses`)).sort(),
     );
+    const { [name + "Runtime"]: runtime } = await import(
+      `../../packages/workers/${name}/dist/metadata.js`
+    );
+    assert.equal(runtime.version, version);
     const code = `
      import assert from "node:assert/strict";
-     import {createSandbox} from "${pkg.name}";
+     import {createSandbox} from "@sandbox-engines/core";
+     import * as pkg from "${pkg.name}";
+     assert.deepEqual(Object.keys(pkg), ["${name}"]);
+     const engine = pkg.${name};
+     assert.equal(engine.id, "${runtime.id}");
+     assert.equal(engine.defaultFuel, ${runtime.limits.fuel});
      if ("${name}" === "perl") {
        const {createWorkspace}=await import("@sandbox-engines/core");
        const {exclusiveCgiPrelude}=await import("@sandbox-engines/perl/legacy-cgi");
        const app=createWorkspace({count:Uint8Array.of(48)});
-       using perl=await createSandbox({mounts:{"/app":app}});
+       using perl=await createSandbox(engine,{mounts:{"/app":app}});
        assert.equal((await perl.evaluate(exclusiveCgiPrelude)).value,1);
        assert.equal((await perl.evaluate('chmod 0600, "/app/count"')).value,1);
      }
-     using sandbox=await createSandbox();
+     using sandbox=await createSandbox(engine);
      const result=await sandbox.evaluate("40 + 2");
      assert.equal(result.value,42,JSON.stringify(result));
    `;

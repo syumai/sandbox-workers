@@ -1,5 +1,7 @@
 import wasm from "./engine.wasm";
-import { instantiate } from "./instantiate.js";
-export async function createSandbox(options) {
-  return instantiate(wasm, null, options);
+import { instantiate, definition } from "./instantiate.js";
+async function initialize(options, limits) {
+  return instantiate(wasm, null, options, limits);
 }
+
+export default Object.freeze({ ...definition, initialize });

@@ -3,23 +3,32 @@ title: API reference
 description: Factory options, Sandbox methods, and the EvaluationResult union shared by the five engines.
 ---
 
-## createSandbox(options?)
+## createSandbox(engine, options?)
 
-Import the named factory from a [language package](/languages). It returns a promise for a ready interpreter. The shared TypeScript declarations come from `@sandbox-engines/core`. Install core directly if you import its types or error classes.
+Install `@sandbox-engines/core` and the language packages you need at the same version. The exports are `javascript`, `python`, `perl`, `ruby` and `php`. Each call creates an independent sandbox. You can select an engine at runtime from a set of explicit imports.
 
 ```ts
-import type { SandboxFactory, EvaluationResult } from "@sandbox-engines/core";
+import { createSandbox, type SandboxEngine } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
+import { ruby } from "@sandbox-engines/ruby";
 
-export async function runOnce(
-  factory: SandboxFactory,
-  code: string,
-): Promise<EvaluationResult> {
-  using sandbox = await factory();
+const engines = { perl, ruby } satisfies Record<string, SandboxEngine>;
+
+export async function run(language: keyof typeof engines, code: string) {
+  using sandbox = await createSandbox(engines[language], {
+    limits: { fuel: 100_000_000 },
+  });
   return await sandbox.evaluate(code);
 }
 ```
 
-Await the result inside the `using` scope so the handle stays alive through evaluation.
+Await the result inside the `using` scope so the handle stays alive through evaluation. Importing core alone loads no interpreter assets. Each imported engine brings its own Wasm and any standard library archive into a workerd bundle.
+
+### Migrating from 0.2.x
+
+The 0.3 API removes the language packages’ `createSandbox` export and the `SandboxFactory` type. Import `createSandbox` from core, import the engine from its language package and pass it as the first argument. Replace factory parameters with `SandboxEngine`. The existing evaluation, workspace and disposal APIs stay the same.
+
+### Options
 
 | SandboxOptions field | Type | Meaning |
 | --- | --- | --- |

@@ -4,25 +4,39 @@ description: Run Python inside a Node.js process and read both its return value 
 ---
 
 
-Run JavaScript, Python, Perl, Ruby, or PHP inside your application. Each experimental npm package includes a WebAssembly interpreter and exposes the same `createSandbox()` function. You can use these packages directly in Node.js or [workerd](/workerd). You supply the code and decide how long the interpreter stays alive.
+Run JavaScript, Python, Perl, Ruby, or PHP inside your application. Each language package exports a named engine. Pass it to `createSandbox` from `@sandbox-engines/core`. You can use these packages directly in Node.js or [workerd](/workerd). You supply the code and decide how long the interpreter stays alive.
 
-## Run Python in Node.js
+## Python on v0.2
 
-Use Node.js 26 for this example. Create an empty directory and install the Python package.
+Check the published version with `npm view @sandbox-engines/core version`. If npm still serves v0.2, install `@sandbox-engines/python@0.2` and run this as `demo.mjs` with Node.js 26. The other examples in this guide target v0.3.
+
+```js
+import { createSandbox } from "@sandbox-engines/python";
+
+using py = await createSandbox();
+const result = await py.evaluate("sum([12, 18, 15])");
+if (!result.ok) throw new Error(result.error.message);
+console.log(result.value); // 45
+```
+
+## Run Python in Node.js with v0.3
+
+Use Node.js 26 for this example. Create an empty directory and install core and the Python package.
 
 ```sh
 mkdir engine-demo
 cd engine-demo
 npm init -y
-npm install @sandbox-engines/python
+npm install @sandbox-engines/core@0.3 @sandbox-engines/python@0.3
 ```
 
 Save this as `demo.mjs`. The Python code reads a string supplied by JavaScript, prints a progress message, and returns the sum.
 
 ```js
-import { createSandbox } from "@sandbox-engines/python";
+import { createSandbox } from "@sandbox-engines/core";
+import { python } from "@sandbox-engines/python";
 
-using sandbox = await createSandbox({ env: { PRICES: "12,18,15" } });
+using sandbox = await createSandbox(python, { env: { PRICES: "12,18,15" } });
 const result = await sandbox.evaluate(`
 import os
 prices = [int(x) for x in os.environ["PRICES"].split(",")]

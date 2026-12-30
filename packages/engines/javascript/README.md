@@ -3,13 +3,14 @@
 Run JavaScript in a metered WebAssembly sandbox on Node.js or workerd.
 
 ```sh
-npm install @sandbox-engines/javascript
+npm install @sandbox-engines/core @sandbox-engines/javascript
 ```
 
 ```js
-import { createSandbox } from "@sandbox-engines/javascript";
+import { createSandbox } from "@sandbox-engines/core";
+import { javascript } from "@sandbox-engines/javascript";
 
-using sandbox = await createSandbox();
+using sandbox = await createSandbox(javascript);
 const result = await sandbox.evaluate('console.log("Hello"); 6 * 7');
 if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Hello

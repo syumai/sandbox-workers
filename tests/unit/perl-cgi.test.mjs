@@ -1,7 +1,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
-import { createWorkspace } from "@sandbox-engines/core";
-import { createSandbox } from "@sandbox-engines/perl";
+import { createSandbox, createWorkspace } from "@sandbox-engines/core";
+import { perl } from "@sandbox-engines/perl";
 import { exclusiveCgiPrelude } from "@sandbox-engines/perl/legacy-cgi";
 
 const probe = `
@@ -18,7 +18,7 @@ for (const writable of [false, true]) {
   test(`Perl CGI prelude requires opt-in (writable=${writable})`, async () => {
     const files = { count: Uint8Array.of(48) };
     const app = writable ? createWorkspace(files) : { readonly: true, files };
-    const sandbox = await createSandbox({
+    const sandbox = await createSandbox(perl, {
       cwd: "/app",
       mounts: { "/app": app },
     });
@@ -56,7 +56,10 @@ for (const writable of [false, true]) {
 
 test("an exclusively hosted legacy CGI counter checks flock and chmod", async () => {
   const app = createWorkspace({ count: Uint8Array.of(48) });
-  const sandbox = await createSandbox({ cwd: "/app", mounts: { "/app": app } });
+  const sandbox = await createSandbox(perl, {
+    cwd: "/app",
+    mounts: { "/app": app },
+  });
   const counter = `
     open my $f, "+<", "count" or die $!;
     flock($f, 2) or die "lock";

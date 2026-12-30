@@ -3,13 +3,14 @@
 Run Ruby in a metered WebAssembly sandbox on Node.js or workerd.
 
 ```sh
-npm install @sandbox-engines/ruby
+npm install @sandbox-engines/core @sandbox-engines/ruby
 ```
 
 ```js
-import { createSandbox } from "@sandbox-engines/ruby";
+import { createSandbox } from "@sandbox-engines/core";
+import { ruby } from "@sandbox-engines/ruby";
 
-using sandbox = await createSandbox();
+using sandbox = await createSandbox(ruby);
 await sandbox.evaluate("x = 6");
 const result = await sandbox.evaluate('puts "Hello"; x * 7');
 if (!result.ok) throw new Error(result.error.message);
