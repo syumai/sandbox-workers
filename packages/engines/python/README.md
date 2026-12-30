@@ -15,7 +15,7 @@ if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Hello
 ```
 
-Variables persist between evaluations on the same handle. Use `cwd` and `mounts` to load modules from a read-only application directory. The standard library archive is included.
+Variables persist between evaluations on the same handle. Use `cwd` and `mounts` to load modules from a read-only application directory or a writable `createWorkspace(files)` mount from `@sandbox-engines/core`. Read back changes with `workspace.files()`. The standard library archive is included.
 
 Await each evaluation before starting another. Use `close()` in a `finally` block
 when your tooling lacks `using` support. The workerd entry point needs a bundler

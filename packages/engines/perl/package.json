@@ -17,6 +17,7 @@
       "default": "./dist/worker.mjs"
     },
     "./driver": "./dist/driver.js",
+    "./legacy-cgi": "./dist/legacy-cgi.js",
     "./engine.wasm": "./dist/engine.wasm",
     "./stdlib.bin": "./dist/stdlib.bin"
   },

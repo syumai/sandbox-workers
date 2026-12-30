@@ -25,10 +25,10 @@ Await the result inside the `using` scope so the handle stays alive through eval
 | --- | --- | --- |
 | `env` | `Record<string, string>` | Guest environment |
 | `cwd` | `string` | Absolute guest working directory for Python and Perl |
-| `mounts` | `Record<string, ReadonlyMount>` | [Read-only file trees](/files) for Python and Perl |
+| `mounts` | `Record<string, ReadonlyMount \| Workspace>` | [Read-only and writable file trees](/files) for Python and Perl |
 | `limits` | `Partial<ExecutionLimits>` | [Per-call budgets](/limits) |
 
-All fields are optional. A `ReadonlyMount` has `readonly: true` and a `files` map of relative paths to `Uint8Array` contents. Unsupported filesystem options reject during creation.
+All fields are optional. A `ReadonlyMount` has `readonly: true` and a `files` map of relative paths to `Uint8Array` contents. Use `createWorkspace(files)` from `@sandbox-engines/core` for a writable mount. Its `files()` method returns a detached snapshot. Unsupported filesystem options reject during creation.
 
 ## Sandbox
 

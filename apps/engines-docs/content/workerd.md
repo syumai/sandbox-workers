@@ -39,3 +39,9 @@ export default {
 ```
 
 The handler passes input through the environment and evaluates a fixed program. Each request owns its handle. Keeping a mutable sandbox at module scope can mix state between visitors or cause overlapping calls. Use a separate persistence layer when state must outlive a request.
+
+## Standard library lifetime
+
+Python, Perl and Ruby decode their packaged standard library once per archive object in each isolate. The first sandbox pays the decompression cost. Later sandboxes reuse the decoded entries. Each gets a fresh directory tree, file descriptors, offsets and private bytes for files it accesses. Application mounts and interpreter memory stay separate.
+
+The decoded bytes consume memory while the archive is reachable. For example, the Perl archive retains about 33 MiB of decoded file data in a local workerd measurement. Include this cost when choosing which engines to load together. When calling `createWasi` directly, reuse the same immutable archive object and supply a new object when its content changes.
