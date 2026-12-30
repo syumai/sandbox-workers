@@ -1,5 +1,17 @@
 # Changelog
 
+## [v0.3.0](https://github.com/syumai/sandbox-workers/compare/v0.2.3...v0.3.0) - 2026-12-30
+
+### Features
+- Unify named sandbox engines and Worker session execution by @syumai in https://github.com/syumai/sandbox-workers/pull/38
+### Other changes
+- Organize packages and apps, publish sandbox-engines docs, and use cf dev for Worker fixtures by @syumai in https://github.com/syumai/sandbox-workers/pull/29
+- Complete PHP deployment docs and verify all Cloudflare buttons by @syumai in https://github.com/syumai/sandbox-workers/pull/34
+- Add writable engine workspaces, cache stdlibs and support legacy Perl CGI by @syumai in https://github.com/syumai/sandbox-workers/pull/35
+- Migrate all five language engine adapters to TypeScript by @syumai in https://github.com/syumai/sandbox-workers/pull/39
+- Ship portable engine bundles and a standalone Cloudflare Dynamic Workers adapter by @syumai in https://github.com/syumai/sandbox-workers/pull/41
+- Update the affected workerd build for RPC argument lifetime handling by @syumai in https://github.com/syumai/sandbox-workers/pull/44
+
 ## [v0.2.3](https://github.com/syumai/sandbox-workers/compare/v0.2.2...v0.2.3) - 2026-12-30
 
 ### Other changes
