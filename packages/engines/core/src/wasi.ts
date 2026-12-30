@@ -15,12 +15,13 @@ import {
   PreopenDirectory,
   ConsoleStdout,
 } from "@bjorn3/browser_wasi_shim";
+import { mountDirectory } from "./workspace.js";
 import { adaptMemory64 } from "./wasi64.js";
 import { unzipSync } from "fflate";
 import {
   ExecutionLimitError,
   WORKSPACE_TAG,
-  type ReadonlyMount,
+  type SandboxOptions,
 } from "./index.js";
 
 export { ExecutionLimitError };
@@ -141,7 +142,7 @@ export interface WasiHost {
 export interface CreateWasiOptions {
   memory64?: boolean;
   workspacePath?: "/workspace" | "/tmp";
-  mounts?: Record<string, ReadonlyMount>;
+  mounts?: SandboxOptions["mounts"];
   outputBytes?: number;
   outputChunks?: number;
   /**
@@ -225,35 +226,7 @@ export function createWasi(
       mountFds.has(path.slice(1))
     )
       throw new Error("Invalid or reserved mount path: " + path);
-    if (mount.readonly !== true)
-      throw new Error("Only read-only mounts are supported");
-    const dir = new Directory(new Map());
-    for (const [name, data] of Object.entries(mount.files)) {
-      const parts = name.split("/");
-      if (
-        parts.some(
-          (part) =>
-            !part || part === "." || part === ".." || part.includes("\0"),
-        )
-      )
-        throw new Error("Invalid file path: " + name);
-      let parent = dir;
-      for (const part of parts.slice(0, -1)) {
-        if (!parent.contents.has(part))
-          parent.contents.set(part, new Directory(new Map()));
-        const child = parent.contents.get(part);
-        if (!(child instanceof Directory))
-          throw new Error("File path conflict: " + name);
-        parent = child;
-      }
-      const leaf = parts.at(-1)!;
-      if (parent.contents.has(leaf))
-        throw new Error("File path conflict: " + name);
-      parent.contents.set(
-        leaf,
-        new File(new Uint8Array(data), { readonly: true }),
-      );
-    }
+    const dir = mountDirectory(mount);
     mountFds.set(path.slice(1), 3 + preopens.length);
     preopens.push(new MountedPreopenDirectory(path, dir));
   }
@@ -309,6 +282,11 @@ export function createWasi(
     const entry: any = wasi.fds[fd];
     return !!(entry && entry.dir && entry.dir[WORKSPACE_TAG]);
   };
+  // Track opened subdirectories too, so rename cannot move files between mounts.
+  const roots = new WeakMap<Directory, Directory>();
+  for (const { dir } of preopens) roots.set(dir, dir);
+  const mountRoot = (fd: number) =>
+    roots.get((wasi.fds[fd] as PreopenDirectory).dir);
   const workspaceGated = [
     "path_create_directory",
     "path_unlink_file",
@@ -353,7 +331,9 @@ export function createWasi(
   ) =>
     gate(fd) ||
     gate(newFd) ||
-    gatedOriginals.path_rename(fd, oldPtr, oldLen, newFd, ...rest);
+    (mountRoot(fd) !== mountRoot(newFd)
+      ? 75 // EXDEV
+      : gatedOriginals.path_rename(fd, oldPtr, oldLen, newFd, ...rest));
   Object.assign((imports.env ??= {}), {
     getpid: () => 1,
     getuid: () => 1000,
@@ -382,9 +362,18 @@ export function createWasi(
   // four ops above, this can't be narrowed to just the write-ish oflags
   // because a plain read-only open must fail too.
   imports.wasi_snapshot_preview1.path_open = (...args: any[]) => {
-    if (isWorkspaceFd(args[0]))
-      return workspaceDisabled() ? EACCES : open(...args);
-    return args[4] & 9 ? EPERM : open(...args);
+    if (!isWorkspaceFd(args[0])) return args[4] & 9 ? EPERM : open(...args);
+    if (workspaceDisabled()) return EACCES;
+    const err = open(...args);
+    if (!err) {
+      const fd = new DataView(wasi.inst.exports.memory.buffer).getUint32(
+        args[8],
+        true,
+      );
+      const dir = (wasi.fds[fd] as PreopenDirectory).dir;
+      if (dir) roots.set(dir, mountRoot(args[0])!);
+    }
+    return err;
   };
   const readdir = imports.wasi_snapshot_preview1.fd_readdir;
   imports.wasi_snapshot_preview1.fd_readdir = (fd: number, ...rest: any[]) =>

@@ -1,5 +1,9 @@
 import { Directory, File, type Inode } from "@bjorn3/browser_wasi_shim";
-import { ExecutionLimitError, MAX_FILE_BYTES, WORKSPACE_TAG } from "./index.js";
+import {
+  ExecutionLimitError,
+  MAX_FILE_BYTES,
+  WORKSPACE_TAG,
+} from "./constants.js";
 
 // Upgrades a plain File/Directory (created by the WASI shim's own
 // Directory.create_entry_for_path, e.g. from a guest `mkdir`/`open(O_CREAT)`)

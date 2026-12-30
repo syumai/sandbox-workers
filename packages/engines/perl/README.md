@@ -43,6 +43,21 @@ The engine captures Perl streams in aggregate. A chunk does not necessarily
 correspond to one Perl print. The host checks sizes after guest execution.
 Fuel is not a wall-clock timeout.
 
-Mounts are read-only, single-component absolute paths with relative file
-names. The paths /dev, /stdlib and /workspace are reserved. No file persistence
-or snapshots are exposed by this API.
+Mount paths are single-component absolute paths. The paths `/dev`, `/stdlib`
+and `/workspace` are reserved. Use relative file names within each mount.
+For writable files, install `@sandbox-engines/core` and pass a workspace.
+
+```js
+import { createWorkspace } from "@sandbox-engines/core";
+import { createSandbox } from "@sandbox-engines/perl";
+
+const app = createWorkspace();
+using perl = await createSandbox({ cwd: "/app", mounts: { "/app": app } });
+const result = await perl.evaluate('open my $f, ">", "count" or die $!; print $f 1; close $f or die $!; 1');
+if (!result.ok) throw new Error(result.error.message);
+const saved = app.files();
+```
+
+Pass `saved` to `createWorkspace(saved)` to resume with a fresh interpreter.
+Each writable file can hold up to 1 MiB. Persistence and concurrency control
+belong to the host.

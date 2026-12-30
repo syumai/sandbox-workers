@@ -5,7 +5,7 @@ description: Compare the five interpreters and run a small program with each pac
 
 Install only the engines you use. Each example below runs as its own Node.js 26 `.mjs` file. Replace the package name in `npm install @sandbox-engines/python` to switch languages.
 
-| Package | Interpreter | Keeps variables | Read-only mounts | Default fuel |
+| Package | Interpreter | Keeps variables | Read-only and writable mounts | Default fuel |
 | --- | --- | --- | --- | ---: |
 | `@sandbox-engines/javascript` | SpiderMonkey | Yes | No | 50,000,000 |
 | `@sandbox-engines/python` | CPython | Yes | Yes | 100,000,000 |

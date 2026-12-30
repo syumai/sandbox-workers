@@ -1,20 +1,17 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 
-// Shared identity across adapters, even when callers use the legacy re-exports.
-export const WORKSPACE_TAG: unique symbol = Symbol("workspace");
-export const MAX_FILE_BYTES = 1024 * 1024;
-
-export class ExecutionLimitError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ExecutionLimitError";
-  }
-}
+import type { Workspace } from "./workspace.js";
+export { createWorkspace, type Workspace } from "./workspace.js";
+export {
+  ExecutionLimitError,
+  MAX_FILE_BYTES,
+  WORKSPACE_TAG,
+} from "./constants.js";
 
 export interface SandboxOptions {
   env?: Record<string, string>;
   cwd?: string;
-  mounts?: Record<string, ReadonlyMount>;
+  mounts?: Record<string, ReadonlyMount | Workspace>;
   limits?: Partial<ExecutionLimits>;
 }
 

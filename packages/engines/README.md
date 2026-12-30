@@ -20,7 +20,7 @@ if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Ada
 ```
 
-| Package | sandbox.stateful | cwd and read-only mounts |
+| Package | sandbox.stateful | cwd and file mounts |
 | --- | --- | --- |
 | @sandbox-engines/javascript | true | No |
 | @sandbox-engines/python | true | Yes |
@@ -38,8 +38,9 @@ support for complex values depend on the language. A host failure or trap
 can invalidate the sandbox. Check `invalid` before reusing it after rejection.
 Both `using` and `await using` release the handle. Explicit `close()` is idempotent.
 
-Unsupported filesystem options throw at creation. The direct API currently
-has no writable mounts or snapshot restore. The internal response size override
+Unsupported filesystem options throw at creation. Python and Perl accept
+read-only mounts and writable in-memory mounts from `createWorkspace()`
+in `@sandbox-engines/core`. Call `workspace.files()` to copy the updated files. The internal response size override
 is specific to Perl. Guest-side limits may cap results and output even if a
 higher host budget is supplied.
 
