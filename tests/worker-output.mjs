@@ -4,11 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 // Inspect what cf actually built, including the binary modules.
-export async function checkWorker(
-  directory,
-  language,
-  contexts = language !== "ruby",
-) {
+export async function checkWorker(directory, language, contexts = true) {
   const config = JSON.parse(
     await readFile(
       join(
@@ -23,7 +19,11 @@ export async function checkWorker(
   assert.equal(config.previewUrls, false);
   const modules = Object.values(config.manifest.modules);
   assert.ok(modules.some((m) => m.type === "wasm"));
-  if (language === "python" || language === "perl")
+  if (
+    language === "python" ||
+    language === "perl" ||
+    (language === "ruby" && contexts)
+  )
     assert.ok(modules.some((m) => m.type === "data"));
   assert.deepEqual(
     config.env?.INTERPRETER,

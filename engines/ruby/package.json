@@ -16,7 +16,8 @@
       "node": "./dist/node.mjs",
       "default": "./dist/worker.mjs"
     },
-    "./engine.wasm": "./dist/engine.wasm"
+    "./engine.wasm": "./dist/engine.wasm",
+    "./stdlib.bin": "./dist/stdlib.bin"
   },
   "dependencies": {
     "@sandbox-engines/core": "workspace:*"

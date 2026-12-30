@@ -2,7 +2,7 @@
 // @sandbox-workers/interpreter, consumed the way a third party would --
 // see packages/interpreter/README.md's "Quick start", which this fixture
 // mirrors almost verbatim. Stateless-only: no `sessions`, no `Interpreter`
-// Durable Object export, matching this repo's own @sandbox-workers/ruby.
+// Durable Object export.
 // Used by tests/custom-runtime.mjs via worker.ts (the caller).
 import {
   defineInterpreterRuntime,

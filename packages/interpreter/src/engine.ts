@@ -155,8 +155,7 @@ export interface Engine {
   /**
    * Code-contexts support. Absent means `contexts: false`: `GET
    * /interpreter` reports it, and every `/interpreters/*` route and
-   * `executeInContext` RPC call answers 400 (matching this repo's Ruby
-   * engine, which has no durable sessions).
+   * `executeInContext` RPC call answers 400.
    */
   sessions?: {
     boot(options: SessionOptions): SessionInstance;

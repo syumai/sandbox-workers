@@ -89,8 +89,15 @@ const clientSnippets = {
 // REPL SNIPPETS: one-liners inserted into the prompt on click (never
 // auto-evaluated). The first entry in each list is the declaration
 // template that fills the prompt on REPL entry / runtime switch — see
-// fillReplPrompt(). Ruby has no REPL mode, so they have no snippet lists.
+// fillReplPrompt().
 const snippetLibrary = {
+  ruby: [
+    "count = 1",
+    "count += 1",
+    "count * 10",
+    "def double(n) = n * 2",
+    "double(count)",
+  ],
   javascript: [
     "var count = 1; count",
     "count += 1",
@@ -123,6 +130,7 @@ const snippetLibrary = {
 // After evaluating the starter line, offer a repeatable example in the
 // prompt. The user still explicitly runs each line.
 const increments = {
+  ruby: "count += 1",
   javascript: "count += 1",
   python: "count += 1\ncount",
   perl: "$count += 1;",
@@ -160,10 +168,7 @@ try {
 // persist()), never the REPL prompt.
 let scriptDraft = typeof saved?.code === "string" ? saved.code : hello;
 // REPL mode: line-at-a-time evaluation against a durable sandbox code context.
-// `userMode` is the mode the user picked ("script" or "repl"); Ruby has no
-// REPL mode, so the *effective* mode (effectiveMode()) forces "script" there
-// without losing the user's preference for the other languages. `sessionIds`
-// maps each language to one Playground-generated sandbox id, persisted
+// `sessionIds` maps each language to one Playground-generated sandbox id, persisted
 // (under `sandboxIds`; the old `sessionIds` key is ignored) so the same
 // browser reuses it across visits. `cells` maps a session id to its last
 // MAX_CELLS REPL log entries: {id, code, status, response, resultText,

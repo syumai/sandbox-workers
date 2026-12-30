@@ -26,8 +26,7 @@ const engine: Engine = {
 };
 
 // No `sessions` on `engine`, so no `Interpreter` export either -- a
-// stateless-only runtime has no Durable Object to bind (matching this
-// repo's own Ruby runtime). See "Code contexts" below for a runtime that
+// stateless-only runtime has no Durable Object to bind. See "Code contexts" below for a runtime that
 // does support durable sessions.
 export default defineInterpreterRuntime(engine).Worker;
 ```
@@ -61,14 +60,14 @@ import { runCode } from "@sandbox-workers/core";
 const result = await runCode(env.CALC, "1 + 2 * 3"); // { results: [{ text: "7" }], ... }
 ```
 
-If your caller already hosts a `Sandbox` Durable Object (`getSandbox(env.Sandbox, id)`), the same binding works through `sandbox.interpreter.runCode(code, { binding: "CALC" })` too -- since this engine has no `sessions`, `GET /interpreter` reports `contexts: false`, and `sandbox.interpreter` automatically falls back to the same stateless `/execute` path `runCode` uses (`createCodeContext({ binding: "CALC" })` fails for it, same as it does for this repo's own Ruby runtime).
+If your caller already hosts a `Sandbox` Durable Object (`getSandbox(env.Sandbox, id)`), the same binding works through `sandbox.interpreter.runCode(code, { binding: "CALC" })` too -- since this engine has no `sessions`, `GET /interpreter` reports `contexts: false`, and `sandbox.interpreter` automatically falls back to the same stateless `/execute` path `runCode` uses (`createCodeContext({ binding: "CALC" })` fails for it).
 
 ## The `Engine` contract
 
 - `language`, `engineName`, `build`: identify the runtime. `build` should change whenever the engine itself changes in a way that would make an old snapshot unsafe to restore -- this repo's four packages use the sha256 of their `engine.wasm` (see each `worker.ts`'s `build.sha256`, from a checked-in `engine-build.json`). A stored snapshot whose `build` doesn't match the engine's current `build` boots fresh instead of restoring, which is what makes an engine upgrade safe against a stale on-disk snapshot.
 - `limits`: `{ fuel, memoryBytes, codeBytes, requestBytes }`.
 - `run(payload)`: stateless execution (`POST /execute`). May throw `ExecutionLimitError` (re-exported from this package) for a resource limit; any other throw becomes a generic `EngineError`. Never throw for an ordinary guest-level error -- return it as `outcome.error` instead.
-- `sessions` (optional): `{ boot(options), restore(options, snapshot) }`, each returning a `SessionInstance`. Omit this entirely for a stateless-only engine: `GET /interpreter` reports `contexts: false`, and every `/interpreters/*` route (and the `executeInContext` RPC method) answers 400 -- this is what `@sandbox-workers/ruby` does today.
+- `sessions` (optional): `{ boot(options), restore(options, snapshot) }`, each returning a `SessionInstance`. Omit this entirely for a stateless-only engine: `GET /interpreter` reports `contexts: false`, and every `/interpreters/*` route (and the `executeInContext` RPC method) answers 400.
 
 ### What `InterpreterServer` enforces
 

@@ -116,7 +116,7 @@ previous format change did. `deploy/engine.ts` preserves both historical names
 Templates and the CLI declare only the current SQLite class and its
 `INTERPRETER` binding.
 
-**Ruby** and any runtime Worker deployed `--stateless` (no `INTERPRETER`
+Runtime Workers deployed `--stateless` (no `INTERPRETER`
 binding) report `contexts: false` from `GET /interpreter`. For such a
 binding `createCodeContext` fails with 400 `VALIDATION_FAILED`
 ("Code contexts are not supported by binding 'RUBY' (ruby)"), and
@@ -343,7 +343,7 @@ Every route answers `ErrorResponse` on failure.
 
 | Method and path | Body | Response |
 | --- | --- | --- |
-| `GET /interpreter` | | `{ language, engine, contexts: boolean, protocol?: number }` — served by every runtime Worker, no Durable Object involved. `contexts` is `false` for Ruby and for a Worker without an `INTERPRETER` binding. `protocol` is the wire protocol version the runtime Worker speaks (`INTERPRETER_PROTOCOL_VERSION`); absent means 1 (a runtime Worker built before this field existed) |
+| `GET /interpreter` | | `{ language, engine, contexts: boolean, protocol?: number }` — served by every runtime Worker, no Durable Object involved. `contexts` is `false` for a Worker without an `INTERPRETER` binding. `protocol` is the wire protocol version the runtime Worker speaks (`INTERPRETER_PROTOCOL_VERSION`); absent means 1 (a runtime Worker built before this field existed) |
 | `POST /interpreters/:key/contexts` | `{ id, cwd }` | `{ id, cwd, createdAt }` (201); 400 when over 8 contexts |
 | `DELETE /interpreters/:key/contexts/:id` | | `{ success: true }`; 404 `CONTEXT_NOT_FOUND` |
 | `DELETE /interpreters/:key` | | `{ success: true }` — wipes snapshots and contexts |
@@ -363,10 +363,8 @@ Because it is an RPC method rather than an HTTP route, there is no
 dedicated request-size cap for it — Workers RPC's own 32 MiB serialized
 message limit comfortably covers a 16 MiB workspace.
 
-A runtime Worker without an `INTERPRETER` binding (Ruby always; others
-with `--stateless`) answers every `/interpreters/*` HTTP request with 400
-`VALIDATION_FAILED` ("Code contexts are not supported for ruby" /
-"Code contexts are not supported: this Worker has no INTERPRETER Durable
+A runtime Worker without an `INTERPRETER` binding (with `--stateless`) answers every `/interpreters/*` HTTP request with 400
+`VALIDATION_FAILED` ("Code contexts are not supported: this Worker has no INTERPRETER Durable
 Object binding"), and its `executeInContext` RPC method returns the same
 error as `{ ok: false, status: 400, body }`. The old `/sandboxes/:id/*`
 routes, the context-less stateless `execute` under them,
@@ -539,7 +537,7 @@ export default defineConfig({
 // runtime Worker entry (templates, CLI): export { default, Interpreter } from "@sandbox-workers/<language>";
 ```
 
-`--stateless` (and Ruby) omit the Durable Object and export only `default`.
+`--stateless` omit the Durable Object and export only `default`.
 `scripts/build-packages.mjs` writes the matching `worker.d.ts`
 (`Interpreter` class, optional `INTERPRETER` binding).
 

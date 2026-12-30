@@ -29,10 +29,6 @@ A few things follow from how this works:
 
 An execution that actually wrote a snapshot reports how long that took in `context.snapshotMs` (milliseconds) — useful for measuring the cost of a particular context's workload, not something callers need to act on.
 
-## Why Ruby is unsupported
-
-Ruby's runtime Worker always reports `contexts: false` from `GET /interpreter`: `createCodeContext({ binding: "RUBY" })` fails, and `runCode({ binding: "RUBY" })` (no context) runs statelessly instead. Ruby's initial memory footprint (35.6 MiB) and `RubyVM`'s host-side state rule out the memory-snapshot mechanism the other three languages use, so there is no way to durably restore a Ruby interpreter between requests. A runtime Worker deployed with `--stateless` reports the same `contexts: false`, regardless of language.
-
 ## See also
 
 - [Use code contexts](/stateful/code-contexts) - how to create, list, and delete contexts, and use several languages in one sandbox

@@ -1,1 +1,1 @@
-export { default } from "@sandbox-workers/ruby";
+export { default, Interpreter } from "@sandbox-workers/ruby";

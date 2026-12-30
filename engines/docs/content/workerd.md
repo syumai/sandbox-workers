@@ -8,7 +8,7 @@ The same package import works in Node.js and workerd. In Node.js the loader read
 ## Bundle the assets
 
 - Load `engine.wasm` as a compiled `WebAssembly.Module`.
-- For Python and Perl, load `stdlib.bin` as binary data. A URL string cannot supply the archive.
+- For Python, Perl, and Ruby on `main`, load `stdlib.bin` as binary data. A URL string cannot supply the archive.
 - Perl also requires WebAssembly memory64 support.
 
 Check your deployment size against the host's limits after bundling. Import just the language you need.

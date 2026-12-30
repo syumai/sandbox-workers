@@ -28,5 +28,15 @@
     "file": "php.wasm",
     "url": "https://raw.githubusercontent.com/syumai/php-wasm/20f9675e5b127d72c20e6d455a03819afd8c15e4/php-wasi.wasm",
     "sha256": "91806ca1b8458a6d314949b7dbf4ebcfe52793a7e145b319bd8dabc4bb468594"
+  },
+  {
+    "file": "ruby.wasm",
+    "url": "https://raw.githubusercontent.com/syumai/ruby-wasm/e96a8755a134ef87778f4ec980ab1d334fa4af9f/ruby-worker.wasm",
+    "sha256": "ac258b1f7da06481ef0ce6de7c721af9244573ae88c88ce307003d887aaa44f6"
+  },
+  {
+    "file": "ruby.zip",
+    "url": "https://raw.githubusercontent.com/syumai/ruby-wasm/e96a8755a134ef87778f4ec980ab1d334fa4af9f/ruby-stdlib.zip",
+    "sha256": "c7139e7cb1ec7809b867a12f9f510d110e48a69b8dad79449464845972f26e90"
   }
 ]

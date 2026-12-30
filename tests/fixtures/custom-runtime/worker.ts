@@ -58,8 +58,8 @@ async function runScenario(env: Env) {
     };
   }
 
-  // ... but runCode({ binding }) still works, falling back to the same
-  // stateless path @sandbox-workers/ruby uses -- and the result has no
+  // ... but runCode({ binding }) still works, falling back to the
+  // stateless path -- and the result has no
   // `context` field (see packages/core/src/protocol.ts's ExecutionResult).
   const r4 = await sandbox.interpreter.runCode("6 * 7", { binding: "CALC" });
 

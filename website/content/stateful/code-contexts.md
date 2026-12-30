@@ -7,7 +7,7 @@ This is the **stateful mode** guide. For the other mode — a one-shot call with
 
 Code contexts live inside a `Sandbox` Durable Object hosted by **your own** Worker (`export { Sandbox } from "@sandbox-workers/core"`) — see [Get started with stateful mode](/stateful/get-started) for the binding and migration. Each context is bound to a runtime Worker by the **name of a Service Binding** in your own environment; there is no `language` option. One sandbox can hold contexts of several languages at once, all sharing the sandbox's single `/workspace`.
 
-Code contexts are supported for **JavaScript, Python, Perl, and PHP**. **Ruby is not supported** — code contexts require the memory-snapshot mechanism the other languages use, which Ruby's engine does not support. A stateless-only runtime Worker: Ruby, or one deployed with the CLI's `--stateless` flag, reports the same `contexts: false`.
+All five runtimes support code contexts. Workers deployed with `--stateless` report `contexts: false`. On those bindings, `createCodeContext()` raises `ValidationFailedError` and context-less calls run statelessly.
 
 ## Create a context
 
@@ -23,7 +23,7 @@ const ctx = await sandbox.interpreter.createCodeContext({
 });
 ```
 
-`binding` must name a Service Binding in your own environment to a sandbox-workers runtime Worker; an unknown or non-runtime binding fails with `ValidationFailedError` (`VALIDATION_FAILED`), and a binding that reports `contexts: false` (a stateless-only runtime Worker: Ruby, or one deployed with `--stateless`) fails with the same error naming the binding and its language. [`getSandbox<Env>()`](/api/lifecycle#getsandbox) checks this at compile time instead of runtime: pass your Worker's `Env` type and a misspelled `binding` fails to build.
+`binding` must name a Service Binding in your own environment to a sandbox-workers runtime Worker; an unknown or non-runtime binding fails with `ValidationFailedError` (`VALIDATION_FAILED`), and a binding that reports `contexts: false` (a stateless-only runtime Worker deployed with `--stateless`) fails with the same error naming the binding and its language. [`getSandbox<Env>()`](/api/lifecycle#getsandbox) checks this at compile time instead of runtime: pass your Worker's `Env` type and a misspelled `binding` fails to build.
 
 ## Run code in a context
 

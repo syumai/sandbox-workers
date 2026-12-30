@@ -17,7 +17,7 @@ Only the key/value pairs supplied in `envVars` are ever exposed to guest code (a
 
 Unimplemented host capabilities fail explicitly rather than silently succeeding. The JavaScript host, for example, denies every Wasm import it does not explicitly implement — randomness, clocks, and the fuel/interrupt hooks used for metering are the only ones it provides, and the never-used `thread-spawn`/`go_host_call` bridges are stubbed out. Across every engine, outbound network access, host files, sockets, and process creation are unavailable to guest code (see [Runtime engines](/concepts/runtimes)).
 
-`SharedArrayBuffer` and `Atomics` are deleted from the JavaScript guest's `globalThis` before any code runs, even though the engine's linear memory is declared shared — that declaration exists only for a thread-spawn path this sandbox never enables. Ruby's JavaScript bridge is disabled entirely.
+`SharedArrayBuffer` and `Atomics` are deleted from the JavaScript guest's `globalThis` before any code runs, even though the engine's linear memory is declared shared — that declaration exists only for a thread-spawn path this sandbox never enables. Ruby has no JavaScript bridge.
 
 ## Workspace confinement
 

@@ -10,7 +10,7 @@ To run interpreters directly in Node.js or workerd, see the [sandbox-engines doc
 | `packages/python`             | CPython 3.14.6 Wasm from goccy/python-wasm, standard library, and Worker | `@sandbox-workers/python`     |
 | `packages/perl`               | Perl 5.44.0 Wasm from goccy/perl-wasm, standard library, and Worker  | `@sandbox-workers/perl`       |
 | `packages/php` | PHP 8.6.1 Worker | `@sandbox-workers/php` |
-| `packages/ruby`               | CRuby 4.0.0 Wasm from ruby.wasm, standard library, and Worker        | `@sandbox-workers/ruby`       |
+| `packages/ruby`               | CRuby 4.1.0 Wasm from syumai/ruby-wasm, standard library, and Worker        | `@sandbox-workers/ruby`       |
 | `packages/cli`                | Shared runtime initializer                                           | `@sandbox-workers/cli`        |
 | `website`                     | Blume documentation site                                             | Private workspace package     |
 | `packages/core`               | Shared execution protocol and typed Service Binding client           | `@sandbox-workers/core`       |
@@ -25,7 +25,7 @@ JavaScript, Python, Perl, Ruby, and PHP each run in a separate Worker. See [lang
 - [goccy/python-wasm](https://github.com/goccy/python-wasm) v0.3.0 — CPython 3.14.6
 - [goccy/perl-wasm](https://github.com/goccy/perl-wasm) v0.3.2 — Perl 5.44.0
 - [PHP 8.6.1](https://www.php.net/releases/8_6_1.php) compiled with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI
-- [ruby.wasm](https://github.com/ruby/ruby.wasm) 2.10.1 — CRuby 4.0.0
+- [syumai/ruby-wasm](https://github.com/syumai/ruby-wasm) — CRuby 4.1.0
 
 The build verifies pinned interpreters, adds fuel metering and memory caps with Binaryen, and wraps each engine in a Worker.
 
@@ -96,11 +96,11 @@ Build from source with `pnpm run build` and start the local Playground with `pnp
 
 ### Python, Perl, and Ruby
 
-Replace `javascript` in the installation commands with `python`, `perl`, or `ruby`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, and the Vite plugin packages the Python and Perl standard libraries as Data modules.
+Replace `javascript` in the installation commands with `python`, `perl`, or `ruby`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, and the Vite plugin packages the Python, Perl and Ruby standard libraries as Data modules.
 
 ### Sandboxes and code contexts
 
-`runCode` above is stateless: every call boots a fresh Wasm instance, with no persistence between calls. For a durable, stateful alternative, **your own Worker** — not the runtime Worker — hosts a `Sandbox` Durable Object (from `@sandbox-workers/core`) with a shared `/workspace` and one or more **code contexts**, each bound to a runtime Worker by the **name of a Service Binding** — there is no `language` option. Top-level variables persist across calls in the same context, surviving Durable Object eviction, hibernation, and redeploys via a memory snapshot taken after each execution. Code contexts are supported for JavaScript, Python, Perl, and PHP; Ruby does not support them, and neither does a runtime Worker generated with the CLI's `--stateless` flag — both report `contexts: false`.
+`runCode` above is stateless: every call boots a fresh Wasm instance, with no persistence between calls. For a durable, stateful alternative, **your own Worker** — not the runtime Worker — hosts a `Sandbox` Durable Object (from `@sandbox-workers/core`) with a shared `/workspace` and one or more **code contexts**, each bound to a runtime Worker by the **name of a Service Binding** — there is no `language` option. Top-level variables persist across calls in the same context, surviving Durable Object eviction, hibernation, and redeploys via a memory snapshot taken after each execution. Code contexts are supported for JavaScript, Python, Perl, Ruby, and PHP. A runtime Worker generated with `--stateless` reports `contexts: false`.
 
 ```ts
 // cloudflare.config.ts
@@ -169,11 +169,11 @@ The Playground uses [Cloudflare Vite plugin v2](https://developers.cloudflare.co
 
 After building, run `pnpm run dev:cf` on port 8787 or `pnpm run dev:workspace` to enable the local File API. The default configuration disables the File API. Local state lives under `deploy/gateway/.cloudflare/`.
 
-The PHP, Python and Perl downloads are verified against pinned SHA-256 digests. Ruby uses a pinned npm distribution. Consumers of published packages do not run these build steps.
+The PHP, Python and Perl downloads are verified against pinned SHA-256 digests. Ruby uses a pre-metered Worker binary and library archive with pinned SHA-256 digests. Consumers of published packages do not run these build steps.
 
 Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), `ENV["NAME"]` (Ruby), or `getenv("NAME")` (PHP). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
 
-The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. Ruby has no REPL mode, since code contexts aren't supported for Ruby. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:workspace` to try the file features locally.
+The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:workspace` to try the file features locally.
 
 The JavaScript runtime also accepts TypeScript automatically: no `language` option, no separate mode — code is parsed as JavaScript first, and only code that fails to parse falls back to stripping TypeScript-only syntax (types, `interface`, generics, `as`/`satisfies`, `enum`) before running. Types are stripped, not checked, so a type error still runs like any other JavaScript mistake. `import`/`export` remain unsupported.
 

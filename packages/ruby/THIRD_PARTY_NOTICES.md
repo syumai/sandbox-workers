@@ -1,10 +1,12 @@
 # Third-party notices
 
-This package includes CRuby 4.0.0, a WebAssembly bridge, browser_wasi_shim (MIT OR Apache-2.0), and fflate (MIT). See `licenses/` for their license texts. The adapter code is MIT (`LICENSE`).
+The Worker and standalone engine bundle CRuby 4.1.0, the Wasmify bridge,
+selected standard library files and static extensions from
+[syumai/ruby-wasm](https://github.com/syumai/ruby-wasm/tree/e96a8755a134ef87778f4ec980ab1d334fa4af9f).
+The pre-metered `ruby-worker.wasm` and `ruby-stdlib.zip` are verified against
+the SHA-256 digests in `scripts/runtime-sources.json`.
 
-Upstream Wasm source and build instructions: https://github.com/ruby/ruby.wasm/tree/2.10.1
-
-CRuby source: https://github.com/ruby/ruby/tree/v4.0.0
-CRuby is available under Ruby or BSD-2-Clause licensing. `licenses/LEGAL.txt` records component-specific notices. The Wasm bridge is MIT.
-
-The original Wasm is modified by `scripts/instrument.mjs` in the sandbox-workers repository: it inserts a fuel callback at function entries and loops and caps linear memory. The original interpreter source is unchanged. Python/Perl download URLs and SHA-256 digests are recorded in `scripts/runtime-sources.json`; Ruby's npm archive integrity is pinned in pnpm-lock.yaml.
+See `licenses/upstream/` for the upstream MIT license, Ruby and BSD terms,
+Wasmify license, and notices for the bundled components and WASI toolchain.
+The host also uses browser_wasi_shim (MIT OR Apache-2.0) and fflate (MIT).
+Their license texts are in `licenses/`. The adapter is MIT licensed.

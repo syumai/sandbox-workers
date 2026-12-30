@@ -74,7 +74,7 @@ const result = await runCode(env.PYTHON, "1 + 1", { envVars: { X: "12" } });
 `runCode(target, code, options?)` requires a Service Binding (`Fetcher`); it
 throws synchronously for a Durable Object namespace, since there's no
 sandbox id to route through in stateless mode. A runtime Worker deployed
-`--stateless` (or Ruby) reports `contexts: false`, so
+`--stateless` reports `contexts: false`, so
 `sandbox.interpreter.createCodeContext({ binding })` fails for it and
 `sandbox.interpreter.runCode(code, { binding })` runs through the same
 stateless path instead.

@@ -10,7 +10,7 @@ if (
 )
   throw new Error("Run from an engine package directory");
 const source = "../../packages/" + language;
-const archive = language === "python" || language === "perl";
+const archive = ["python", "perl", "ruby"].includes(language);
 if (language !== "perl") {
   await build({
     entry: ["src/instantiate.mjs"],

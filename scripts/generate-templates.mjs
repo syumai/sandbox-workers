@@ -12,14 +12,16 @@ const {
   commit,
   sha256,
   phpContexts = false,
+  rubyContexts = false,
   languages = ["javascript", "python", "perl", "ruby"],
 } = JSON.parse(await readFile("scripts/template-pin.json", "utf8"));
 for (const language of languages) {
   const directory = `templates/${language}`;
   await mkdir(directory, { recursive: true });
-  // Older PHP source pins do not export an Interpreter.
+  // Older Ruby and PHP source pins do not export an Interpreter.
   const contextsSupported =
-    language !== "ruby" && (language !== "php" || phpContexts);
+    (language !== "ruby" || rubyContexts) &&
+    (language !== "php" || phpContexts);
   const write = (name, value) =>
     writeFile(
       `${directory}/${name}`,

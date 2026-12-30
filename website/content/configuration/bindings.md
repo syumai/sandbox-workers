@@ -77,7 +77,7 @@ A binding name must match `/^[A-Za-z_][A-Za-z0-9_]*$/`. Beyond that, `createCode
 
 1. **`env[binding]` must exist and have a `fetch` method** — this excludes the `Sandbox` namespace itself and every non-Fetcher value. Otherwise: `ValidationFailedError`, "Unknown binding 'X'".
 2. **`GET /interpreter` on it must return `{ language, engine, contexts }`** — otherwise: `ValidationFailedError`, "Binding 'X' is not a sandbox-workers runtime Worker".
-3. **`contexts` must be `true`** — a stateless-only runtime Worker (deployed `--stateless`, or Ruby) always reports `false`. Otherwise: `ValidationFailedError`, "Code contexts are not supported by binding 'X' (language)".
+3. **`contexts` must be `true`** — a stateless-only runtime Worker (deployed `--stateless`) always reports `false`. Otherwise: `ValidationFailedError`, "Code contexts are not supported by binding 'X' (language)".
 
 This probe runs only on `createCodeContext` and default-context creation, never on every execution — see [Errors](/api/errors#binding-validation-errors) for the exact messages.
 

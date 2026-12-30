@@ -260,12 +260,6 @@ importers:
       '@cloudflare/workers-types':
         specifier: latest
         version: 5.20261223.1
-      '@ruby/4.0-wasm-wasi':
-        specifier: 2.10.1
-        version: 2.10.1
-      '@ruby/wasm-wasi':
-        specifier: 2.10.1
-        version: 2.10.1
       '@sandbox-engines/core':
         specifier: workspace:*
         version: link:engines/core
@@ -2184,12 +2178,6 @@ packages:
     peerDependenciesMeta:
       rollup:
         optional: true
-
-  '@ruby/4.0-wasm-wasi@2.10.1':
-    resolution: {integrity: sha512-ObIFKo4CyXJFWtJU2BRnrnvWA4YZEY9wYEVGCiVZVQ1fZ0Ox4PJuUJT0+Z7FKQ3vAVI75ymddknYEV0zPHKDpw==}
-
-  '@ruby/wasm-wasi@2.10.1':
-    resolution: {integrity: sha512-OGSxxDraRq8alWQsWqDJQsaAavQwhwIVRkDozpPucjD1tUofMF6n99Y8Ia1bpDhOAXCwiNIHqhumfqFw0H0DZw==}
 
   '@scalar/astro@0.4.51':
     resolution: {integrity: sha512-Hs3dCJYrkOzc9CjmtccmTg3qLJ8bGiK+mT/kOoBdF9fLh/i5jEVz61u6BzOnWld5fjUVN3Q3TILv8O6LHjjI2Q==}
@@ -6915,15 +6903,6 @@ snapshots:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
       picomatch: 4.0.7
-
-  '@ruby/4.0-wasm-wasi@2.10.1':
-    dependencies:
-      '@ruby/wasm-wasi': 2.10.1
-
-  '@ruby/wasm-wasi@2.10.1':
-    dependencies:
-      '@bjorn3/browser_wasi_shim': 0.4.2
-      tslib: 2.9.1
 
   '@scalar/astro@0.4.51(astro@7.5.3(@types/node@22.20.8)(@vercel/functions@3.13.0(ws@8.23.4))(@volar/typescript@2.4.36(typescript@6.0.3))(jiti@2.7.0)(typescript@6.0.3)(yaml@2.9.1))':
     dependencies:

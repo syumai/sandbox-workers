@@ -44,9 +44,7 @@ that can disappear at any time.
 | JavaScript | yes | linear-memory snapshot of spidermonkey-wasm | host functions (`fs`, `process`), `import()` via the module loader |
 | Python | yes | linear-memory snapshot | WASI preopen, standard `open`, `os`, `pathlib` |
 | Perl | yes (`our` variables; `my` is lexical to one execution) | linear-memory snapshot | WASI preopen |
-| Ruby | not supported | initial memory is 35.6 MiB and `RubyVM` keeps host-side state | not applicable |
-
-`POST /sessions/...` for Ruby answers 400 `Sessions are not supported for ruby`.
+| Ruby | yes (binding, methods and objects) | linear-memory snapshot | WASI preopen |
 
 ## Non-goals (for now)
 

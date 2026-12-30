@@ -99,7 +99,7 @@ Each context keeps its own language's globals — `py`'s `squared` variable isn'
 
 ## Add another language
 
-Adding a third language is the same two steps again: deploy another runtime Worker from [Deploy a runtime Worker](/deploy), add one more `bindings.worker()` entry for it, and create a code context against that binding — it joins the same sandbox and the same `/workspace` as `py` and `js` above. Ruby and other stateless-only runtime Workers can't hold code contexts (see [Languages](/stateful#languages)), but you can still bind one in the same caller and call it with the free `runCode` alongside your stateful contexts.
+Adding a third language is the same two steps again: deploy another runtime Worker from [Deploy a runtime Worker](/deploy), add one more `bindings.worker()` entry for it, and create a code context against that binding — it joins the same sandbox and the same `/workspace` as `py` and `js` above. Stateless-only runtime Workers can't hold code contexts (see [Languages](/stateful#languages)), but you can still bind one in the same caller and call it with the free `runCode` alongside your stateful contexts.
 
 ## Next steps
 
