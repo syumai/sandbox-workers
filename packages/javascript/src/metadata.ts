@@ -2,7 +2,7 @@ export const javascriptRuntime = {
   id: "javascript",
   name: "JavaScript",
   package: "@sandbox-workers/javascript",
-  version: "0.2.2",
+  version: "0.2.3",
   engine: "SpiderMonkey 162 / goccy spidermonkey-wasm v0.3.0",
   enabled: true,
   mode: "script",

@@ -1,6 +1,6 @@
 {
   "name": "@sandbox-engines/python",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "type": "module",
   "license": "SEE LICENSE IN THIRD_PARTY_NOTICES.md",
   "files": [
