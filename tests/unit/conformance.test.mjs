@@ -2,7 +2,7 @@ import { perlRuntime } from "../../packages/workers/perl/src/metadata.ts";
 import { rubyRuntime } from "../../packages/workers/ruby/src/metadata.ts";
 import { pythonRuntime } from "../../packages/workers/python/src/metadata.ts";
 import { javascriptRuntime } from "../../packages/workers/javascript/src/metadata.ts";
-import { phpDriver, runPHP } from "../../packages/engines/php/src/engine.mjs";
+import { phpDriver, runPHP } from "../../packages/engines/php/src/engine.ts";
 import { phpRuntime } from "../../packages/workers/php/src/metadata.ts";
 // Runs @sandbox-workers/interpreter's `runEngineConformance` (packages/workers/
 // interpreter/src/testing.ts) against the real `Engine` each of this repo's
@@ -26,10 +26,10 @@ import {
   runJavaScript,
   createJavaScriptSession,
   restoreJavaScriptSession,
-} from "../../packages/engines/javascript/src/engine.mjs";
-import { pythonDriver } from "../../packages/engines/python/src/engine.mjs";
-import { perlDriver } from "../../packages/engines/perl/src/engine.mjs";
-import { rubyDriver } from "../../packages/engines/ruby/src/engine.mjs";
+} from "../../packages/engines/javascript/src/engine.ts";
+import { pythonDriver } from "../../packages/engines/python/src/engine.ts";
+import { perlDriver } from "../../packages/engines/perl/src/engine.ts";
+import { rubyDriver } from "../../packages/engines/ruby/src/engine.ts";
 
 function loadBuild(language) {
   return JSON.parse(

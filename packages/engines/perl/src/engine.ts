@@ -1,3 +1,5 @@
+import type { WasmifyContext } from "@sandbox-engines/core/wasmify";
+import type { Payload } from "../../shared/result.js";
 // The Perl-specific half of the wasmify embedded interpreter: driver
 // scripts, envelope parsing, and the `WasmifyDriver` object
 // `@sandbox-workers/interpreter/wasmify`'s runWasmify/bootWasmifySession/
@@ -7,7 +9,7 @@ import { invokePerlRaw } from "@sandbox-engines/perl/driver";
 
 const encoder = new TextEncoder();
 
-const hexEncode = (str) =>
+const hexEncode = (str?: string) =>
   Array.from(encoder.encode(str), (b) => b.toString(16).padStart(2, "0")).join(
     "",
   );
@@ -63,14 +65,18 @@ sub __sandbox_session_execute {
 "booted"`;
 
 // Both native values and Worker envelopes use the same bridge and stream limits.
-export function capturePerl({ instance, handle, host }, code, responseBytes) {
+export function capturePerl(
+  { instance, handle, host }: WasmifyContext,
+  code: string,
+  responseBytes?: number,
+) {
   const out = invokePerlRaw(instance, handle, code, responseBytes);
   if (out.stdout) host.capture("log", out.stdout);
   if (out.stderr) host.capture("error", out.stderr);
   return out;
 }
 
-function evaluatePerlRaw(ctx, code) {
+function evaluatePerlRaw(ctx: WasmifyContext, code: string) {
   const out = capturePerl(ctx, code);
   if (!out.ok) throw new Error(out.error || "Perl execution failed");
   if (typeof out.value !== "string") throw new Error("Invalid Perl envelope");
@@ -82,10 +88,10 @@ export const perlDriver = {
   memory64: true,
   initMethod: "w_0_16",
   sessionBoot: PERL_SESSION_BOOT,
-  evaluate(ctx, code) {
+  evaluate(ctx: WasmifyContext, code: string) {
     return evaluatePerlRaw(ctx, code);
   },
-  sessionExecute(ctx, { code, cwd, envVars }) {
+  sessionExecute(ctx: WasmifyContext, { code, cwd, envVars }: Payload) {
     const call = `__sandbox_session_execute('${hexEncode(code)}', '${hexEncode(cwd)}', '${hexEncode(JSON.stringify(envVars ?? {}))}')`;
     const value = evaluatePerlRaw(ctx, call);
     const envelope = JSON.parse(value);
@@ -95,7 +101,7 @@ export const perlDriver = {
       cwd: envelope.cwd,
     };
   },
-  runOnce(ctx, { code }) {
+  runOnce(ctx: WasmifyContext, { code }: Payload) {
     // %ENV entries come back as raw bytes; utf8::decode-ing them in place
     // trips Perl's "Wide character in setenv" warning on the next write-back
     // magic, so build a plain (non-magical) hash and alias *ENV to it.

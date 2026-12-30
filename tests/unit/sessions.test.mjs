@@ -13,17 +13,17 @@ import { readFileSync } from "node:fs";
 import {
   createJavaScriptSession,
   restoreJavaScriptSession,
-} from "../../packages/engines/javascript/src/engine.mjs";
+} from "../../packages/engines/javascript/src/engine.ts";
 import {
   bootWasmifySession,
   restoreWasmifySession,
 } from "@sandbox-workers/interpreter/wasmify";
-import { pythonDriver } from "../../packages/engines/python/src/engine.mjs";
-import { phpDriver } from "../../packages/engines/php/src/engine.mjs";
-import { rubyDriver } from "../../packages/engines/ruby/src/engine.mjs";
+import { pythonDriver } from "../../packages/engines/python/src/engine.ts";
+import { phpDriver } from "../../packages/engines/php/src/engine.ts";
+import { rubyDriver } from "../../packages/engines/ruby/src/engine.ts";
 import { rubyRuntime } from "../../packages/workers/ruby/src/metadata.ts";
 import { phpRuntime } from "../../packages/workers/php/src/metadata.ts";
-import { perlDriver } from "../../packages/engines/perl/src/engine.mjs";
+import { perlDriver } from "../../packages/engines/perl/src/engine.ts";
 import { Workspace } from "@sandbox-workers/core";
 import {
   diffPages,

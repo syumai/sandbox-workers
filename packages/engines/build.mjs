@@ -12,7 +12,7 @@ if (
 const source = "../../workers/" + language;
 const archive = ["python", "perl", "ruby"].includes(language);
 await build({
-  entry: ["src/instantiate.mjs"],
+  entry: ["src/instantiate.ts"],
   outDir: "dist",
   clean: false,
   fixedExtension: false,

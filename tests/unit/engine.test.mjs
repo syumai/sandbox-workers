@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import {
   runJavaScript,
   createJavaScriptSession,
-} from "../../packages/engines/javascript/src/engine.mjs";
+} from "../../packages/engines/javascript/src/engine.ts";
 import { ExecutionLimitError } from "@sandbox-workers/interpreter/wasi";
 import {
   transformForAsyncExecution,
   transformForRepl,
-} from "../../packages/engines/javascript/src/transform.mjs";
+} from "../../packages/engines/javascript/src/transform.ts";
 import { Workspace } from "@sandbox-workers/core";
 const module = new WebAssembly.Module(
   readFileSync(

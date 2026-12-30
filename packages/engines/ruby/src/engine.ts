@@ -1,3 +1,5 @@
+import type { WasmifyContext } from "@sandbox-engines/core/wasmify";
+import type { Payload } from "../../shared/result.js";
 import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
 import { ExecutionLimitError } from "@sandbox-engines/core/wasi";
 
@@ -45,14 +47,14 @@ nil
 `;
 
 const decoder = new TextDecoder();
-function evaluate(ctx, code) {
+function evaluate(ctx: WasmifyContext, code: string) {
   let response;
   try {
     response = invoke(ctx.instance, "w_0_1", [
       [1, ctx.handle],
       [2, code],
       [3, "(driver)"],
-    ])[1];
+    ])[1] as Uint8Array;
   } catch (error) {
     if (error instanceof ResponseLimitError)
       throw new ExecutionLimitError("Result limit exceeded");
@@ -66,7 +68,10 @@ function evaluate(ctx, code) {
 
 // ruby-wasm returns the inspected string. Base64 avoids Ruby-specific
 // string escapes and keeps the request separate from executable source.
-function execute(ctx, { code, envVars = {}, cwd, direct = false }) {
+function execute(
+  ctx: WasmifyContext,
+  { code, envVars = {}, cwd, direct = false }: Payload,
+) {
   const input = Array.from(
     new TextEncoder().encode(JSON.stringify({ code, envVars, cwd, direct })),
     (b) => b.toString(16).padStart(2, "0"),
@@ -89,7 +94,7 @@ export const rubyDriver = {
   sessionBoot: boot,
   evaluate,
   sessionExecute: execute,
-  runOnce(ctx, payload) {
+  runOnce(ctx: WasmifyContext, payload: Payload) {
     evaluate(ctx, boot);
     return execute(ctx, payload);
   },

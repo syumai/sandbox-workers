@@ -1,3 +1,5 @@
+import type { WasmifyContext } from "@sandbox-engines/core/wasmify";
+import type { Payload } from "../../shared/result.js";
 // The Python-specific half of the wasmify embedded interpreter: driver
 // scripts, envelope parsing, and the `WasmifyDriver` object
 // `@sandbox-workers/interpreter/wasmify`'s runWasmify/bootWasmifySession/
@@ -6,8 +8,8 @@
 import { invoke } from "@sandbox-engines/core/protobuf";
 
 const encoder = new TextEncoder();
-const decode = (bytes) => new TextDecoder().decode(bytes);
-const hex = (value) =>
+const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
+const hex = (value: unknown) =>
   Array.from(encoder.encode(JSON.stringify(value ?? null)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
@@ -114,11 +116,16 @@ def __sandbox_session_execute(src_hex, cwd_hex, env_hex, direct=False):
 // python-wasm v0.3.0 py_eval (py.h) returns a typed binary envelope.
 // Our driver returns only strings or None. Guest exceptions are caught in
 // Python and serialized into the same JSON result as successful executions.
-function evaluatePythonRaw(instance, handle, host, code) {
+function evaluatePythonRaw(
+  instance: WebAssembly.Instance,
+  handle: bigint,
+  host: WasmifyContext["host"],
+  code: string,
+) {
   const bytes = invoke(instance, "w_0_10", [
     [1, handle],
     [2, code],
-  ])[1];
+  ])[1] as Uint8Array;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
   function string() {
@@ -151,10 +158,13 @@ function evaluatePythonRaw(instance, handle, host, code) {
 export const pythonDriver = {
   initMethod: "w_0_20",
   sessionBoot: PYTHON_SESSION_BOOT,
-  evaluate(ctx, code) {
+  evaluate(ctx: WasmifyContext, code: string) {
     return evaluatePythonRaw(ctx.instance, ctx.handle, ctx.host, code);
   },
-  sessionExecute(ctx, { code, cwd, envVars, direct = false }) {
+  sessionExecute(
+    ctx: WasmifyContext,
+    { code, cwd, envVars, direct = false }: Payload,
+  ) {
     const result = evaluatePythonRaw(
       ctx.instance,
       ctx.handle,
@@ -171,7 +181,7 @@ export const pythonDriver = {
   // envVars is not read here: it's already visible to the guest as
   // os.environ, set up by createWasi() from payload.envVars before this
   // driver ever runs (see runWasmify in @sandbox-workers/interpreter/wasmify).
-  runOnce(ctx, { code }) {
+  runOnce(ctx: WasmifyContext, { code }: Payload) {
     const result = evaluatePythonRaw(
       ctx.instance,
       ctx.handle,
@@ -202,7 +212,7 @@ export const pythonDriver = {
   // `importlib.invalidate_caches()`, which needs a first-time `import
   // importlib` and was measured to blow the fuel budget on this heavily
   // tick-instrumented engine (see the note on the `traceback` module above).
-  afterRestore(ctx) {
+  afterRestore(ctx: WasmifyContext) {
     evaluatePythonRaw(
       ctx.instance,
       ctx.handle,

@@ -1,10 +1,20 @@
-import { createJavaScriptSession } from "./engine.mjs";
+import type {
+  SandboxOptions,
+  ExecutionLimits,
+  SandboxEvaluator,
+} from "@sandbox-engines/core";
+import { createJavaScriptSession } from "./engine.js";
 import { ExecutionLimitError } from "@sandbox-engines/core";
-import { evaluation, checkOptions } from "../../shared/result.mjs";
+import { evaluation, checkOptions } from "../../shared/result.js";
 
 export { definition } from "./definition.js";
 
-export function instantiate(module, _archive, options, limits) {
+export function instantiate(
+  module: WebAssembly.Module,
+  _archive: ArrayBuffer | Uint8Array | null,
+  options: SandboxOptions,
+  limits: ExecutionLimits,
+): SandboxEvaluator {
   checkOptions(options);
   const session = createJavaScriptSession(module, {}, limits);
   const envVars = { ...options.env };

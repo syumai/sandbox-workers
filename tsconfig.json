@@ -17,6 +17,12 @@
   "exclude": ["tests/fixtures/**/*.config.ts", "tests/fixtures/**/.cloudflare"],
   "include": [
     "packages/types/**/*.d.ts",
+    "packages/engines/javascript/src/*.ts",
+    "packages/engines/python/src/*.ts",
+    "packages/engines/ruby/src/*.ts",
+    "packages/engines/php/src/*.ts",
+    "packages/engines/perl/src/*.ts",
+    "packages/engines/shared/*.ts",
     "apps/playground/workers/*/worker.ts",
     "packages/workers/javascript/src/**/*.ts",
     "packages/workers/python/src/**/*.ts",

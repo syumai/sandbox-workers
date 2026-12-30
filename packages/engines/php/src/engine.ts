@@ -1,10 +1,17 @@
+import type { ExecutionLimits } from "@sandbox-engines/core";
+import type { MessageField } from "@sandbox-engines/core/protobuf";
+import type { WasmifyContext } from "@sandbox-engines/core/wasmify";
+import type { Payload } from "../../shared/result.js";
 import { openWasmifySession } from "@sandbox-engines/core/wasmify";
-import { WorkspaceDirectory } from "@sandbox-engines/core/files";
+import { WorkspaceDirectory, WorkspaceFile } from "@sandbox-engines/core/files";
 import { ExecutionLimitError } from "@sandbox-engines/core/wasi";
 import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
-import { boot, driver, scriptHelper } from "./driver.mjs";
+import { boot, driver, scriptHelper } from "./driver.js";
 
-function stop(message) {
+type PHPLimits = Pick<ExecutionLimits, "fuel"> &
+  Partial<Pick<ExecutionLimits, "outputBytes" | "outputChunks">>;
+
+function stop(message: string): never {
   throw new ExecutionLimitError(message);
 }
 
@@ -13,20 +20,21 @@ function stop(message) {
 function temporaryDirectory() {
   let entries = 0,
     bytes = 0;
-  function limitDirectory(dir) {
+  function limitDirectory(dir: WorkspaceDirectory) {
     const create = dir.create_entry_for_path.bind(dir);
     dir.create_entry_for_path = (path, isDir) => {
       const result = create(path, isDir);
       if (result.entry) {
         if (++entries > 512) stop("Filesystem limit exceeded");
-        if (isDir) limitDirectory(result.entry);
-        else limitFile(result.entry);
+        if (result.entry instanceof WorkspaceDirectory)
+          limitDirectory(result.entry);
+        else if (result.entry instanceof WorkspaceFile) limitFile(result.entry);
       }
       return result;
     };
     return dir;
   }
-  function limitFile(file) {
+  function limitFile(file: WorkspaceFile) {
     const open = file.path_open.bind(file);
     file.path_open = (...args) => {
       const result = open(...args);
@@ -55,13 +63,17 @@ function temporaryDirectory() {
 
 // php-wasm's Wasmify service exposes php_new, php_eval and php_close.
 // Only successful evaluations and parse errors leave the handle usable.
-function call(ctx, source, expectResult = false) {
+function call(ctx: WasmifyContext, source?: string, expectResult = false) {
   const closing = source === undefined;
-  const fields = [[1, ctx.handle]];
+  const fields: MessageField[] = [[1, ctx.handle]];
   if (!closing) fields.push([2, source]);
   let response;
   try {
-    response = invoke(ctx.instance, closing ? "w_0_0" : "w_0_1", fields)[1];
+    response = invoke(
+      ctx.instance,
+      closing ? "w_0_0" : "w_0_1",
+      fields,
+    )[1] as Uint8Array;
   } catch (error) {
     if (error instanceof ResponseLimitError) stop("Output limit exceeded");
     throw error;
@@ -105,13 +117,13 @@ function call(ctx, source, expectResult = false) {
   return JSON.parse(decoder.decode(json));
 }
 
-function evaluate(ctx, source) {
+function evaluate(ctx: WasmifyContext, source: string) {
   const { error } = call(ctx, source);
   if (error) throw new Error(error.message);
   return "";
 }
 
-function execute(ctx, payload) {
+function execute(ctx: WasmifyContext, payload: Payload) {
   const result = call(ctx, driver(payload), true);
   if (payload.once && !ctx.invalid) {
     const end = call(ctx);
@@ -144,12 +156,12 @@ export const phpDriver = {
   sessionBoot: boot("/workspace"),
   evaluate,
   sessionExecute: execute,
-  afterRestore(ctx) {
+  afterRestore(ctx: WasmifyContext) {
     evaluate(ctx, scriptHelper);
   },
 };
 
-export function createPHP(module, limits) {
+export function createPHP(module: WebAssembly.Module, limits: PHPLimits) {
   const tmp = temporaryDirectory();
   const session = openWasmifySession(
     module,
@@ -163,7 +175,7 @@ export function createPHP(module, limits) {
       outputChunks: limits.outputChunks,
     },
   );
-  return (payload) => {
+  return (payload: Payload) => {
     tmp.reset();
     const { results, error } = session.execute(
       { ...payload, outputChunks: limits.outputChunks },
@@ -181,6 +193,10 @@ export function createPHP(module, limits) {
   };
 }
 
-export function runPHP(module, payload, limits) {
+export function runPHP(
+  module: WebAssembly.Module,
+  payload: Payload,
+  limits: PHPLimits,
+) {
   return createPHP(module, limits)({ ...payload, once: true });
 }

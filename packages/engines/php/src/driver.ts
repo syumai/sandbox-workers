@@ -1,4 +1,5 @@
-function hex(code) {
+import type { Payload } from "../../shared/result.js";
+function hex(code: string) {
   return Array.from(new TextEncoder().encode(code), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
@@ -68,7 +69,7 @@ function sandbox_script_v2($source) {
 
 // Install helpers once per interpreter. Evaluate at top level so PHP owns
 // the variables, references and declarations across cells.
-export function boot(path) {
+export function boot(path: string) {
   return String.raw`
 ini_set('open_basedir', '${path}');
 ini_set('memory_limit', '48M');
@@ -94,7 +95,7 @@ function sandbox_result($fields) {
 `;
 }
 
-export function driver({ code, cwd = "", envVars = {} }) {
+export function driver({ code, cwd = "", envVars = {} }: Payload) {
   // JSON escapes NUL. The last NUL separates binary stdout from the result.
   return String.raw`
 try {

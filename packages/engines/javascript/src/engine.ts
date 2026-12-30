@@ -1,3 +1,5 @@
+import type { SnapshotSource } from "@sandbox-engines/core/wasmify";
+import type { Payload } from "../../shared/result.js";
 import {
   createWasi,
   ExecutionLimitError,
@@ -9,8 +11,8 @@ import {
   javascriptPrelude,
   javascriptSessionPrelude,
   javascriptFsFacade,
-} from "./prelude.mjs";
-import { transformForAsyncExecution, transformForRepl } from "./transform.mjs";
+} from "./prelude.js";
+import { transformForAsyncExecution, transformForRepl } from "./transform.js";
 import { WorkspaceError } from "@sandbox-engines/core";
 
 const encoder = new TextEncoder();
@@ -32,6 +34,46 @@ const JS_INTERRUPT_BITS_VALUE = "w_0_23";
 
 const INTERRUPTED_ERROR = "JS execution interrupted";
 
+type Interrupt = { addr: number; bitsAddr: number; bits: number };
+type Instance = WebAssembly.Instance & {
+  exports: { memory: WebAssembly.Memory; wasm_init(): void };
+};
+type Reply = { tag: string; payload: Uint8Array };
+type HostArgs = unknown[];
+type Handler = (args: HostArgs, thisId: number) => Reply;
+type Encoding = { encoding: "utf-8" | "base64" };
+interface SessionWorkspace {
+  root: Parameters<typeof createWasi>[4];
+  disabled: boolean;
+  read(path: string, cwd: string, options: Encoding): { content: string };
+  write(path: string, cwd: string, content: string, options: Encoding): void;
+  list(
+    path: string,
+    cwd: string,
+  ): { entries: { path: string; type: string }[] };
+  mkdir(path: string, cwd: string, options: { recursive: boolean }): void;
+  delete(
+    path: string,
+    cwd: string,
+    options: { recursive: boolean; force: boolean },
+  ): void;
+  rename(from: string, to: string, cwd: string): void;
+  exists(path: string, cwd: string): { exists: boolean };
+  stat(path: string, cwd: string): { type: string };
+  normalize(path: string, cwd: string): { absolute: string };
+  moduleSource(
+    specifier: string,
+    referrer: string,
+  ): { ok: boolean; source?: Uint8Array };
+}
+type ChangeCwd = (cwd: string) => void;
+interface SessionOptions {
+  workspace?: SessionWorkspace;
+  cwd?: string;
+  onCwdChange?: ChangeCwd;
+}
+type Snapshot = SnapshotSource & { extra: Record<string, unknown> };
+
 // Wasm-level fuel meter for the JS engine. Unlike the generic budget() in
 // @sandbox-workers/interpreter/wasi (which throws the instant fuel runs
 // out), this meter cannot throw as soon as it hits zero: SpiderMonkey's
@@ -42,10 +84,10 @@ const INTERRUPTED_ERROR = "JS execution interrupted";
 // ExecutionLimitError only if ticking continues for another full budget past
 // zero, covering the case where the interrupt is never observed (e.g. a long
 // single non-looping host call) so a request can never run forever.
-function createMeter(fuel) {
+function createMeter(fuel: number) {
   let limit = fuel;
   let remaining = fuel;
-  let armed = null;
+  let armed: (Interrupt & { memory: WebAssembly.Memory }) | null = null;
   let interrupted = false;
   return {
     tick() {
@@ -73,18 +115,23 @@ function createMeter(fuel) {
         // session Durable Object) treat this like a trap: drop the instance,
         // never snapshot it.
         const error = new ExecutionLimitError("Execution fuel exhausted");
-        error.trap = true;
+        Object.assign(error, { trap: true });
         throw error;
       }
     },
-    arm(memory, addr, bitsAddr, bits) {
+    arm(
+      memory: WebAssembly.Memory,
+      addr: number,
+      bitsAddr: number,
+      bits: number,
+    ) {
       armed = { memory, addr, bitsAddr, bits };
     },
     // Sessions reuse one instance across many executions: reset the budget
     // (and clear any interrupt request left armed by a PRIOR execution) at
     // the start of each one, so a fuel exhaustion in call N doesn't bleed
     // into call N+1.
-    reset(newFuel) {
+    reset(newFuel: number) {
       limit = newFuel;
       remaining = newFuel;
       interrupted = false;
@@ -102,7 +149,7 @@ function createMeter(fuel) {
     interrupted() {
       return interrupted;
     },
-    usage(memory) {
+    usage(memory: WebAssembly.Memory) {
       return {
         fuelConsumed: limit - remaining,
         fuelLimit: limit,
@@ -112,11 +159,18 @@ function createMeter(fuel) {
   };
 }
 
-function jsGlobal(instance, handle) {
-  return invoke(instance, JS_GLOBAL, [[1, handle]])[1];
+function jsGlobal(instance: Instance, handle: bigint) {
+  return invoke(instance, JS_GLOBAL, [[1, handle]])[1] as bigint;
 }
 
-function defineHostFunction(instance, handle, globalHandle, name, key, nargs) {
+function defineHostFunction(
+  instance: Instance,
+  handle: bigint,
+  globalHandle: bigint,
+  name: string,
+  key: string,
+  nargs: number,
+) {
   const nameBytes = encoder.encode(name);
   const keyBytes = encoder.encode(key);
   const raw = invoke(instance, JS_DEFINE_FUNCTION, [
@@ -128,7 +182,7 @@ function defineHostFunction(instance, handle, globalHandle, name, key, nargs) {
     [6, keyBytes.length],
     [7, nargs],
   ])[1];
-  const envelope = JSON.parse(decoder.decode(raw));
+  const envelope = JSON.parse(decoder.decode(raw as Uint8Array));
   if (!envelope.ok)
     throw new Error(`js_define_function(${name}) failed: ${envelope.error}`);
 }
@@ -143,9 +197,12 @@ function defineHostFunction(instance, handle, globalHandle, name, key, nargs) {
 // instance — the fs facade upgrades it to a real Error with .code), 'E' +
 // a raw message is thrown as a JS Error. The module loader's raw-bytes reply
 // is just another {tag: "R", payload: <raw source bytes>}.
-function makeHostBridge(getInstance, handlers) {
-  let pending = null;
-  function decodeArg(encoding) {
+function makeHostBridge(
+  getInstance: () => Instance,
+  handlers: Map<string, Handler>,
+) {
+  let pending: Uint8Array | null = null;
+  function decodeArg(encoding: { k: string; v: unknown }) {
     switch (encoding.k) {
       case "string":
       case "number":
@@ -160,7 +217,16 @@ function makeHostBridge(getInstance, handlers) {
     }
   }
   return {
-    go_host_call(keyPtr, keyLen, argsPtr, argsLen, thisId, outPtr, outCap) {
+    go_host_call(
+      this: void,
+      keyPtr: number,
+      keyLen: number,
+      argsPtr: number,
+      argsLen: number,
+      thisId: number,
+      outPtr: number,
+      outCap: number,
+    ) {
       const instance = getInstance();
       const mem = new Uint8Array(instance.exports.memory.buffer);
       const key = decoder.decode(mem.subarray(keyPtr, keyPtr + keyLen));
@@ -181,7 +247,9 @@ function makeHostBridge(getInstance, handlers) {
       } catch (error) {
         reply = {
           tag: "E",
-          payload: encoder.encode(String(error?.message ?? error)),
+          payload: encoder.encode(
+            String(error instanceof Error ? error.message : error),
+          ),
         };
       }
       const tagByte = reply.tag.charCodeAt(0);
@@ -198,7 +266,7 @@ function makeHostBridge(getInstance, handlers) {
       }
       return total;
     },
-    go_host_result(outPtr) {
+    go_host_result(this: void, outPtr: number) {
       if (!pending) return;
       new Uint8Array(getInstance().exports.memory.buffer).set(pending, outPtr);
       pending = null;
@@ -206,7 +274,7 @@ function makeHostBridge(getInstance, handlers) {
   };
 }
 
-const jsonReply = (tag, value) => ({
+const jsonReply = (tag: string, value: unknown) => ({
   tag,
   payload: encoder.encode(JSON.stringify({ k: "json", v: value })),
 });
@@ -215,23 +283,33 @@ const jsonReply = (tag, value) => ({
 // `getCwd`/`setCwd` close over the session's mutable cwd (the single source
 // of truth; process.cwd() always reads it live, so it can never drift from
 // what fs paths resolve relative to).
-function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
-  const wrap = (fn) => (args) => {
-    try {
-      return jsonReply("R", fn(args) ?? null);
-    } catch (error) {
-      const isWorkspaceError = error instanceof WorkspaceError;
-      return jsonReply("T", {
-        name: isWorkspaceError ? "Error" : String(error?.name ?? "Error"),
-        message: String(error?.message ?? error),
-        code: isWorkspaceError ? error.code : undefined,
-      });
-    }
-  };
-  return new Map([
+function makeSessionHandlers(
+  workspace: SessionWorkspace | null,
+  getCwd: () => string,
+  setCwd: ChangeCwd,
+  onCwdChange: ChangeCwd | undefined,
+) {
+  if (!workspace) return new Map<string, Handler>();
+  const wrap =
+    <Args extends unknown[]>(fn: (args: Args) => unknown): Handler =>
+    (args) => {
+      try {
+        return jsonReply("R", fn(args as Args) ?? null);
+      } catch (error) {
+        const isWorkspaceError = error instanceof WorkspaceError;
+        return jsonReply("T", {
+          name: isWorkspaceError
+            ? "Error"
+            : String(error instanceof Error ? error.name : "Error"),
+          message: String(error instanceof Error ? error.message : error),
+          code: isWorkspaceError ? error.code : undefined,
+        });
+      }
+    };
+  return new Map<string, Handler>([
     [
       "fs.readFileSync",
-      wrap(([path, encoding]) => {
+      wrap<[string, string]>(([path, encoding]) => {
         const wantsText = encoding === "utf8" || encoding === "utf-8";
         const result = workspace.read(path, getCwd(), {
           encoding: wantsText ? "utf-8" : "base64",
@@ -243,7 +321,7 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
     ],
     [
       "fs.writeFileSync",
-      wrap(([path, encoding, content]) => {
+      wrap<[string, string, string]>(([path, encoding, content]) => {
         workspace.write(path, getCwd(), content, {
           encoding: encoding === "utf8" ? "utf-8" : "base64",
         });
@@ -251,7 +329,7 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
     ],
     [
       "fs.readdirSync",
-      wrap(([path]) => {
+      wrap<[string]>(([path]) => {
         const { entries } = workspace.list(path, getCwd());
         return entries.map((entry) => ({
           name: entry.path.split("/").at(-1),
@@ -261,13 +339,13 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
     ],
     [
       "fs.mkdirSync",
-      wrap(([path, recursive]) => {
+      wrap<[string, boolean]>(([path, recursive]) => {
         workspace.mkdir(path, getCwd(), { recursive: !!recursive });
       }),
     ],
     [
       "fs.rmSync",
-      wrap(([path, recursive, force]) => {
+      wrap<[string, boolean, boolean]>(([path, recursive, force]) => {
         workspace.delete(path, getCwd(), {
           recursive: !!recursive,
           force: !!force,
@@ -276,19 +354,19 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
     ],
     [
       "fs.renameSync",
-      wrap(([from, to]) => {
+      wrap<[string, string]>(([from, to]) => {
         workspace.rename(from, to, getCwd());
       }),
     ],
     [
       "fs.existsSync",
-      wrap(([path]) => workspace.exists(path, getCwd()).exists),
+      wrap<[string]>(([path]) => workspace.exists(path, getCwd()).exists),
     ],
-    ["fs.statSync", wrap(([path]) => workspace.stat(path, getCwd()))],
+    ["fs.statSync", wrap<[string]>(([path]) => workspace.stat(path, getCwd()))],
     ["process.cwd", wrap(() => getCwd())],
     [
       "process.chdir",
-      wrap(([path]) => {
+      wrap<[string]>(([path]) => {
         const info = workspace.stat(path, getCwd());
         if (info.type !== "directory")
           throw new WorkspaceError("ENOTDIR", `Not a directory: ${path}`);
@@ -300,8 +378,10 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
     [
       "\0module-load",
       ([specifier, referrer]) => {
+        if (typeof specifier !== "string" || typeof referrer !== "string")
+          throw new TypeError("Invalid module request");
         const result = workspace.moduleSource(specifier, referrer);
-        if (!result.ok)
+        if (!result.ok || !result.source)
           return {
             tag: "E",
             payload: encoder.encode(`module not registered: ${specifier}`),
@@ -312,7 +392,7 @@ function makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange) {
   ]);
 }
 
-const HOST_FUNCTIONS = [
+const HOST_FUNCTIONS: [string, string, number][] = [
   ["__sandbox_fs_readFileSync", "fs.readFileSync", 2],
   ["__sandbox_fs_writeFileSync", "fs.writeFileSync", 3],
   ["__sandbox_fs_readdirSync", "fs.readdirSync", 1],
@@ -331,7 +411,7 @@ const HOST_FUNCTIONS = [
 // needed for REPL mode: user code is handed to js_eval directly (not through
 // __sandbox.execute()'s own try/catch), so a synchronous throw surfaces
 // through js_eval's own ok/error fields instead of our JSON envelope.
-function parseEngineError(text) {
+function parseEngineError(text: unknown) {
   const lines = String(text).split("\n");
   const first = lines[0] ?? String(text);
   const match = /^(\S+): ([\s\S]*)$/.exec(first);
@@ -342,11 +422,11 @@ function parseEngineError(text) {
   };
 }
 
-function randomGetOverride(getInstance) {
+function randomGetOverride(getInstance: () => Instance) {
   // See the comment on this override in runJavaScript: memory is shared, so
   // crypto.getRandomValues() must fill a plain scratch buffer and be copied
   // in, rather than being handed a shared-memory view directly.
-  return (ptr, len) => {
+  return (ptr: number, len: number) => {
     const memory = new Uint8Array(getInstance().exports.memory.buffer);
     for (let offset = 0; offset < len;) {
       const chunk = Math.min(65536, len - offset);
@@ -359,34 +439,38 @@ function randomGetOverride(getInstance) {
   };
 }
 
-function jsEval(instance, handle, src) {
+function jsEval(instance: Instance, handle: bigint, src: string) {
   const bytes = encoder.encode(src);
   const raw = invoke(instance, JS_EVAL, [
     [1, handle],
     [2, src],
     [3, bytes.length],
   ])[1];
-  return JSON.parse(decoder.decode(raw));
+  return JSON.parse(decoder.decode(raw as Uint8Array));
 }
 
 // Decode a js.h "value encoding" JSON string. Only strings and undefined are ever
 // read here: __sandbox.execute()/take() only ever hand back a JSON string (or
 // undefined, when the guest's async body never settled).
-function decodeValueEncoding(field) {
+function decodeValueEncoding(field: string) {
   const encoding = JSON.parse(field);
   if (encoding.k === "undefined") return undefined;
   if (encoding.k === "string") return encoding.v;
   throw new Error(`Unexpected __sandbox value encoding: ${encoding.k}`);
 }
 
-function checkInterrupted(envelope) {
+function checkInterrupted(envelope: { ok: boolean; error?: string }) {
   if (envelope.ok) return;
   if (envelope.error === INTERRUPTED_ERROR)
     throw new ExecutionLimitError("Execution fuel exhausted");
   throw new Error(`JavaScript engine error: ${envelope.error}`);
 }
 
-export function runJavaScript(module, payload, limits) {
+export function runJavaScript(
+  module: WebAssembly.Module,
+  payload: Payload,
+  limits: { fuel: number },
+) {
   const fuel = limits.fuel;
   const meter = createMeter(fuel);
   const host = createWasi(module, null, meter);
@@ -408,8 +492,11 @@ export function runJavaScript(module, payload, limits) {
   // this override every random_get call would go through Math.random() instead of
   // real entropy. Fill a plain (non-shared) scratch buffer with crypto randomness
   // and copy it into the shared memory instead.
-  let instance;
-  host.imports.wasi_snapshot_preview1.random_get = (ptr, len) => {
+  let instance: Instance;
+  host.imports.wasi_snapshot_preview1.random_get = (
+    ptr: number,
+    len: number,
+  ) => {
     const memory = new Uint8Array(instance.exports.memory.buffer);
     for (let offset = 0; offset < len;) {
       const chunk = Math.min(65536, len - offset);
@@ -421,7 +508,7 @@ export function runJavaScript(module, payload, limits) {
     return 0;
   };
 
-  instance = new WebAssembly.Instance(module, host.imports);
+  instance = new WebAssembly.Instance(module, host.imports) as Instance;
   host.wasi.initialize(instance);
   instance.exports.wasm_init();
 
@@ -429,7 +516,8 @@ export function runJavaScript(module, payload, limits) {
     [1, MAX_HEAP_BYTES],
     [2, NATIVE_STACK_QUOTA_BYTES],
   ])[1];
-  if (!handle) throw new Error("JavaScript engine initialization failed");
+  if (typeof handle !== "bigint" || !handle)
+    throw new Error("JavaScript engine initialization failed");
 
   const addr = Number(invoke(instance, JS_INTERRUPT_ADDR, [[1, handle]])[1]);
   const bitsAddr = Number(
@@ -494,12 +582,12 @@ export function runJavaScript(module, payload, limits) {
 // bridge and random_get override close over a mutable box the caller fills
 // in right after `new WebAssembly.Instance(...)`.
 function createSessionHost(
-  module,
-  workspace,
-  getCwd,
-  setCwd,
-  onCwdChange,
-  fuel,
+  module: WebAssembly.Module,
+  workspace: SessionWorkspace | null,
+  getCwd: () => string,
+  setCwd: ChangeCwd,
+  onCwdChange: ChangeCwd | undefined,
+  fuel: number,
 ) {
   const meter = createMeter(fuel);
   const host = createWasi(module, null, meter, {}, workspace?.root ?? null, {
@@ -507,13 +595,16 @@ function createSessionHost(
   });
   (host.imports.wasi ??= {})["thread-spawn"] = () => -1;
 
-  const box = { instance: null };
-  const getInstance = () => box.instance;
+  const box: { instance?: Instance } = {};
+  const getInstance = () => {
+    if (!box.instance) throw new Error("Engine not initialized");
+    return box.instance;
+  };
   const handlers = makeSessionHandlers(workspace, getCwd, setCwd, onCwdChange);
   const bridge = makeHostBridge(getInstance, handlers);
   Object.assign((host.imports.env ??= {}), {
-    go_host_call: (...args) => bridge.go_host_call(...args),
-    go_host_result: (...args) => bridge.go_host_result(...args),
+    go_host_call: bridge.go_host_call,
+    go_host_result: bridge.go_host_result,
   });
   host.imports.wasi_snapshot_preview1.random_get =
     randomGetOverride(getInstance);
@@ -535,6 +626,14 @@ function buildSessionApi({
   host,
   getCwd,
   interrupt,
+}: {
+  instance: Instance;
+  handle: bigint;
+  meter: ReturnType<typeof createMeter>;
+  fuel: number;
+  host: ReturnType<typeof createWasi>;
+  getCwd: () => string;
+  interrupt: Interrupt;
 }) {
   let closed = false;
   // Set only by a trap (the hard fuel backstop in createMeter, tagged
@@ -577,7 +676,7 @@ function buildSessionApi({
         memory: instance.exports.memory,
       };
     },
-    execute(payload) {
+    execute(payload: Payload) {
       if (closed) throw new Error("This session instance has been closed");
       meter.reset(fuel);
       try {
@@ -627,13 +726,15 @@ function buildSessionApi({
         // (@sandbox-workers/interpreter's engine.ts), for the caller to treat
         // as a trap.
         if (!(error instanceof ExecutionLimitError)) throw error;
-        if (error.trap === true) invalid = true;
+        if ("trap" in error && error.trap === true) invalid = true;
         return {
           logs: { stdout: [], stderr: [] },
           results: [],
           error: {
             name: "ExecutionLimitError",
-            message: String(error?.message ?? error).slice(0, 2048),
+            message: String(
+              error instanceof Error ? error.message : error,
+            ).slice(0, 2048),
             traceback: [],
           },
           cwd: getCwd(),
@@ -647,12 +748,16 @@ function buildSessionApi({
 // execute() calls, and snapshottable to a Durable Object's `chunks` table via
 // .snapshot()/.canSnapshot() (see @sandbox-workers/interpreter/snapshot and
 // @sandbox-workers/interpreter's server.ts).
-export function createJavaScriptSession(module, options, limits) {
+export function createJavaScriptSession(
+  module: WebAssembly.Module,
+  options: SessionOptions,
+  limits: { fuel: number },
+) {
   const workspace = options.workspace ?? null;
   let cwd = options.cwd ?? "/workspace";
   const onCwdChange = options.onCwdChange;
   const getCwd = () => cwd;
-  const setCwd = (next) => {
+  const setCwd = (next: string) => {
     cwd = next;
   };
   const { host, meter, box } = createSessionHost(
@@ -664,7 +769,7 @@ export function createJavaScriptSession(module, options, limits) {
     limits.fuel,
   );
 
-  const instance = new WebAssembly.Instance(module, host.imports);
+  const instance = new WebAssembly.Instance(module, host.imports) as Instance;
   box.instance = instance;
   host.wasi.initialize(instance);
   instance.exports.wasm_init();
@@ -673,7 +778,8 @@ export function createJavaScriptSession(module, options, limits) {
     [1, MAX_HEAP_BYTES],
     [2, NATIVE_STACK_QUOTA_BYTES],
   ])[1];
-  if (!handle) throw new Error("JavaScript engine initialization failed");
+  if (typeof handle !== "bigint" || !handle)
+    throw new Error("JavaScript engine initialization failed");
 
   const addr = Number(invoke(instance, JS_INTERRUPT_ADDR, [[1, handle]])[1]);
   const bitsAddr = Number(
@@ -732,12 +838,17 @@ export function createJavaScriptSession(module, options, limits) {
 // undefined for a page with no row (meaning it was all-zero when the
 // snapshot was taken -- a freshly grown WebAssembly.Memory is already
 // zero-filled, so there is nothing to write).
-export function restoreJavaScriptSession(module, options, snapshot, limits) {
+export function restoreJavaScriptSession(
+  module: WebAssembly.Module,
+  options: SessionOptions,
+  snapshot: Snapshot,
+  limits: { fuel: number },
+) {
   const workspace = options.workspace ?? null;
   let cwd = options.cwd ?? "/workspace";
   const onCwdChange = options.onCwdChange;
   const getCwd = () => cwd;
-  const setCwd = (next) => {
+  const setCwd = (next: string) => {
     cwd = next;
   };
   const { host, meter, box } = createSessionHost(
@@ -749,16 +860,22 @@ export function restoreJavaScriptSession(module, options, snapshot, limits) {
     limits.fuel,
   );
 
-  const instance = new WebAssembly.Instance(module, host.imports);
+  const instance = new WebAssembly.Instance(module, host.imports) as Instance;
   box.instance = instance;
   host.wasi.inst = instance;
 
-  const { handle, extra, memoryPages, readPage: readSnapshotPage } = snapshot;
+  const { handle, extra, memoryPages } = snapshot;
+  if (
+    typeof extra.interruptAddr !== "number" ||
+    typeof extra.interruptBitsAddr !== "number" ||
+    typeof extra.interruptBits !== "number"
+  )
+    throw new Error("Invalid JavaScript snapshot");
   const currentPages = memoryPageCount(instance.exports.memory);
   if (memoryPages > currentPages)
     instance.exports.memory.grow(memoryPages - currentPages);
   for (let page = 0; page < memoryPages; page++) {
-    const data = readSnapshotPage(page);
+    const data = snapshot.readPage(page);
     if (data) writePage(instance.exports.memory, page, data);
   }
 
