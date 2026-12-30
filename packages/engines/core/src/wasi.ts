@@ -8,6 +8,7 @@
 // `WasiHost` it returns -- is fully typed.
 import {
   WASI,
+  type Inode,
   Fd,
   File,
   Directory,
@@ -155,6 +156,58 @@ export interface CreateWasiOptions {
   workspaceDisabled?: () => boolean;
 }
 
+type Archive = ArrayBuffer | Uint8Array;
+type LibraryEntry = { parts: string[]; data: Uint8Array };
+
+// Packaged archives are immutable. Let their loaders control cache lifetime.
+// Never cache File, Directory or fd objects, which are visible to the host.
+const libraries = new WeakMap<Archive, LibraryEntry[]>();
+
+function libraryEntries(archive: Archive): LibraryEntry[] {
+  const cached = libraries.get(archive);
+  if (cached) return cached;
+  const entries: LibraryEntry[] = [];
+  for (const [name, data] of Object.entries(
+    unzipSync(new Uint8Array(archive)),
+  )) {
+    if (name.endsWith("/")) continue;
+    const parts = name.split("/").filter(Boolean);
+    if (parts.includes("..")) throw new Error("Invalid archive path");
+    entries.push({ parts, data });
+  }
+  libraries.set(archive, entries);
+  return entries;
+}
+
+// The shim exposes mutable byte arrays even for read-only files. Materialize a
+// private copy on first access so each host pays only for modules it touches.
+function libraryFile(data: Uint8Array): File {
+  const file = new File([], { readonly: true });
+  let local: Uint8Array | undefined;
+  Object.defineProperty(file, "data", {
+    get: () => (local ??= new Uint8Array(data)),
+    set: (value: Uint8Array) => {
+      local = value;
+    },
+  });
+  return file;
+}
+
+function libraryFiles(archive: Archive | null): Map<string, Inode> {
+  const root = new Map<string, Inode>();
+  if (!archive) return root;
+  for (const { parts, data } of libraryEntries(archive)) {
+    let current = root;
+    for (const part of parts.slice(0, -1)) {
+      if (!current.has(part)) current.set(part, new Directory(new Map()));
+      current = (current.get(part) as Directory).contents;
+    }
+    current.set(parts.at(-1)!, libraryFile(data));
+  }
+  return root;
+}
+
+/** Reuse the same immutable archive object for repeated calls. */
 export function createWasi(
   module: WebAssembly.Module,
   archive: ArrayBuffer | Uint8Array | null,
@@ -180,34 +233,12 @@ export function createWasi(
       throw new ExecutionLimitError("Output limit exceeded");
     (level === "log" ? chunks.stdout : chunks.stderr).push(text);
   };
-  const root = new Map<string, Directory | File>();
-  if (archive) {
-    const entries = unzipSync(new Uint8Array(archive));
-    for (const [name, data] of Object.entries(entries)) {
-      if (name.endsWith("/")) continue;
-      const parts = name.split("/").filter(Boolean);
-      if (parts.some((p) => p === ".."))
-        throw new Error("Invalid archive path");
-      let current: Map<string, Directory | File> = root;
-      for (const part of parts.slice(0, -1)) {
-        if (!current.has(part)) current.set(part, new Directory(new Map()));
-        current = (current.get(part) as Directory).contents as Map<
-          string,
-          Directory | File
-        >;
-      }
-      current.set(parts.at(-1) as string, new File(data, { readonly: true }));
-    }
-  }
   // Fixed preopen order (/stdlib, /dev, then /workspace when present) is
   // part of the phase-2 snapshot contract: wasi-libc records preopen fd
   // numbers in linear memory, so the order must not change once a session
   // can restore a snapshot.
   const preopens = [
-    new PreopenDirectory(
-      "/stdlib",
-      root as unknown as Map<string, import("@bjorn3/browser_wasi_shim").Inode>,
-    ),
+    new PreopenDirectory("/stdlib", libraryFiles(archive)),
     new PreopenDirectory("/dev", new Map([["null", new NullFile()]])),
   ];
   const workspacePath = options.workspacePath ?? "/workspace";
