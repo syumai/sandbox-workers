@@ -13,6 +13,9 @@ allowBuilds:
   skills: false
 
 overrides:
+  # Older workerd warns when GC collects a forwarded RPC argument before
+  # the call returns. Remove once Miniflare includes cloudflare/workerd@bd6ea38fcc.
+  'workerd@1.20261217.1': '1.20261223.1'
   # Keep Blume's Markdown and React tooling within their peers' supported ranges.
   'blume@2.3.2>@astrojs/mdx': '~8.1.6'
   'blume@2.3.2>oxc-transform-react': '0.155.0'
