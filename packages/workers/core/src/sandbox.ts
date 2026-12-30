@@ -934,8 +934,8 @@ export class Sandbox {
 
     // `getFiles` is passed as an RPC argument to `client.executeInContext`;
     // Workers RPC turns it into a stub the interpreter can call back during
-    // this call (auto-disposed once the call returns), and that stub may
-    // itself be forwarded over RPC again (runtime Worker entrypoint ->
+    // this call. The runtime entrypoint disposes the callback after it has
+    // been forwarded over RPC again (runtime Worker entrypoint ->
     // Interpreter Durable Object) -- see docs/sandbox-1-0-design.md. It
     // reads the in-memory workspace directly (no Durable Object storage
     // touched) and is race-free: `Sandbox.fetch` serializes every request

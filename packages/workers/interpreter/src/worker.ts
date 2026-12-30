@@ -140,33 +140,39 @@ export abstract class InterpreterWorker<
     args: InterpreterExecuteArgs,
     getFiles: GetWorkspaceFiles,
   ): Promise<InterpreterExecuteRpcResult> {
-    if (!INTERPRETER_KEY_PATTERN.test(key)) {
-      const { status, body } = errorBody(
-        new ApiError(400, "Invalid interpreter key"),
-      );
-      return { ok: false, status, body };
+    try {
+      if (!INTERPRETER_KEY_PATTERN.test(key)) {
+        const { status, body } = errorBody(
+          new ApiError(400, "Invalid interpreter key"),
+        );
+        return { ok: false, status, body };
+      }
+      if (!this.engine.sessions) {
+        const { status, body } = errorBody(
+          new ApiError(
+            400,
+            `Code contexts are not supported for ${this.engine.language}`,
+          ),
+        );
+        return { ok: false, status, body };
+      }
+      if (!this.env.INTERPRETER) {
+        const { status, body } = errorBody(
+          new ApiError(400, NO_INTERPRETER_BINDING),
+        );
+        return { ok: false, status, body };
+      }
+      const stub = this.env.INTERPRETER.get(
+        this.env.INTERPRETER.idFromName(key),
+      ) as unknown as RuntimeBinding;
+      // Keep the callback live until the Interpreter has finished pulling files.
+      return await stub.executeInContext(key, args, getFiles);
+    } finally {
+      // The forwarding Worker owns the incoming RPC stub. Local callers
+      // can also pass a plain function without a disposer.
+      (getFiles as GetWorkspaceFiles & Partial<Disposable>)?.[
+        Symbol.dispose
+      ]?.();
     }
-    if (!this.engine.sessions) {
-      const { status, body } = errorBody(
-        new ApiError(
-          400,
-          `Code contexts are not supported for ${this.engine.language}`,
-        ),
-      );
-      return { ok: false, status, body };
-    }
-    if (!this.env.INTERPRETER) {
-      const { status, body } = errorBody(
-        new ApiError(400, NO_INTERPRETER_BINDING),
-      );
-      return { ok: false, status, body };
-    }
-    const stub = this.env.INTERPRETER.get(
-      this.env.INTERPRETER.idFromName(key),
-    ) as unknown as RuntimeBinding;
-    // Forwarded directly: a stub received over RPC (`getFiles`, from the
-    // `Sandbox` Durable Object) may be forwarded over RPC again to another
-    // Worker/Durable Object, per Cloudflare's RPC contract.
-    return stub.executeInContext(key, args, getFiles);
   }
 }
