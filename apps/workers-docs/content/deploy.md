@@ -25,6 +25,10 @@ Each button deploys one private engine Worker. Repeat for each language you need
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fruby)
 
+### PHP
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fphp)
+
 ## Complete the setup
 
 1. Connect your GitHub account in the Cloudflare setup flow.
@@ -45,7 +49,7 @@ Public and preview URLs remain disabled. There are no required secrets, database
 
 ## Availability
 
-Deploy buttons require a public GitHub or GitLab source repository. While this repository is private, the buttons and anonymous source downloads are unavailable. The templates must also be pushed to the referenced `main` branch before others can use them. The Cloudflare account creation and final deployment are completed by the person clicking the button.
+These buttons use the public `templates/<language>` directories on the `main` branch. Each build also needs anonymous access to the pinned source archive. The Cloudflare account creation and final deployment are completed by the person clicking the button.
 
 See Cloudflare's [Deploy button documentation](https://developers.cloudflare.com/workers/platform/deploy-buttons/) for the hosting flow and repository requirements.
 

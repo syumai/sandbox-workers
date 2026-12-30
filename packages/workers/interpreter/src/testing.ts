@@ -95,7 +95,7 @@ export function createTestState(options?: {
 
 // ---- runEngineConformance -------------------------------------------------
 //
-// A conformance suite an `Engine` author -- this repo's four language
+// A conformance suite an `Engine` author -- this repo's five language
 // packages and a third party -- runs against their own `Engine`. It drives a
 // real `InterpreterServer` (never `InterpreterWorker`/`InterpreterDurableObject`,
 // which import `cloudflare:workers` and so cannot run under plain Node) over

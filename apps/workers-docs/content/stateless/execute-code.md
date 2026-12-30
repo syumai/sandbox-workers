@@ -60,15 +60,17 @@ Only the key/value pairs passed in `envVars` are visible to the script; nothing 
 | Python     | `os.environ["NAME"]`   |
 | Perl       | `$ENV{NAME}`            |
 | Ruby       | `ENV["NAME"]`           |
+| PHP        | `getenv("NAME")`       |
 
 ## Use multiple runtimes
 
-Bind one Service Binding per runtime Worker. `runCode(binding, id)` takes the binding directly — the runtime is whichever Worker that binding targets, not something the client selects.
+Bind one Service Binding per runtime Worker. `runCode(binding, code)` takes the binding directly — the runtime is whichever Worker that binding targets, not something the client selects.
 
 ```ts
 // Import { bindings } from "cf/config" and add to worker.env in cloudflare.config.ts
 PYTHON: bindings.worker({ worker: "sandbox-python" }),
 RUBY: bindings.worker({ worker: "sandbox-ruby" }),
+PHP: bindings.worker({ worker: "sandbox-php" }),
 ```
 
 Deploy each target first, and use its actual name. A Service Binding targets a Worker in the same account. A package installation alone does not create a Worker or binding.

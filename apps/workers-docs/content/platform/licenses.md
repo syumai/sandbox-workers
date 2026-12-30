@@ -22,7 +22,7 @@ These projects produce the Wasm binaries this project ships; each package's `THI
 | JavaScript | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/javascript/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/javascript/THIRD_PARTY_NOTICES.md) |
 | Python     | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/python/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/python/THIRD_PARTY_NOTICES.md)         |
 | Perl       | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/perl/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/perl/THIRD_PARTY_NOTICES.md)             |
-| PHP | [License notices](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/php/THIRD_PARTY_NOTICES.md) |
+| PHP | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/php/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/php/THIRD_PARTY_NOTICES.md) |
 | Ruby       | [LICENSE](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/ruby/LICENSE) · [THIRD_PARTY_NOTICES.md](https://github.com/syumai/sandbox-workers/blob/main/packages/workers/ruby/THIRD_PARTY_NOTICES.md)             |
 
 ## Before using a runtime

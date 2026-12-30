@@ -1,6 +1,22 @@
-# sandbox-workers for PHP
+# @sandbox-workers/php
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fphp)
+
+The source template creates a private Worker. Choose a Workers Paid plan and add a Service Binding in your caller after deployment.
 
 PHP runtime using the prebuilt PHP 8.6.1 WASI module from [syumai/php-wasm](https://github.com/syumai/php-wasm). Each interpreter has up to 64 MiB of linear memory and 10 million fuel ticks. Public network access, host files, process creation, and Composer installs are unavailable.
+
+## Quick start
+
+```sh
+pnpm dlx @sandbox-workers/cli init php my-php
+cd my-php
+pnpm install
+pnpm run dry-run
+pnpm run deploy
+```
+
+## Call the Worker
 
 Bind the private Worker as PHP and call it from a Worker with the shared client.
 
