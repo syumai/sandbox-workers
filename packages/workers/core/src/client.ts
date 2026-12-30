@@ -1,10 +1,17 @@
+/// <reference lib="esnext.disposable" preserve="true" />
+
 import type {
   ExecutionError,
   ExecutionRequest,
   ExecutionResult,
   JsonValue,
 } from "./protocol.js";
-import { ErrorCode, SandboxError, createErrorFromResponse } from "./errors.js";
+import {
+  ContextNotFoundError,
+  ErrorCode,
+  SandboxError,
+  createErrorFromResponse,
+} from "./errors.js";
 import { InterpreterClient } from "./interpreter-client.js";
 
 /**
@@ -52,6 +59,9 @@ export interface CodeContext {
   readonly createdAt: Date;
   readonly lastUsed: Date;
 }
+
+/** A newly created context. Only `await using` opts in to automatic deletion. */
+export type CreatedCodeContext = CodeContext & AsyncDisposable;
 
 export interface OutputMessage {
   text: string;
@@ -209,7 +219,9 @@ export interface SandboxInfo {
 }
 
 export interface CodeInterpreter<B extends string = string> {
-  createCodeContext(options: CreateContextOptions<B>): Promise<CodeContext>;
+  createCodeContext(
+    options: CreateContextOptions<B>,
+  ): Promise<CreatedCodeContext>;
   listCodeContexts(): Promise<CodeContext[]>;
   deleteCodeContext(id: string): Promise<void>;
   runCode(code: string, options?: RunCodeOptions<B>): Promise<ExecutionResult>;
@@ -527,7 +539,9 @@ async function dispatchRunCodeCallbacks(
 class CodeInterpreterImpl implements CodeInterpreter {
   constructor(private readonly client: SandboxClientImpl) {}
 
-  async createCodeContext(options: CreateContextOptions): Promise<CodeContext> {
+  async createCodeContext(
+    options: CreateContextOptions,
+  ): Promise<CreatedCodeContext> {
     const envVars = withoutUndefined(options.envVars);
     const body = await this.client.request("/contexts", {
       method: "POST",
@@ -538,7 +552,23 @@ class CodeInterpreterImpl implements CodeInterpreter {
         ...(envVars !== undefined ? { envVars } : {}),
       }),
     });
-    return toCodeContext(body);
+    const context = toCodeContext(body);
+    const id = context.id;
+    let deletion: Promise<void> | undefined;
+    const remove = async () => {
+      if (this.client instanceof TemporarySandboxImpl && this.client.closed)
+        return;
+      try {
+        await this.deleteCodeContext(id);
+      } catch (error) {
+        // Manual deletion, invalidation and idle expiry also remove contexts.
+        if (!(error instanceof ContextNotFoundError)) throw error;
+      }
+    };
+    // Keep the handle out of serialized metadata and object spreads.
+    return Object.defineProperty(context, Symbol.asyncDispose, {
+      value: () => (deletion ??= remove()),
+    }) as CreatedCodeContext;
   }
 
   async listCodeContexts(): Promise<CodeContext[]> {
@@ -752,6 +782,46 @@ class SandboxClientImpl implements SandboxClient {
   async destroy(): Promise<void> {
     await this.request("/", { method: "DELETE" });
   }
+}
+
+/** A fresh sandbox whose lifetime is owned by this client. */
+export type TemporarySandbox<B extends string = string> = SandboxClient<B> &
+  AsyncDisposable;
+
+class TemporarySandboxImpl
+  extends SandboxClientImpl
+  implements TemporarySandbox
+{
+  private cleanup?: Promise<void>;
+
+  get closed() {
+    return this.cleanup !== undefined;
+  }
+
+  override async request(path: string, init: RequestInit = {}) {
+    if (this.closed) throw new Error("Temporary sandbox has been destroyed");
+    return super.request(path, init);
+  }
+
+  override destroy(): Promise<void> {
+    // Start the DELETE before closing this handle to further operations.
+    return (this.cleanup ??= super.destroy());
+  }
+
+  [Symbol.asyncDispose](): Promise<void> {
+    return this.destroy();
+  }
+}
+
+/**
+ * Use with `await using` to destroy all contexts and workspace files on exit.
+ * The generated ID keeps cleanup separate from caller-owned named sandboxes.
+ */
+export function createTemporarySandbox<Env = AnyEnv>(
+  namespace: SandboxNamespace,
+): TemporarySandbox<ServiceBindingName<Env>> {
+  assertNamespace(namespace);
+  return new TemporarySandboxImpl(namespace, crypto.randomUUID());
 }
 
 /**

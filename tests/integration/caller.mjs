@@ -106,4 +106,12 @@ check(
   "getInfo() after destroy() reports a fresh, empty sandbox",
 );
 
+check(
+  summary.scoped.afterContext === 0,
+  "await using removes only the created context",
+);
+check(
+  summary.scoped.fileAfterExit === false,
+  "await using destroys the temporary workspace",
+);
 console.log(`${checks} checks passed`);

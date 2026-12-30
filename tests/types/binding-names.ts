@@ -2,6 +2,7 @@
 // (docs/sandbox-1-0-design.md, "Typed client"). Never executed -- `pnpm
 // check` (`tsc --noEmit`) only type-checks this file; nothing here runs.
 import {
+  createTemporarySandbox,
   getSandbox,
   type AnyEnv,
   type CodeContext,
@@ -91,3 +92,23 @@ function acceptsUntyped(_sandbox: SandboxClient) {}
 // `binding?: string`, so this is allowed and does not need a
 // `@ts-expect-error`.
 acceptsUntyped(typedSandbox);
+
+export async function checkScopedResources() {
+  await using sandbox = createTemporarySandbox<Env>(ns);
+  await using context = await sandbox.interpreter.createCodeContext({
+    binding: "PYTHON",
+  });
+  await sandbox.interpreter.runCode("1", { context });
+  // @ts-expect-error Unknown binding on a temporary sandbox
+  await sandbox.interpreter.createCodeContext({ binding: "PYTHONN" });
+  const listed = (await sandbox.interpreter.listCodeContexts())[0];
+  type _Named = Expect<
+    Equal<typeof typedSandbox extends AsyncDisposable ? true : false, false>
+  >;
+  type _Listed = Expect<
+    Equal<typeof listed extends AsyncDisposable ? true : false, false>
+  >;
+  type _AsyncOnly = Expect<
+    Equal<typeof sandbox extends Disposable ? true : false, false>
+  >;
+}

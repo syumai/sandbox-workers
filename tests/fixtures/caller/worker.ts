@@ -5,6 +5,7 @@
 // sandbox's single /workspace. See docs/sandbox-1-0-design.md, "Model" and
 // "Typed client".
 import {
+  createTemporarySandbox,
   getSandbox,
   ContextNotFoundError,
   ValidationFailedError,
@@ -140,6 +141,36 @@ async function runScenario(sandbox: SandboxClient<ServiceBindingName<Env>>) {
   };
 }
 
+async function scopedResources(env: Env) {
+  let id: string;
+  let afterContext: number;
+  {
+    await using sandbox = createTemporarySandbox<Env>(env.Sandbox);
+    id = sandbox.id;
+    {
+      await using context = await sandbox.interpreter.createCodeContext({
+        binding: "JAVASCRIPT",
+      });
+      await sandbox.interpreter.runCode(
+        'fs.writeFileSync("/workspace/tmp", "ok")',
+        { context },
+      );
+    }
+    afterContext = (await sandbox.interpreter.listCodeContexts()).length;
+    if (!(await sandbox.exists("/workspace/tmp")).exists)
+      throw new Error("Missing shared file");
+  }
+  const fresh = getSandbox(env.Sandbox, id);
+  try {
+    return {
+      afterContext,
+      fileAfterExit: (await fresh.exists("/workspace/tmp")).exists,
+    };
+  } finally {
+    await fresh.destroy();
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -148,7 +179,7 @@ export default {
     const sandbox = getSandbox<Env>(env.Sandbox, id);
     try {
       const summary = await runScenario(sandbox);
-      return Response.json(summary);
+      return Response.json({ ...summary, scoped: await scopedResources(env) });
     } catch (error) {
       return Response.json(
         {

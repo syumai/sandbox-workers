@@ -62,6 +62,32 @@ await sandbox.getInfo();
 await sandbox.destroy();
 ```
 
+## Scoped cleanup
+
+Use `await using` inside an async function when you want cleanup on return or throw.
+
+```ts
+import { createTemporarySandbox, getSandbox } from "@sandbox-workers/core";
+
+async function scratch(env: Env) {
+  await using sandbox = createTemporarySandbox<Env>(env.Sandbox);
+  await sandbox.writeFile("/workspace/input.txt", "hello");
+  return await sandbox.interpreter.runCode("open('/workspace/input.txt').read()", {
+    binding: "PYTHON",
+  });
+}
+
+async function freshContext(env: Env) {
+  const sandbox = getSandbox<Env>(env.Sandbox, "user-42");
+  await using context = await sandbox.interpreter.createCodeContext({ binding: "PYTHON" });
+  return await sandbox.interpreter.runCode("1 + 1", { context });
+}
+```
+
+`scratch` owns a fresh sandbox with a random ID. Leaving the function destroys its files and contexts. `freshContext` deletes just its new context and keeps the named sandbox and its files. Use `const` for a context you want to keep. Named clients and contexts returned by `listCodeContexts()` have no disposal hook.
+
+## Stateless execution
+
 For a stateless, one-shot alternative with no code context and no files, use
 the free `runCode` against a runtime Worker's Service Binding directly:
 
@@ -103,7 +129,7 @@ const sandbox = getSandbox<Env>(env.Sandbox, "user-42", { normalizeId: true }); 
 sandbox.id;                                                                // string
 sandbox.interpreter;                                                      // CodeInterpreter
 
-await sandbox.interpreter.createCodeContext({ binding, cwd, envVars });    // Promise<CodeContext>
+await sandbox.interpreter.createCodeContext({ binding, cwd, envVars });    // Promise<CreatedCodeContext>
 await sandbox.interpreter.listCodeContexts();                             // Promise<CodeContext[]>
 await sandbox.interpreter.deleteCodeContext(ctx.id);                      // Promise<void>
 await sandbox.interpreter.runCode(code, {

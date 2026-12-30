@@ -16,7 +16,7 @@ All five runtimes support code contexts. Workers deployed with `--stateless` rep
 Create a new code context.
 
 ```ts
-await sandbox.interpreter.createCodeContext(options: CreateContextOptions): Promise<CodeContext>
+await sandbox.interpreter.createCodeContext(options: CreateContextOptions): Promise<CreatedCodeContext>
 ```
 
 **Parameters** (`CreateContextOptions`):
@@ -25,7 +25,7 @@ await sandbox.interpreter.createCodeContext(options: CreateContextOptions): Prom
 - `cwd` — the context's initial working directory. Defaults to `/workspace`.
 - `envVars` — environment variables layered onto executions in this context (`Record<string, string | undefined>`; a value of `undefined` is dropped, not sent).
 
-**Returns**: `Promise<CodeContext>` — see [Types](#types).
+**Returns**: `Promise<CreatedCodeContext>` — see [Types](#types).
 
 ```ts
 const ctx = await sandbox.interpreter.createCodeContext({
@@ -34,6 +34,20 @@ const ctx = await sandbox.interpreter.createCodeContext({
   envVars: { API_KEY: env.API_KEY },
 });
 ```
+
+To delete just this context at block exit, use `await using` inside an async function. This also works if execution throws.
+
+```ts
+{
+  await using context = await sandbox.interpreter.createCodeContext({
+    binding: "PYTHON",
+  });
+  await sandbox.interpreter.runCode("x = 42", { context });
+  await sandbox.interpreter.runCode("print(x)", { context });
+}
+```
+
+`CreatedCodeContext` is a `CodeContext & AsyncDisposable`. Its disposal hook awaits deletion by ID. If the context has already expired or been deleted, cleanup succeeds. Other errors propagate. Files in the shared workspace remain. Use `const` to keep the context across requests. Listed or serialized contexts contain metadata only.
 
 A sandbox holds at most 8 code contexts across all bindings, with one interpreter resident in memory per runtime Worker; the rest are restored from their stored snapshot on next use.
 

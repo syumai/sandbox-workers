@@ -720,6 +720,14 @@ export class Sandbox {
         return json({ success: true });
       }
 
+      // A late disposal after expiry or destroy must not recreate metadata.
+      const contextMatch = /^\/contexts\/([^/]+)$/.exec(path);
+      if (method === "DELETE" && contextMatch) {
+        await this.deleteContext(decodeURIComponent(contextMatch[1]));
+        await this.touchAlarm(this.ensureSandboxMeta(rawId));
+        return json({ success: true });
+      }
+
       const sandboxMeta = this.ensureSandboxMeta(rawId);
 
       if (method === "GET" && path === "/")
@@ -730,12 +738,6 @@ export class Sandbox {
         return await this.handleCreateContext(request, sandboxMeta);
       if (method === "GET" && path === "/contexts")
         return await this.handleListContexts(sandboxMeta);
-      const contextMatch = /^\/contexts\/([^/]+)$/.exec(path);
-      if (method === "DELETE" && contextMatch) {
-        await this.deleteContext(decodeURIComponent(contextMatch[1]));
-        await this.touchAlarm(sandboxMeta);
-        return json({ success: true });
-      }
       if (method === "POST" && path === "/env")
         return await this.handleSetEnv(request, sandboxMeta);
       if (method === "POST" && path === "/files")

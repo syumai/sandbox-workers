@@ -4,6 +4,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
+  createTemporarySandbox,
   getSandbox,
   runCode,
   validateSandboxId,
@@ -1034,4 +1035,113 @@ test("Operation exposes the SDK's dotted operation strings", () => {
     CODE_CONTEXT_CREATE: "code.context.create",
     CODE_CONTEXT_DELETE: "code.context.delete",
   });
+});
+
+test("await using cleans up created contexts before the temporary sandbox on throw", async () => {
+  const ns = makeNamespace(() =>
+    jsonResponse({ id: "c/1", createdAt: iso(), lastUsed: iso() }),
+  );
+  const failure = new Error("body");
+  await assert.rejects(
+    async () => {
+      await using sandbox = createTemporarySandbox(ns);
+      await using context = await sandbox.interpreter.createCodeContext({
+        binding: "PYTHON",
+      });
+      validateSandboxId(sandbox.id);
+      assert.equal(context.id, "c/1");
+      assert.equal(Symbol.asyncDispose in { ...context }, false);
+      assert.equal(Symbol.asyncDispose in structuredClone(context), false);
+      throw failure;
+    },
+    (error) => error === failure,
+  );
+  assert.deepEqual(
+    ns.calls.map((c) => [c.method, new URL(c.url).pathname]),
+    [
+      ["POST", "/contexts"],
+      ["DELETE", "/contexts/c%2F1"],
+      ["DELETE", "/"],
+    ],
+  );
+  assert.equal(new Set(ns.idFromNameCalls).size, 1);
+});
+
+test("existing sandbox and listed contexts are borrowed, new contexts can outlive their creator", async () => {
+  const row = { id: "a", createdAt: iso(), lastUsed: iso() };
+  const ns = makeNamespace((req) =>
+    jsonResponse(req.method === "GET" ? { contexts: [row] } : row),
+  );
+  const sandbox = getSandbox(ns, "saved");
+  const [existing] = await sandbox.interpreter.listCodeContexts();
+  assert.equal(Symbol.asyncDispose in sandbox, false);
+  assert.equal(Symbol.asyncDispose in existing, false);
+  const ctx = await sandbox.interpreter.createCodeContext({
+    binding: "PYTHON",
+  });
+  assert.equal(ns.calls.length, 2);
+  await Promise.all([ctx[Symbol.asyncDispose](), ctx[Symbol.asyncDispose]()]);
+  assert.equal(ns.calls.length, 3);
+  assert.equal(ns.calls[2].url, "https://sandbox.internal/contexts/a");
+});
+
+test("temporary sandbox cleanup runs once and prevents reuse", async () => {
+  const ns = makeNamespace(() => jsonResponse({ id: "ctx" }));
+  await using sandbox = createTemporarySandbox(ns);
+  await using other = createTemporarySandbox(ns);
+  assert.notEqual(sandbox.id, other.id);
+  await using ctx = await sandbox.interpreter.createCodeContext({
+    binding: "PYTHON",
+  });
+  await Promise.all([
+    sandbox.destroy(),
+    sandbox[Symbol.asyncDispose](),
+    ctx[Symbol.asyncDispose](),
+  ]);
+  await assert.rejects(sandbox.getInfo(), /destroyed/);
+  await assert.rejects(sandbox.interpreter.listCodeContexts(), /destroyed/);
+  assert.deepEqual(
+    ns.calls.map((c) => c.method),
+    ["POST", "DELETE"],
+  );
+});
+
+test("context disposal tolerates missing contexts but reports other failures", async () => {
+  for (const code of [
+    ErrorCode.CONTEXT_NOT_FOUND,
+    ErrorCode.VALIDATION_FAILED,
+  ]) {
+    const ns = makeNamespace((req) =>
+      req.method === "DELETE"
+        ? jsonResponse(errorResponseBody(code), { status: 400 })
+        : jsonResponse({ id: "test" }),
+    );
+    const sandbox = getSandbox(ns, "saved");
+    const ctx = await sandbox.interpreter.createCodeContext({
+      binding: "PYTHON",
+    });
+    if (code === ErrorCode.CONTEXT_NOT_FOUND) {
+      await ctx[Symbol.asyncDispose]();
+      await assert.rejects(
+        sandbox.interpreter.deleteCodeContext(ctx.id),
+        ContextNotFoundError,
+      );
+    } else
+      await assert.rejects(ctx[Symbol.asyncDispose](), ValidationFailedError);
+  }
+});
+
+test("failed temporary sandbox cleanup rejects the enclosing scope", async () => {
+  const failure = new Error("delete failed");
+  const ns = makeNamespace(() => {
+    throw failure;
+  });
+  await assert.rejects(
+    async () => {
+      await using _sandbox = createTemporarySandbox(ns);
+    },
+    (error) => error === failure,
+  );
+  assert.equal(ns.calls.length, 1);
+  assert.equal(ns.calls[0].method, "DELETE");
 });

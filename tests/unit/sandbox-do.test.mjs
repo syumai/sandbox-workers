@@ -986,3 +986,14 @@ test("SANDBOX_FILE_API set to any other value behaves as enabled", async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.success, true);
 });
+
+test("late context cleanup after destroy does not recreate sandbox metadata", async () => {
+  const { sandbox, db } = makeSandbox();
+  await call(sandbox, "GET", "/");
+  await call(sandbox, "DELETE", "/");
+  assert.equal(
+    (await call(sandbox, "DELETE", "/contexts/expired")).status,
+    404,
+  );
+  assert.deepEqual(db.prepare("SELECT * FROM meta").all(), []);
+});
