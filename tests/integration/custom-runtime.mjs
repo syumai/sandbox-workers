@@ -1,7 +1,7 @@
 // End-to-end test for a third-party runtime Worker built on
 // @sandbox-workers/interpreter (tests/fixtures/custom-runtime/runtime.ts, a
 // stateless-only "calc" engine -- no code in this repo's own build
-// pipeline) against a real `Vite dev` process: worker.ts is the caller
+// pipeline) against a real `cf dev` process: worker.ts is the caller
 // Worker, bound via a plain Service Binding (CALC) to the runtime Worker.
 // Mirrors tests/integration/stateless.mjs. See packages/workers/interpreter/README.md.
 //

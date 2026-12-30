@@ -1,5 +1,5 @@
 // End-to-end test for the typed @sandbox-workers/core client against a real
-// `Vite dev` process, using tests/fixtures/caller as the caller Worker
+// `cf dev` process, using tests/fixtures/caller as the caller Worker
 // (hosting its own Sandbox Durable Object) bound to two runtime Workers,
 // apps/playground/workers/javascript/cloudflare.config.ts (sandbox-engine-javascript, JAVASCRIPT) and
 // apps/playground/workers/python/cloudflare.config.ts (sandbox-engine-python, PYTHON). See

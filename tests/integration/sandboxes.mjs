@@ -1086,7 +1086,7 @@ console.log(`file API ${fileApi ? "enabled" : "disabled"} on ${base}`);
     code: "var snapped = 1; snapped",
   });
   assert.deepEqual(r1.results, [{ text: "1" }]);
-  // The runtime under test is a live `Vite dev` process, so the very
+  // The runtime under test is a live `cf dev` process, so the very
   // first execute() in a context takes the first snapshot synchronously
   // (canSnapshot() is true right after an ordinary top-level call) -- no
   // need to wait for anything async here.

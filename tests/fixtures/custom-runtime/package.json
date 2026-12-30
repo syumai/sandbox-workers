@@ -1,0 +1,13 @@
+{
+  "name": "@sandbox-workers/test-custom-runtime",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev -- --port 8800 --strictPort"
+  },
+  "devDependencies": {
+    "cf": "1.4.0",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "vite": "npm:vite@8.4.6"
+  }
+}

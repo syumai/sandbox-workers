@@ -467,6 +467,42 @@ importers:
 
   packages/workers/ruby: {}
 
+  tests/fixtures/caller:
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 2.2.3
+        version: 2.2.3(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261217.1)
+      cf:
+        specifier: 1.4.0
+        version: 1.4.0(@types/node@26.6.12)
+      vite:
+        specifier: npm:vite@8.4.6
+        version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+
+  tests/fixtures/custom-runtime:
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 2.2.3
+        version: 2.2.3(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261217.1)
+      cf:
+        specifier: 1.4.0
+        version: 1.4.0(@types/node@26.6.12)
+      vite:
+        specifier: npm:vite@8.4.6
+        version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+
+  tests/fixtures/stateless:
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 2.2.3
+        version: 2.2.3(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261217.1)
+      cf:
+        specifier: 1.4.0
+        version: 1.4.0(@types/node@26.6.12)
+      vite:
+        specifier: npm:vite@8.4.6
+        version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+
 packages:
 
   '@ai-sdk/gateway@4.0.180':

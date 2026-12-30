@@ -3,6 +3,7 @@ packages:
   - packages/engines/*
   - apps/*-docs
   - apps/playground/workers/*
+  - tests/fixtures/*
 
 allowBuilds:
   esbuild: true

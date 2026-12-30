@@ -1,18 +1,18 @@
 // End-to-end acceptance test for phase 2 (memory snapshots): a sandbox must
-// survive a Durable Object eviction across a full `Vite dev` process
+// survive a Durable Object eviction across a full `cf dev` process
 // restart, not just quick in-memory reuse. Unlike tests/integration/sandboxes.mjs (which
-// runs entirely against one `Vite dev` process and never exercises a
+// runs entirely against one `cf dev` process and never exercises a
 // restore from storage), this file is meant to be run TWICE against two
-// separate `Vite dev` processes that share the same local state:
+// separate `cf dev` processes that share the same local state:
 //
-//   PHASE=1 node tests/integration/sandboxes-restart.mjs   # while Vite dev #1 is up
-//   <stop Vite dev #1>
-//   <start Vite dev #2, same state directory>
-//   PHASE=2 node tests/integration/sandboxes-restart.mjs   # while Vite dev #2 is up
+//   PHASE=1 node tests/integration/sandboxes-restart.mjs   # while cf dev #1 is up
+//   <stop cf dev #1>
+//   <start cf dev #2, same state directory>
+//   PHASE=2 node tests/integration/sandboxes-restart.mjs   # while cf dev #2 is up
 //
 // PHASE=1 defines a variable, a function, and (for JavaScript and Python) a
 // class in one sandbox's default context per language, and writes a file.
-// PHASE=2 -- run against a brand-new Vite dev process, so every Sandbox
+// PHASE=2 -- run against a brand-new cf dev process, so every Sandbox
 // Durable Object instance's in-memory interpreter is gone -- checks that the
 // variable, the function, a class method call, and the file are all still
 // there, restored from the snapshot taken during PHASE=1.
@@ -194,11 +194,11 @@ if (phase === "1") {
   }
 
   console.log(
-    `PHASE 1 complete: ${checks} checks passed. Stop Vite dev, start a new instance, then run PHASE=2.`,
+    `PHASE 1 complete: ${checks} checks passed. Stop cf dev, start a new instance, then run PHASE=2.`,
   );
 } else {
   console.log(
-    `PHASE 2: verifying state survived a Vite dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
+    `PHASE 2: verifying state survived a cf dev restart in sandboxes ${JSON.stringify(ids)} against ${base}`,
   );
 
   const php = await execute("php", ids.php, { code: "inc($box)" });
@@ -263,6 +263,6 @@ if (phase === "1") {
   }
 
   console.log(
-    `PHASE 2 complete: ${checks} checks passed. Durable sandboxes survived a full Vite dev restart.`,
+    `PHASE 2 complete: ${checks} checks passed. Durable sandboxes survived a full cf dev restart.`,
   );
 }
