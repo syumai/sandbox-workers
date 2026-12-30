@@ -76,8 +76,27 @@ test("PHP: resource limits and recovery", () => {
   assert.deepEqual(run("6*7").results, [{ text: "42" }]);
 });
 
-test("PHP: mixed templates are rejected instead of silently truncating code", () => {
-  assert.equal(run("<?php echo 1; ?>HTML").error.name, "ParseError");
+test("PHP: templates render inline HTML and short echoes in a single evaluation", () => {
+  const r = run(
+    "<?php $n = 0; ?>世界<?php foreach ([1,2] as $x): ?><b><?= ++$n ?></b><?php endforeach; return $n;",
+  );
+  assert.deepEqual(r.logs.stdout, ["世界<b>1</b><b>2</b>"]);
+  assert.deepEqual(r.results, [{ text: "2" }]);
+  assert.deepEqual(run("<?= 6*7 ?>").logs.stdout, ["42"]);
+  assert.deepEqual(run('Hello <?= "world" ?>!').logs.stdout, ["Hello world!"]);
+  assert.deepEqual(run("<?php echo 1; ?>HTML").logs.stdout, ["1HTML"]);
+  assert.deepEqual(run('echo "<?= 42 ?>"; /* <?php */ 7').results, [
+    { text: "7" },
+  ]);
+});
+
+test("PHP: templates preserve syntax and runtime errors", () => {
+  const invalid = run("<p><?= 1 ?></p><?php echo ; ?>");
+  assert.equal(invalid.error.name, "ParseError");
+  assert.deepEqual(invalid.logs.stdout, []);
+  const failed = run('before<?php throw new Exception("oops"); ?>after');
+  assert.equal(failed.error.message, "oops");
+  assert.deepEqual(failed.logs.stdout, ["before"]);
 });
 test("PHP: memory exhaustion and sparse files are bounded", () => {
   assert.throws(() => run('str_repeat("x",60*1024*1024)'), /Memory limit/);
@@ -91,6 +110,12 @@ test("PHP: sample programs", () => {
     run(readFileSync("examples/php/" + name + ".php", "utf8"), env);
   assert.deepEqual(sample("hello", { NAME: "world" }).logs.stdout, [
     "Hello, world!",
+  ]);
+  assert.deepEqual(sample("template", { ITEMS: "A&B, <C>" }).logs.stdout, [
+    "<ul>",
+    "  <li>A&amp;B</li>",
+    "  <li>&lt;C&gt;</li>",
+    "</ul>",
   ]);
   assert.deepEqual(sample("words", { WORDS: "a,b,a" }).results, [
     { json: { a: 2, b: 1 } },

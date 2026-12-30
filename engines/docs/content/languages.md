@@ -73,7 +73,7 @@ console.log(result.value); // 29
 
 ## PHP
 
-Pass a PHP snippet without the opening tag. The published 0.2.2 package starts fresh for each evaluation. The implementation on `main` retains variables, functions, and classes. Check `php.stateful` before splitting a program across calls. An explicit `exit` or a fatal error ends the interpreter. Temporary files under `/tmp` last for one evaluation. The current build omits mbstring, SQLite, OpenSSL, and zip.
+Opening tags are optional for PHP snippets. On `main`, mixed HTML templates such as `<p><?= 6 * 7 ?></p>` write rendered HTML to `result.stdout`. The published 0.2.2 package starts fresh for each evaluation. The implementation on `main` retains variables, functions, and classes. Check `php.stateful` before splitting a program across calls. An explicit `exit` or a fatal error ends the interpreter. Temporary files under `/tmp` last for one evaluation. The current build omits mbstring, SQLite, OpenSSL, and zip.
 
 ```js
 import { createSandbox } from "@sandbox-engines/php";

@@ -1,7 +1,8 @@
 import { php } from "@codemirror/lang-php";
 import phpHello from "../examples/php/hello.php?raw";
 import phpWords from "../examples/php/words.php?raw";
-import { Compartment, Prec } from "@codemirror/state";
+import phpTemplate from "../examples/php/template.php?raw";
+import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { StreamLanguage } from "@codemirror/language";
 import { python } from "@codemirror/lang-python";
 import { ruby } from "@codemirror/legacy-modes/mode/ruby";
@@ -61,6 +62,11 @@ const library = {
       name: "Word counts",
       code: phpWords,
       envVars: { WORDS: "php,wasm,php,workers" },
+    },
+    {
+      name: "HTML template",
+      code: phpTemplate,
+      envVars: { ITEMS: "PHP, WebAssembly, Tea & coffee" },
     },
   ],
   ruby: [
@@ -140,6 +146,7 @@ const syntax = new Compartment();
 // Mode-specific editor keymap (Enter / ArrowUp / ArrowDown), only active in
 // REPL mode — see replKeymapExtension() below.
 const replKeys = new Compartment();
+const phpWithHtml = php();
 const modes = {
   javascript: javascript({ typescript: true }),
   python: python(),
@@ -330,6 +337,15 @@ const editor = new EditorView({
   extensions: [
     basicSetup,
     syntax.of(modes.javascript),
+    EditorState.transactionExtender.of((tr) => {
+      if (language !== "php" || !tr.docChanged) return null;
+      const mode = /<\?(?:php\b|=)/i.test(tr.newDoc.toString())
+        ? phpWithHtml
+        : modes.php;
+      return syntax.get(tr.startState) === mode
+        ? null
+        : { effects: syntax.reconfigure(mode) };
+    }),
     replKeys.of([]),
     oneDark,
     EditorView.lineWrapping,
@@ -594,7 +610,9 @@ function display() {
     out.append(pre);
   } else {
     const result = response.results?.[0];
-    if (!result) {
+    if (!result && language === "php" && response.logs?.stdout?.length) {
+      pre.textContent = response.logs.stdout.join("\n");
+    } else if (!result) {
       pre.textContent = "No result (the last expression was undefined).";
       pre.className = "muted";
     } else if (result.json !== undefined) {

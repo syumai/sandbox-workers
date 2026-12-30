@@ -16,6 +16,8 @@ if (!result.ok) throw new Error(result.error.message);
 console.log(result.value, result.stdout); // 42, Hello
 ```
 
+You can also evaluate mixed HTML templates. For example, `await sandbox.evaluate('<p><?= $n * 7 ?></p>')` writes `<p>42</p>` to stdout using the variable above. Use an explicit `return` to set the template’s result value.
+
 Each sandbox keeps top-level variables, functions and classes between evaluations. Create a separate sandbox for each independent context. An explicit `exit` or a fatal error ends the interpreter. PHP 8.6.1 runs on WASI. Temporary files under `/tmp` are private to one evaluation. The build omits mbstring, SQLite, OpenSSL and zip.
 
 Await each evaluation before starting another. Use `close()` in a `finally` block

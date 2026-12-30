@@ -14,7 +14,7 @@ const output = await runCode(env.PHP, '$x = (int) getenv("X"); $x ** 2;', {
 
 For stateful execution, deploy with the Interpreter binding and use a code context on the caller's Sandbox Durable Object. Top-level variables, functions and classes survive between calls to the same context. The shared workspace is available under `/workspace` when the File API is enabled. Plain `runCode` calls stay isolated.
 
-Use a single script with optional PHP opening and closing tags. Echo writes logs. The last top-level expression supplies the result. Scalars become text, arrays and objects become JSON, and null yields no result. Use getenv or $_ENV for request variables. Mixed HTML templates are unsupported.
+PHP opening and closing tags are optional for a single script. Echo writes logs. The last top-level expression supplies the result. Scalars become text, arrays and objects become JSON, and null yields no result. Use getenv or $_ENV for request variables. Mixed HTML templates such as `<p><?= 6 * 7 ?></p>` write rendered text to `logs.stdout`. Use an explicit `return` in a template to supply a separate result.
 
 The prebuilt module exposes functions such as `exec()` and `fsockopen()`. The WASI host provides no subprocess or network access, so these calls fail even when `function_exists()` returns true.
 

@@ -5,7 +5,7 @@ import {
   ExecutionLimitError,
 } from "@sandbox-engines/core/wasi";
 import { invoke, ResponseLimitError } from "@sandbox-engines/core/protobuf";
-import { boot, driver } from "./driver.mjs";
+import { boot, driver, scriptHelper } from "./driver.mjs";
 
 function stop(message) {
   throw new ExecutionLimitError(message);
@@ -147,6 +147,9 @@ export const phpDriver = {
   sessionBoot: boot("/workspace"),
   evaluate,
   sessionExecute: execute,
+  afterRestore(ctx) {
+    evaluate(ctx, scriptHelper);
+  },
 };
 
 export function createPHP(module, limits) {
