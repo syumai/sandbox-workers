@@ -4,7 +4,7 @@
 import { test } from "vite-plus/test";
 import assert from "node:assert/strict";
 import {
-  createTemporarySandbox,
+  createSandbox,
   getSandbox,
   runCode,
   validateSandboxId,
@@ -1044,7 +1044,7 @@ test("await using cleans up created contexts before the temporary sandbox on thr
   const failure = new Error("body");
   await assert.rejects(
     async () => {
-      await using sandbox = createTemporarySandbox(ns);
+      await using sandbox = createSandbox(ns);
       await using context = await sandbox.interpreter.createCodeContext({
         binding: "PYTHON",
       });
@@ -1087,8 +1087,8 @@ test("existing sandbox and listed contexts are borrowed, new contexts can outliv
 
 test("temporary sandbox cleanup runs once and prevents reuse", async () => {
   const ns = makeNamespace(() => jsonResponse({ id: "ctx" }));
-  await using sandbox = createTemporarySandbox(ns);
-  await using other = createTemporarySandbox(ns);
+  await using sandbox = createSandbox(ns);
+  await using other = createSandbox(ns);
   assert.notEqual(sandbox.id, other.id);
   await using ctx = await sandbox.interpreter.createCodeContext({
     binding: "PYTHON",
@@ -1138,10 +1138,21 @@ test("failed temporary sandbox cleanup rejects the enclosing scope", async () =>
   });
   await assert.rejects(
     async () => {
-      await using _sandbox = createTemporarySandbox(ns);
+      await using _sandbox = createSandbox(ns);
     },
     (error) => error === failure,
   );
   assert.equal(ns.calls.length, 1);
   assert.equal(ns.calls[0].method, "DELETE");
+});
+
+test("createSandbox with const can be reopened through getSandbox by ID", async () => {
+  const ns = makeNamespace(() => jsonResponse({}));
+  const created = createSandbox(ns);
+  await created.getInfo();
+  const reopened = getSandbox(ns, created.id);
+  await reopened.getInfo();
+  assert.deepEqual(ns.idFromNameCalls, [created.id, created.id]);
+  assert.equal(Symbol.asyncDispose in reopened, false);
+  await created.destroy();
 });

@@ -2,7 +2,7 @@
 // (docs/sandbox-1-0-design.md, "Typed client"). Never executed -- `pnpm
 // check` (`tsc --noEmit`) only type-checks this file; nothing here runs.
 import {
-  createTemporarySandbox,
+  createSandbox,
   getSandbox,
   type AnyEnv,
   type CodeContext,
@@ -94,7 +94,7 @@ function acceptsUntyped(_sandbox: SandboxClient) {}
 acceptsUntyped(typedSandbox);
 
 export async function checkScopedResources() {
-  await using sandbox = createTemporarySandbox<Env>(ns);
+  await using sandbox = createSandbox<Env>(ns);
   await using context = await sandbox.interpreter.createCodeContext({
     binding: "PYTHON",
   });

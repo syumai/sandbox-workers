@@ -67,10 +67,10 @@ await sandbox.destroy();
 Use `await using` inside an async function when you want cleanup on return or throw.
 
 ```ts
-import { createTemporarySandbox, getSandbox } from "@sandbox-workers/core";
+import { createSandbox, getSandbox } from "@sandbox-workers/core";
 
 async function scratch(env: Env) {
-  await using sandbox = createTemporarySandbox<Env>(env.Sandbox);
+  await using sandbox = createSandbox<Env>(env.Sandbox);
   await sandbox.writeFile("/workspace/input.txt", "hello");
   return await sandbox.interpreter.runCode("open('/workspace/input.txt').read()", {
     binding: "PYTHON",

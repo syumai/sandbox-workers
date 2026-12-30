@@ -5,7 +5,7 @@
 // sandbox's single /workspace. See docs/sandbox-1-0-design.md, "Model" and
 // "Typed client".
 import {
-  createTemporarySandbox,
+  createSandbox,
   getSandbox,
   ContextNotFoundError,
   ValidationFailedError,
@@ -145,7 +145,7 @@ async function scopedResources(env: Env) {
   let id: string;
   let afterContext: number;
   {
-    await using sandbox = createTemporarySandbox<Env>(env.Sandbox);
+    await using sandbox = createSandbox<Env>(env.Sandbox);
     id = sandbox.id;
     {
       await using context = await sandbox.interpreter.createCodeContext({

@@ -39,15 +39,17 @@ See [Configuration: cloudflare.config.ts](/configuration/cloudflare) for the com
 
 ## Methods
 
-### `createTemporarySandbox()`
+### `createSandbox()`
 
-Use a temporary sandbox when one job needs several executions or files but nothing should persist after the job. The client generates a random ID. No caller-supplied ID is accepted.
+Create a sandbox with a random ID. Use `const sandbox = createSandbox<Env>(env.Sandbox)` to keep it across requests. Save `sandbox.id` and reconnect with `getSandbox<Env>(env.Sandbox, id)` before idle expiry. Call `destroy()` when finished.
+
+For a single job, use `await using` to remove its files and contexts on exit.
 
 ```ts
-import { createTemporarySandbox } from "@sandbox-workers/core";
+import { createSandbox } from "@sandbox-workers/core";
 
 async function runJob(env: Env) {
-  await using sandbox = createTemporarySandbox<Env>(env.Sandbox);
+  await using sandbox = createSandbox<Env>(env.Sandbox);
   await sandbox.writeFile("/workspace/input.txt", "hello");
   return await sandbox.interpreter.runCode("open('/workspace/input.txt').read()", {
     binding: "PYTHON",
@@ -55,7 +57,7 @@ async function runJob(env: Env) {
 }
 ```
 
-The factory returns a `TemporarySandbox` synchronously. On block exit, including return or throw, `await using` awaits `sandbox.destroy()`. This removes all contexts, environment variables and files. Await all operations before leaving the block. Cleanup errors propagate to the caller. Repeated destruction shares one request and further operations through that client fail.
+The factory returns a `CreatedSandbox` synchronously. On block exit, including return or throw, `await using` awaits `sandbox.destroy()`. This removes all contexts, environment variables and files. Await all operations before leaving the block. Cleanup errors propagate to the caller. Repeated destruction shares one request and further operations through that client fail.
 
 If your toolchain lacks `await using`, call `await sandbox.destroy()` in a `finally` block. A named client from `getSandbox()` has no disposal hook. For cleanup of just one context, see [createCodeContext](/api/interpreter#createcodecontext).
 

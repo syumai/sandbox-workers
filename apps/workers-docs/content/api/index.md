@@ -5,7 +5,7 @@ description: Method signatures, types, and the raw HTTP contract for @sandbox-wo
 
 This section documents the `@sandbox-workers/core` typed client and the JSON HTTP contract it sits on top of, for every method, option, result shape, and error you'll encounter. For task-oriented walkthroughs, see [Stateless mode](/stateless) and [Stateful mode](/stateful) instead.
 
-- [Lifecycle](/api/lifecycle) — `getSandbox()`, `createTemporarySandbox()`, `sandbox.id`, `sandbox.getInfo()`, `sandbox.destroy()`, and the `SandboxInfo` shape (**stateful mode**)
+- [Lifecycle](/api/lifecycle) — `getSandbox()`, `createSandbox()`, `sandbox.id`, `sandbox.getInfo()`, `sandbox.destroy()`, and the `SandboxInfo` shape (**stateful mode**)
 - [Code interpreter](/api/interpreter) — `sandbox.interpreter.*`: `createCodeContext()`, `listCodeContexts()`, `deleteCodeContext()`, `runCode()` (**stateful mode**), plus `sandbox.setEnvVars()` (stateful mode) and the free `runCode()` (**stateless mode**)
 - [Files](/api/files) — the workspace filesystem: `writeFile()`, `readFile()`, `mkdir()`, `deleteFile()`, `renameFile()`, `moveFile()`, `listFiles()`, `exists()` (**stateful mode**)
 - [Errors](/api/errors) — the `SandboxError` hierarchy, the `ErrorResponse` shape, and the full error code table (**both modes**)

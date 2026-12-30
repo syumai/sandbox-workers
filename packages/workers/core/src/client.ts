@@ -556,7 +556,7 @@ class CodeInterpreterImpl implements CodeInterpreter {
     const id = context.id;
     let deletion: Promise<void> | undefined;
     const remove = async () => {
-      if (this.client instanceof TemporarySandboxImpl && this.client.closed)
+      if (this.client instanceof CreatedSandboxImpl && this.client.closed)
         return;
       try {
         await this.deleteCodeContext(id);
@@ -785,13 +785,10 @@ class SandboxClientImpl implements SandboxClient {
 }
 
 /** A fresh sandbox whose lifetime is owned by this client. */
-export type TemporarySandbox<B extends string = string> = SandboxClient<B> &
+export type CreatedSandbox<B extends string = string> = SandboxClient<B> &
   AsyncDisposable;
 
-class TemporarySandboxImpl
-  extends SandboxClientImpl
-  implements TemporarySandbox
-{
+class CreatedSandboxImpl extends SandboxClientImpl implements CreatedSandbox {
   private cleanup?: Promise<void>;
 
   get closed() {
@@ -799,7 +796,7 @@ class TemporarySandboxImpl
   }
 
   override async request(path: string, init: RequestInit = {}) {
-    if (this.closed) throw new Error("Temporary sandbox has been destroyed");
+    if (this.closed) throw new Error("Sandbox has been destroyed");
     return super.request(path, init);
   }
 
@@ -817,11 +814,11 @@ class TemporarySandboxImpl
  * Use with `await using` to destroy all contexts and workspace files on exit.
  * The generated ID keeps cleanup separate from caller-owned named sandboxes.
  */
-export function createTemporarySandbox<Env = AnyEnv>(
+export function createSandbox<Env = AnyEnv>(
   namespace: SandboxNamespace,
-): TemporarySandbox<ServiceBindingName<Env>> {
+): CreatedSandbox<ServiceBindingName<Env>> {
   assertNamespace(namespace);
-  return new TemporarySandboxImpl(namespace, crypto.randomUUID());
+  return new CreatedSandboxImpl(namespace, crypto.randomUUID());
 }
 
 /**
