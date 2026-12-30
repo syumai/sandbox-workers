@@ -2,20 +2,21 @@
 
 Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, Ruby, and PHP. Each language runs as a Wasm runtime Worker in your own account, called through Service Bindings. This repository's website is the **sandbox-workers Playground**, a demo that uses the same runtime packages you deploy.
 
-To run interpreters directly in Node.js or workerd, see the [sandbox-engines documentation](engines/docs/content/index.md). Build the standalone site with `pnpm run engines-docs:build` or preview it with `pnpm run engines-docs:dev`.
+To run interpreters directly in Node.js or workerd, see the [sandbox-engines documentation](apps/engines-docs/content/index.md). Build the standalone site with `pnpm run engines-docs:build` or preview it with `pnpm run engines-docs:dev`.
 
-| Project                       | Purpose                                                              | Package                       |
-| ----------------------------- | --------------------------------------------------------------------- | ----------------------------- |
-| `packages/javascript`         | SpiderMonkey Wasm from goccy/spidermonkey-wasm, host adapter, and Worker | `@sandbox-workers/javascript` |
-| `packages/python`             | CPython 3.14.6 Wasm from goccy/python-wasm, standard library, and Worker | `@sandbox-workers/python`     |
-| `packages/perl`               | Perl 5.44.0 Wasm from goccy/perl-wasm, standard library, and Worker  | `@sandbox-workers/perl`       |
-| `packages/php` | PHP 8.6.1 Worker | `@sandbox-workers/php` |
-| `packages/ruby`               | CRuby 4.1.0 Wasm from syumai/ruby-wasm, standard library, and Worker        | `@sandbox-workers/ruby`       |
-| `packages/cli`                | Shared runtime initializer                                           | `@sandbox-workers/cli`        |
-| `website`                     | Blume documentation site                                             | Private workspace package     |
-| `packages/core`               | Shared execution protocol and typed Service Binding client           | `@sandbox-workers/core`       |
-| `packages/interpreter`        | Runtime Worker base classes (build your own runtime)                 | `@sandbox-workers/interpreter` |
-| Root `src/`, `ui/`, `engine/` | Playground gateway, editor UI, and deployment configuration          | Private; not published to npm |
+## Repository layout
+
+| Directory | Contents |
+| --- | --- |
+| [`packages/workers/`](packages/workers/) | Published `@sandbox-workers/*` packages, including the client, interpreter, CLI and language Workers |
+| [`packages/engines/`](packages/engines/) | Published `@sandbox-engines/*` packages for running Wasm directly in Node.js or workerd |
+| [`apps/playground/`](apps/playground/) | Browser UI, examples and Cloudflare deployments for the gateway and five runtime Workers |
+| [`apps/workers-docs/`](apps/workers-docs/) | sandbox-workers documentation served alongside the Playground |
+| [`apps/engines-docs/`](apps/engines-docs/) | Standalone sandbox-engines documentation |
+| [`docs/`](docs/) | Architecture, design decisions and runtime notes |
+| [`templates/`](templates/) | Deployable Cloudflare projects pinned to a release |
+| [`scripts/`](scripts/) | Build, packaging, template generation and release tools |
+| [`tests/`](tests/) | Unit, integration, type and package tests with Worker fixtures |
 
 JavaScript, Python, Perl, Ruby, and PHP each run in a separate Worker. See [language runtimes](docs/languages.md) for compatibility limits and the PHP runtime.
 
@@ -42,7 +43,7 @@ Each button creates one private runtime Worker. Add its deployed name as a Servi
 
 The source repository and template directories must be public and available on `main` before others can use these buttons. The templates require a Workers Paid plan. Read each runtime's `LICENSE` and `THIRD_PARTY_NOTICES.md` before use or redistribution.
 
-Documentation is built with **Blume** and served at `/docs/` alongside the Playground. Run `pnpm docs:dev` for docs-only development, `pnpm build:docs` to build, and `pnpm docs:check` to validate links. Source pages live in `website/content/`.
+Documentation is built with **Blume** and served at `/docs/` alongside the Playground. Run `pnpm docs:dev` for docs-only development, `pnpm build:docs` to build, and `pnpm docs:check` to validate links. Source pages live in `apps/workers-docs/content/`.
 
 ## Deploy a runtime
 
@@ -92,7 +93,7 @@ A Service Binding targets a **Worker deployed in your account**. Deploy the runt
 
 ### PHP
 
-Build from source with `pnpm run build` and start the local Playground with `pnpm run dev:cf`. Try `POST /execute/php` with `{"code":"(int) getenv(\"X\") ** 2;", "envVars":{"X":"12"}}`. See [sandbox-workers for PHP](packages/php/README.md) for script semantics. Select PHP and REPL to reuse variables and functions across calls.
+Build from source with `pnpm run build` and start the local Playground with `pnpm run dev:cf`. Try `POST /execute/php` with `{"code":"(int) getenv(\"X\") ** 2;", "envVars":{"X":"12"}}`. See [sandbox-workers for PHP](packages/workers/php/README.md) for script semantics. Select PHP and REPL to reuse variables and functions across calls.
 
 ### Python, Perl, and Ruby
 
@@ -136,7 +137,7 @@ await sandbox.writeFile("/workspace/notes.txt", "hi");
 await sandbox.readFile("/workspace/notes.txt");
 ```
 
-One sandbox can hold contexts of several languages at once, all sharing the same `/workspace`. See the [sandboxes and code contexts guide](website/content/stateful/code-contexts.md) and [language runtimes](docs/languages.md) for the client API, the files API, per-language REPL semantics, and the snapshot mechanism.
+One sandbox can hold contexts of several languages at once, all sharing the same `/workspace`. See the [sandboxes and code contexts guide](apps/workers-docs/content/stateful/code-contexts.md) and [language runtimes](docs/languages.md) for the client API, the files API, per-language REPL semantics, and the snapshot mechanism.
 
 ## Develop the Playground
 
@@ -165,15 +166,17 @@ pnpm run dry-run        # Rebuild and inspect all five Workers without deploying
 
 Use `vp run build` for the complete build, including Wasm and docs. `vp build` builds just the UI. Use `vp run test` to compile the shared packages before running Vitest. After building, use `vp test` for watch mode.
 
-The Playground uses [Cloudflare Vite plugin v2](https://developers.cloudflare.com/workers/vite-plugin/) and the [Cloudflare CLI](https://developers.cloudflare.com/cf/). Each Worker under `deploy/` has its own `cloudflare.config.ts` and `vite.config.ts`. The gateway loads the four engines as auxiliary Workers during development. Production builds keep them separate. The Worker projects install the Vite executable directly for cf, while Vite+ runs workspace tasks.
+The Playground uses [Cloudflare Vite plugin v2](https://developers.cloudflare.com/workers/vite-plugin/) and the [Cloudflare CLI](https://developers.cloudflare.com/cf/). Each Worker under `apps/playground/workers/` has its own `cloudflare.config.ts` and `vite.config.ts`. The gateway loads the five engines as auxiliary Workers during development. Production builds keep them separate. The Worker projects install the Vite executable directly for cf, while Vite+ runs workspace tasks.
 
-After building, run `pnpm run dev:cf` on port 8787 or `pnpm run dev:workspace` to enable the local File API. The default configuration disables the File API. Local state lives under `deploy/gateway/.cloudflare/`.
+After building, run `pnpm run dev:cf` on port 8787 or `pnpm run dev:workspace` to enable the local File API. The default configuration disables the File API. Local state lives under `apps/playground/workers/gateway/.cloudflare/`.
+
+Upstream Wasm and standard library downloads are cached in `.cache/languages/`. Each `apps/playground/workers/<name>/worker.ts` is the entrypoint for the Cloudflare project in the same directory. Shared Wasm and binary asset declarations live in `packages/types/`.
 
 The PHP, Python and Perl downloads are verified against pinned SHA-256 digests. Ruby uses a pre-metered Worker binary and library archive with pinned SHA-256 digests. Consumers of published packages do not run these build steps.
 
 Code is a **script**: the value of the last top-level expression is the result; a top-level `return` is not part of the supported contract. Data is passed with `envVars` (string values only) and read as `process.env.NAME` (JavaScript), `os.environ["NAME"]` (Python), `$ENV{NAME}` (Perl), `ENV["NAME"]` (Ruby), or `getenv("NAME")` (PHP). No context persists between calls — every call boots a fresh Wasm instance. ES module imports, Node/npm resolution, and external networking are unsupported. The editor includes language-specific examples, syntax highlighting, output tabs, local draft storage, and Cmd/Ctrl+Enter execution.
 
-The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `deploy/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:workspace` to try the file features locally.
+The editor toolbar has a **Script**/**REPL** mode toggle. Script is the stateless behavior above. REPL turns the editor into a real, line-at-a-time REPL: a fixed-height, one-line prompt (pre-filled with a declaration template, and per-language SNIPPETS to insert without evaluating) submits each line against the default code context of a durable, per-browser Playground sandbox (see [Sandboxes and code contexts](#sandboxes-and-code-contexts)), appending its result to a scrolling log above the prompt — both keep a constant height as the log or a multi-line entry grows, scrolling internally instead — so top-level state and a `/workspace` directory persist between lines; the result pane then also shows sandbox status (executions, cwd, snapshot size, time until idle expiry) and a Workspace tab for browsing/editing/deleting files. The public Playground deploys with `SANDBOX_FILE_API=disabled` (see `apps/playground/workers/gateway/cloudflare.config.ts`), so on it the Workspace tab is hidden and guest code cannot read or write `/workspace`; run `pnpm run dev:workspace` to try the file features locally.
 
 The JavaScript runtime also accepts TypeScript automatically: no `language` option, no separate mode — code is parsed as JavaScript first, and only code that fails to parse falls back to stripping TypeScript-only syntax (types, `interface`, generics, `as`/`satisfies`, `enum`) before running. Types are stripped, not checked, so a type error still runs like any other JavaScript mistake. `import`/`export` remain unsupported.
 
@@ -199,7 +202,7 @@ Package tests install tarballs outside the workspace and verify the initializer,
 To try a local tarball manually:
 
 ```sh
-node packages/cli/bin/cli.mjs init javascript,python /tmp/my-sandbox
+node packages/workers/cli/bin/cli.mjs init javascript,python /tmp/my-sandbox
 cd /tmp/my-sandbox
 pnpm add /absolute/path/to/dist/sandbox-workers-javascript-<version>.tgz /absolute/path/to/dist/sandbox-workers-python-<version>.tgz
 pnpm run dry-run
@@ -207,11 +210,11 @@ pnpm run dry-run
 
 ## Release
 
-The [standalone engines](engines/README.md#release-order) share the Workers release version. Configure npm Trusted Publishing for both scopes before merging a release PR.
+The [standalone engines](packages/engines/README.md#release-order) share the Workers release version. Configure npm Trusted Publishing for both scopes before merging a release PR.
 
 Worker releases are automated with [tagpr](https://github.com/Songmu/tagpr), configured in `.tagpr`. Every pull request merged to `main` may carry a `minor` or `major` label; a PR with neither label produces a patch release.
 
-1. Merge pull requests as usual, adding a `minor` or `major` label when a change should bump beyond a patch. tagpr keeps a "Release vX.Y.Z" pull request open and up to date, bumping the version across the manifests under `engines/*` and `packages/*` and each runtime's `src/metadata.ts`, and updating `CHANGELOG.md`.
+1. Merge pull requests as usual, adding a `minor` or `major` label when a change should bump beyond a patch. tagpr keeps a "Release vX.Y.Z" pull request open and up to date, bumping the version across the manifests under `packages/engines/*` and `packages/workers/*` and each runtime's `src/metadata.ts`, and updating `CHANGELOG.md`.
 2. Review the open release pull request: check `CHANGELOG.md`, the bumped version files, and — for any runtime whose engine changed — that runtime's `THIRD_PARTY_NOTICES.md`.
 3. Merge the release pull request. `.github/workflows/release.yml` rebuilds and validates the merge commit (`build:languages`, `build:packages`, `check`, `test`, `scripts/pack.mjs`, `test:package`), tags `vX.Y.Z`, creates a GitHub Release with the tested tarballs attached, publishes `@sandbox-engines/{core,javascript,python,perl,ruby,php}` followed by `@sandbox-workers/{core,interpreter,javascript,python,perl,ruby,php,cli}` to npm using npm trusted publishing (OIDC; no long-lived npm token is stored), and re-pins `templates/*` (the "Deploy to Cloudflare" buttons) to the new tag, pushing that as a follow-up commit to `main`.
 
@@ -225,11 +228,11 @@ Deploy the Playground separately with `pnpm run deploy:engines`, followed by `pn
 
 ## Add another runtime
 
-Create `packages/<language>` with an independent Worker, Wasm engine, and metadata export, published as `@sandbox-workers/<language>`. Keep the shared JSON contract in core and language-specific engines, dependencies, and limits in their runtime packages. Register it in the shared CLI, then add a Service Binding, registry entry, editor extension, and examples to the Playground.
+Create `packages/workers/<language>` with an independent Worker, Wasm engine, and metadata export, published as `@sandbox-workers/<language>`. Keep the shared JSON contract in core and language-specific engines, dependencies, and limits in their runtime packages. Register it in the shared CLI, then add a Service Binding, registry entry, editor extension, and examples to the Playground.
 
-A runtime Worker's own Durable Object/Worker-entrypoint plumbing doesn't need reimplementing: `@sandbox-workers/interpreter` is the published package all four of this repo's runtime Workers are built on (`defineInterpreterRuntime(engine)`), and it's what a **third party** builds a sandbox-workers-compatible runtime for another language on too, without depending on this repository at all — see [Build your own runtime](https://github.com/syumai/sandbox-workers/tree/main/packages/interpreter#readme) and `tests/fixtures/custom-runtime/` for a worked example.
+A runtime Worker's own Durable Object/Worker-entrypoint plumbing doesn't need reimplementing: `@sandbox-workers/interpreter` is the published package all five of this repo's runtime Workers are built on (`defineInterpreterRuntime(engine)`), and it's what a **third party** builds a sandbox-workers-compatible runtime for another language on too, without depending on this repository at all — see [Build your own runtime](https://github.com/syumai/sandbox-workers/tree/main/packages/workers/interpreter#readme) and `tests/fixtures/custom-runtime/` for a worked example.
 
-[JavaScript architecture](docs/runtime.md) · [Language runtimes](docs/languages.md) · [JavaScript package](packages/javascript/README.md) · [Shared client](packages/core/README.md)
+[JavaScript architecture](docs/runtime.md) · [Language runtimes](docs/languages.md) · [JavaScript package](packages/workers/javascript/README.md) · [Shared client](packages/workers/core/README.md)
 
 ## License
 

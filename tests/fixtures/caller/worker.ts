@@ -1,4 +1,4 @@
-// Caller Worker for tests/caller.mjs: exercises the typed
+// Caller Worker for tests/integration/caller.mjs: exercises the typed
 // @sandbox-workers/core client end to end against two runtime Workers
 // (sandbox-engine-javascript bound as JAVASCRIPT, sandbox-engine-python
 // bound as PYTHON), driving code contexts in both languages that share one

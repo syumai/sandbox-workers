@@ -1,13 +1,13 @@
 import { build } from "vite-plus/pack";
 import { mkdir, writeFile } from "node:fs/promises";
 for (const language of ["javascript", "python", "perl", "ruby", "php"]) {
-  await mkdir(`packages/${language}/dist`, { recursive: true });
+  await mkdir(`packages/workers/${language}/dist`, { recursive: true });
   await build({
     entry: [
-      `packages/${language}/src/worker.ts`,
-      `packages/${language}/src/metadata.ts`,
+      `packages/workers/${language}/src/worker.ts`,
+      `packages/workers/${language}/src/metadata.ts`,
     ],
-    outDir: `packages/${language}/dist`,
+    outDir: `packages/workers/${language}/dist`,
     // Preserve the metered engine and stdlib already in dist.
     clean: false,
     fixedExtension: false,
@@ -23,7 +23,7 @@ for (const language of ["javascript", "python", "perl", "ruby", "php"]) {
   });
 
   await writeFile(
-    `packages/${language}/dist/worker.d.ts`,
+    `packages/workers/${language}/dist/worker.d.ts`,
     [
       "declare const worker: { fetch(request: Request): Promise<Response> };",
       "export default worker;",
@@ -42,7 +42,7 @@ for (const language of ["javascript", "python", "perl", "ruby", "php"]) {
     ].join("\n"),
   );
   await writeFile(
-    `packages/${language}/dist/metadata.d.ts`,
+    `packages/workers/${language}/dist/metadata.d.ts`,
     `export declare const ${language}Runtime: { readonly id: "${language}"; readonly name: string; readonly package: string; readonly version: string; readonly engine: string; readonly enabled: true; readonly mode: string; readonly capabilities: readonly string[]; readonly limits: { readonly codeBytes: number; readonly requestBytes: number; readonly fuel: number; readonly memoryBytes: number } };\n`,
   );
 }

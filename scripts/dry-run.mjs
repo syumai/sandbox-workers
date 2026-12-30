@@ -9,7 +9,7 @@ for (const worker of [
   "gateway",
 ]) {
   execFileSync("pnpm", ["exec", "cf", "deploy", "--dry-run"], {
-    cwd: `deploy/${worker}`,
+    cwd: `apps/playground/workers/${worker}`,
     stdio: "inherit",
   });
 }

@@ -83,13 +83,13 @@ sandbox id. It owns:
   binding referenced by a context.
 
 No Wasm and no `/workspace` mount live in this Durable Object; it is plain
-TypeScript in `packages/core/src/sandbox.ts`. It does **not** extend
+TypeScript in `packages/workers/core/src/sandbox.ts`. It does **not** extend
 `cloudflare:workers`'s `DurableObject` (a plain class with
 `constructor(state, env)`, `fetch()`, and `alarm()`), so the core package
 still has no build-time dependency on Workers types.
 
 **Interpreter** = the runtime Worker's Durable Object (`InterpreterServer` in
-`packages/interpreter/src/server.ts`, formerly the pre-split, now-deleted
+`packages/workers/interpreter/src/server.ts`, formerly the pre-split, now-deleted
 `interpreter.mjs`'s `createInterpreterClass(engine)`; wired up per language via
 `defineInterpreterRuntime(engine)` and exported as `Interpreter` by the
 JavaScript, Python, and Perl packages).
@@ -111,7 +111,7 @@ against the same runtime Worker never collide. It owns:
 
 Any stored format other than 4 (a `files` table, a `meta` row under
 `sandbox`/`session`, `format < 4`) is wiped on first access, as every
-previous format change did. `deploy/engine.ts` preserves both historical names
+previous format change did. `apps/playground/workers/runtime.ts` preserves both historical names
 (`SandboxSession` and `Sandbox`) as renamed exports pointing at `Interpreter`.
 Templates and the CLI declare only the current SQLite class and its
 `INTERPRETER` binding.
@@ -232,7 +232,7 @@ type InterpreterExecuteRpcResult =
 This is a direct consequence of how Workers RPC serializes a thrown `Error`:
 only `name`/`message`/`stack` survive the trip, which would silently drop
 the `code`/`details`/HTTP status the sandbox relies on to decide what to do
-next (`errorBody`/`errnoErrorBody` in `packages/core/src/protocol.ts` build
+next (`errorBody`/`errnoErrorBody` in `packages/workers/core/src/protocol.ts` build
 the same `{ status, body }` shape the HTTP error responses use, so both
 transports share one source of truth for error shaping). On `ok: false`,
 `CONTEXT_NOT_FOUND` makes the sandbox drop the registry row and answer 404;
@@ -382,7 +382,7 @@ interpreter's context row and echoed to the sandbox, which mirrors it.
 
 ## Workspace module
 
-The pre-split, now-deleted `workspace.mjs` moved to **`packages/core/src/workspace.ts`**
+The pre-split, now-deleted `workspace.mjs` moved to **`packages/workers/core/src/workspace.ts`**
 (converted to TypeScript; `@bjorn3/browser_wasi_shim` becomes a
 `dependencies` entry of `@sandbox-workers/core`) and is exported from the
 package root (`Workspace`, `WorkspaceError`, `WorkspaceDirectory`,
@@ -543,7 +543,7 @@ export default defineConfig({
 
 ## Gateway (Playground) and UI
 
-The gateway becomes an ordinary caller: `src/index.ts` re-exports
+The gateway becomes an ordinary caller: `apps/playground/workers/gateway/worker.ts` re-exports
 `Sandbox` from `@sandbox-workers/core`, and `cloudflare.config.ts` adds the
 `Sandbox` Durable Object binding, its SQLite export, and
 `SANDBOX_IDLE_TTL_MS: bindings.text("3600000")`. `/languages/:language/sandboxes/:id[/...]`
@@ -560,23 +560,23 @@ and `/languages` are unchanged.
 
 The deployed gateway's `cloudflare.config.ts` also sets
 `SANDBOX_FILE_API: bindings.text("disabled")`, so nothing written to `/workspace`
-through the public Playground is ever stored. `ui/main.js` reads `fileApi`
+through the public Playground is ever stored. `apps/playground/ui/main.js` reads `fileApi`
 off `GET /`'s `SandboxInfo` and hides the Workspace tab when it is `false`,
 rather than hard-coding the gateway's own configuration into the UI.
 
-UI (`ui/main.js`): no protocol change is needed (`GET` info still has
+UI (`apps/playground/ui/main.js`): no protocol change is needed (`GET` info still has
 `contexts[0].executions/cwd/snapshot` and `expiresAt`). Only the
 "connect your application" snippet is updated to the new client API.
-`ui/index.html`/`ui/style.css` are untouched.
+`apps/playground/ui/index.html`/`apps/playground/ui/style.css` are untouched.
 
 ## Deployment
 
-- `deploy/engine.ts`: binding `INTERPRETER` / class `Interpreter`,
+- `apps/playground/workers/runtime.ts`: binding `INTERPRETER` / class `Interpreter`,
   renamed exports for previous class names, text binding
   `INTERPRETER_IDLE_TTL_MS`.
-- `engine/index.ts`, `engine/{python,perl}.ts`: `export { default, Interpreter } from "@sandbox-workers/<language>"`.
+- `apps/playground/workers/<language>/worker.ts`: `export { default, Interpreter } from "@sandbox-workers/<language>"`.
 - Templates (`scripts/generate-templates.mjs`, `scripts/template-readme.md`),
-  CLI (`packages/cli/bin/cli.mjs`): as in "Caller configuration"; READMEs
+  CLI (`packages/workers/cli/bin/cli.mjs`): as in "Caller configuration"; READMEs
   show the caller snippet (`export { Sandbox }`, `getSandbox(env.Sandbox, id)`,
   `sandbox.interpreter.createCodeContext({ binding })`) and the caller's
   `cloudflare.config.ts` blocks. (Since 2026-09-07 the CLI's runtime argument is a
@@ -589,16 +589,16 @@ UI (`ui/main.js`): no protocol change is needed (`GET` info still has
 
 ## Tests
 
-- `tests/workspace.test.mjs`: unchanged cases plus `manifest()`,
+- `tests/unit/workspace.test.mjs`: unchanged cases plus `manifest()`,
   directory rows in `serialize()`/`load()`, and `applySync` (order,
   `missing`, root identity).
-- `tests/sessions.test.mjs`, `tests/snapshot-chunks.test.mjs`,
-  `tests/engine.test.mjs`, `tests/languages.test.mjs`: unchanged.
-- `tests/client.test.mjs`: rewritten for `getSandbox(namespace, id)` only
+- `tests/unit/sessions.test.mjs`, `tests/unit/snapshot-chunks.test.mjs`,
+  `tests/unit/engine.test.mjs`, `tests/unit/languages.test.mjs`: unchanged.
+- `tests/unit/client.test.mjs`: rewritten for `getSandbox(namespace, id)` only
   (a Service Binding target throws), `sandbox.interpreter.*`, `binding` in
   request bodies, `context.binding`, default-context `binding`, the
   free `runCode`, error mapping (unchanged).
-- `tests/sandbox-do.test.mjs` (new, pure Node): the core `Sandbox` Durable
+- `tests/unit/sandbox-do.test.mjs` (new, pure Node): the core `Sandbox` Durable
   Object driven through `fetch()` with a fake `state` (an in-memory SQLite
   substitute is not available — implement a minimal fake of
   `storage.sql.exec` over a `Map`, or use `node:sqlite` (`DatabaseSync`,
@@ -611,31 +611,31 @@ UI (`ui/main.js`): no protocol change is needed (`GET` info still has
   eviction with no simulated resync), a short `getFiles` answer producing
   `INTERNAL_ERROR`, `CONTEXT_NOT_FOUND` propagation from an `{ ok: false }`
   result, unknown binding, expiry cleanup calling `DELETE /interpreters/<key>`.
-- `tests/sandboxes.mjs` (gateway, `cf dev`): same scenarios through
+- `tests/integration/sandboxes.mjs` (gateway, `cf dev`): same scenarios through
   the same URLs, `SandboxInfo` shape updated, plus a **cross-language**
   scenario: one id via `/languages/javascript/...` and `/languages/python/...`;
   a JavaScript context writes `/workspace/shared.txt` with `fs.writeFileSync`,
   the Python context reads it with `open()`, `GET` shows two contexts with
   different `binding`s, `files` `list` from either path shows the file;
   an empty directory created with `mkdir` is visible to guest code.
-- `tests/sandboxes-restart.mjs`: unchanged in spirit (routes unchanged).
-- `tests/caller.mjs` + `tests/fixtures/caller/` (replace `do-binding`): a
+- `tests/integration/sandboxes-restart.mjs`: unchanged in spirit (routes unchanged).
+- `tests/integration/caller.mjs` + `tests/fixtures/caller/` (replace `do-binding`): a
   caller Worker exporting `Sandbox`, bound to `sandbox-engine-javascript`
   (`JAVASCRIPT`) and `sandbox-engine-python` (`PYTHON`), driving the typed
   client end to end: contexts in both languages sharing a file, default
   context by binding, `ContextNotFoundError`, `ValidationFailedError` for
   an unknown binding and for `runCode` without context/binding, files API,
   `getInfo`, `destroy`. `pnpm run dev:caller` starts the three Workers.
-- `tests/stateless.mjs` + fixture: `runCode` unchanged; the raw checks
+- `tests/integration/stateless.mjs` + fixture: `runCode` unchanged; the raw checks
   become `GET /interpreter` → `contexts: false` and
   `POST /interpreters/x/contexts` → 400.
-- `tests/cli.test.mjs`, `tests/package.mjs`: `Interpreter`/`INTERPRETER`
+- `tests/unit/cli.test.mjs`, `tests/packages/package.mjs`: `Interpreter`/`INTERPRETER`
   expectations; the package smoke test drives `getSandbox` against a fake
   namespace and the new paths/bodies.
 
 ## Docs
 
-`website/content` is rewritten to describe this model (the 1.0 preview
+`apps/workers-docs/content` is rewritten to describe this model (the 1.0 preview
 docs are the style reference): `get-started.md` (caller exports `Sandbox`,
 binds a runtime, `sandbox.interpreter.runCode(code, { binding })`),
 `guides/{code-contexts,manage-files,execute-code,deploy}.md`,
@@ -646,8 +646,8 @@ routes are internal to the client), `concepts/{architecture,sandboxes,code-conte
 `configuration/{cloudflare,transport → bindings,environment-variables}.md`
 (`transport.md` becomes `bindings.md`: the `Sandbox` Durable Object
 binding, runtime Service Bindings, `SANDBOX_IDLE_TTL_MS` vs
-`INTERPRETER_IDLE_TTL_MS`), `platform/limits.md`. `packages/core/README.md`,
-`packages/<language>/README.md`, `README.md`, `docs/runtime.md`, and the
+`INTERPRETER_IDLE_TTL_MS`), `platform/limits.md`. `packages/workers/core/README.md`,
+`packages/workers/<language>/README.md`, `README.md`, `docs/runtime.md`, and the
 template README follow. `docs/sdk-parity-design.md` gets a "Superseded by
 `docs/sandbox-1-0-design.md`" note at the top.
 
@@ -661,7 +661,7 @@ published npm package, **`@sandbox-workers/interpreter`**, alongside
 signatures, Durable Object storage format) is unchanged; only where the
 implementation lives changed, so this section is additive, not a
 correction to anything above. See `tmp/interpreter-core-split-design.md`
-for the full design and `packages/interpreter/README.md` for the
+for the full design and `packages/workers/interpreter/README.md` for the
 user-facing contract.
 
 - **Package and subpaths.** `.` exports `InterpreterWorker`/
@@ -676,7 +676,7 @@ user-facing contract.
   `./testing` (Node-only) exports `createTestState()` and
   `runEngineConformance(engine, options)`, a conformance suite this repo's
   own language packages and a third party both run against their `Engine`
-  (`tests/conformance.test.mjs`).
+  (`tests/unit/conformance.test.mjs`).
 - **`protocol`.** `GET /interpreter`'s response gained a `protocol` field
   (currently `1`), so a caller and a runtime Worker built against different
   `@sandbox-workers/interpreter`/`@sandbox-workers/core` versions can still
@@ -698,7 +698,7 @@ user-facing contract.
   `threw`/`trap`/`invalid` branch -- not something safe to expose as a
   public contract.
 - **This repo's own four language packages dogfood the published
-  package** -- `packages/<language>/src/worker.ts` builds an `Engine` and
+  package** -- `packages/workers/<language>/src/worker.ts` builds an `Engine` and
   calls `defineInterpreterRuntime(engine)`, exactly as a third party's
   `cloudflare.config.ts`-only Worker does (see
   `tests/fixtures/custom-runtime/`). `runtime/` no longer exists.

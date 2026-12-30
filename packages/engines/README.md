@@ -1,0 +1,68 @@
+# sandbox-engines
+
+[Get started](../../apps/engines-docs/content/index.md) · [Languages](../../apps/engines-docs/content/languages.md) · [API](../../apps/engines-docs/content/api.md) · [Limits](../../apps/engines-docs/content/limits.md)
+
+The standalone documentation lives in `apps/engines-docs`. From the repository root, run
+`pnpm run engines-docs:dev` to preview it, `pnpm run engines-docs:check` to validate
+it, or `pnpm run engines-docs:build` to generate `apps/engines-docs/dist/`.
+Set `ENGINES_DOCS_SITE_URL` to the site's origin for a production build.
+
+The five experimental packages share a single factory signature. After building
+the monorepo with `pnpm run build:languages` and `pnpm run build:packages`, run
+this example from the repository root with Node.js 26.
+
+```js
+import { createSandbox } from "@sandbox-engines/python";
+
+using sandbox = await createSandbox({ env: { NAME: "Ada" } });
+const result = await sandbox.evaluate('import os\nprint(os.environ["NAME"])\n6 * 7');
+if (!result.ok) throw new Error(result.error.message);
+console.log(result.value, result.stdout); // 42, Ada
+```
+
+| Package | sandbox.stateful | cwd and read-only mounts |
+| --- | --- | --- |
+| @sandbox-engines/javascript | true | No |
+| @sandbox-engines/python | true | Yes |
+| @sandbox-engines/perl | true | Yes |
+| @sandbox-engines/ruby | true | No |
+| @sandbox-engines/php | true | No |
+
+A stateful sandbox preserves guest variables between evaluations. All five factories support repeated
+calls to `evaluate` on one handle. Await each evaluation before starting the
+next one. Overlapping calls reject. Use separate sandboxes for unrelated users.
+
+Each evaluation returns `stdout`, `stderr`, and either a value or a guest error.
+JavaScript console messages are joined with newlines. Scalar conversion and
+support for complex values depend on the language. A host failure or trap
+can invalidate the sandbox. Check `invalid` before reusing it after rejection.
+Both `using` and `await using` release the handle. Explicit `close()` is idempotent.
+
+Unsupported filesystem options throw at creation. The direct API currently
+has no writable mounts or snapshot restore. The internal response size override
+is specific to Perl. Guest-side limits may cap results and output even if a
+higher host budget is supplied.
+
+Node.js loads local assets. The workerd entry point expects a bundler that
+imports Wasm as compiled modules and standard library archives as data. Each
+package includes its own engine. No Service Binding or Durable Object is needed.
+
+## Release order
+
+Both scopes follow the same tagpr version. Merging a feature PR updates the
+release PR. Merging the release PR publishes the tested tarballs from CI via
+`.github/workflows/release.yml`. The order is engine core, five language
+engines, Workers core, interpreter, runtime Workers and CLI.
+
+Before the first release, enable [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+for each of the six packages under `@sandbox-engines`. Use GitHub Actions,
+owner `syumai`, repository `sandbox-workers`, workflow `release.yml`, no
+environment and permission for `npm publish`. Organization membership alone
+does not grant OIDC access. For a new package, bootstrap its npm entry under
+the organization before configuring the publisher.
+
+Run `node scripts/pack.mjs` after building and then `pnpm run test:package`.
+Preview the release with
+`bash scripts/publish-packages.sh "$(node -p 'require("./packages/workers/core/package.json").version')"`.
+After a partial failure, dispatch the release workflow with the same tag.
+The job skips versions already on npm.

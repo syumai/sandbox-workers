@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 await mkdir("dist", { recursive: true });
 for (const name of ["core", "javascript", "python", "perl", "ruby", "php"])
   execFileSync("pnpm", ["pack", "--pack-destination", resolve("dist")], {
-    cwd: "engines/" + name,
+    cwd: "packages/engines/" + name,
     stdio: "inherit",
   });
 for (const name of [
@@ -18,6 +18,6 @@ for (const name of [
   "php",
 ])
   execFileSync("pnpm", ["pack", "--pack-destination", resolve("dist")], {
-    cwd: `packages/${name}`,
+    cwd: `packages/workers/${name}`,
     stdio: "inherit",
   });

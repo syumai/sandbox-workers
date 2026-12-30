@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["runtime.ts", "*/cloudflare.config.ts", "*/vite.config.ts", "../../../tests/fixtures/*/*.config.ts"]
+}

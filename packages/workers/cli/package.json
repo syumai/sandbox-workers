@@ -1,0 +1,30 @@
+{
+  "name": "@sandbox-workers/cli",
+  "version": "0.2.3",
+  "description": "Initialize private sandbox runtime Workers for Cloudflare Service Bindings",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syumai/sandbox-workers.git",
+    "directory": "packages/workers/cli"
+  },
+  "homepage": "https://github.com/syumai/sandbox-workers/tree/main/packages/workers/cli#readme",
+  "bugs": {
+    "url": "https://github.com/syumai/sandbox-workers/issues"
+  },
+  "bin": {
+    "sandbox-workers": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
