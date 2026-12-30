@@ -31,6 +31,7 @@ Each language reads them differently:
 | Python     | `os.environ["NAME"]`  |
 | Perl       | `$ENV{NAME}`           |
 | Ruby       | `ENV["NAME"]`          |
+| PHP        | `getenv("NAME")`       |
 
 ### Sandbox-level: `setEnvVars` (stateful mode only)
 

@@ -3,7 +3,7 @@ title: Build your own runtime
 description: Build a sandbox-workers-compatible runtime Worker for any language with @sandbox-workers/interpreter.
 ---
 
-Package: [`@sandbox-workers/interpreter`](https://www.npmjs.com/package/@sandbox-workers/interpreter) ([README on GitHub](https://github.com/syumai/sandbox-workers/tree/main/packages/workers/interpreter#readme)). This is the base every runtime Worker in this repository (JavaScript, Python, Perl, Ruby) is built on, published so a third party can build one for another language, or another engine entirely. You implement an `Engine` — your language's Wasm module (or whatever else runs code), resource limits, and, optionally, how to boot/restore a durable session — and this package implements the wire protocol every caller Worker (`@sandbox-workers/core`) speaks: `GET /interpreter`, `POST /execute`, and, for engines that support durable [code contexts](/concepts/code-contexts), `/interpreters/:key/*` plus an `executeInContext` RPC method backed by an `Interpreter` Durable Object.
+Package: [`@sandbox-workers/interpreter`](https://www.npmjs.com/package/@sandbox-workers/interpreter) ([README on GitHub](https://github.com/syumai/sandbox-workers/tree/main/packages/workers/interpreter#readme)). This is the base every runtime Worker in this repository (JavaScript, Python, Perl, Ruby, PHP) is built on, published so a third party can build one for another language, or another engine entirely. You implement an `Engine` — your language's Wasm module (or whatever else runs code), resource limits, and, optionally, how to boot/restore a durable session — and this package implements the wire protocol every caller Worker (`@sandbox-workers/core`) speaks: `GET /interpreter`, `POST /execute`, and, for engines that support durable [code contexts](/concepts/code-contexts), `/interpreters/:key/*` plus an `executeInContext` RPC method backed by an `Interpreter` Durable Object.
 
 ## Quick start
 
@@ -47,7 +47,7 @@ Deploy it, add it as a Service Binding in your caller Worker's `cloudflare.confi
 
 ## The `Engine` contract
 
-- `language`, `engineName`, `build`: identify the runtime. `build` should change whenever the engine itself changes in a way that would make an old snapshot unsafe to restore — this repo's four packages use the sha256 of their `engine.wasm`. A stored snapshot whose `build` doesn't match boots fresh instead of restoring.
+- `language`, `engineName`, `build`: identify the runtime. `build` should change whenever the engine itself changes in a way that would make an old snapshot unsafe to restore — this repo's five packages use the sha256 of their `engine.wasm`. A stored snapshot whose `build` doesn't match boots fresh instead of restoring.
 - `limits`: `{ fuel, memoryBytes, codeBytes, requestBytes }`.
 - `run(payload)`: stateless execution. May throw `ExecutionLimitError` (re-exported from the package) for a resource limit; never throw for an ordinary guest-level error — return it as `outcome.error` instead.
 - `sessions` (optional): `{ boot(options), restore(options, snapshot) }`. Omit entirely for a stateless-only engine (`contexts: false`).
@@ -84,11 +84,11 @@ export default defineConfig({
 
 ## Wasm-based engines
 
-If your engine is Wasm and WASI-hosted (like this repo's own four), two subpaths save you from reimplementing WASI wiring or a snapshot-replay recipe: `@sandbox-workers/interpreter/wasi` (the WASI host, a fuel meter, and the `canSnapshot()` precondition helper) and `@sandbox-workers/interpreter/wasmify` (a language-neutral session host for an embedded interpreter driven through the wasmify protobuf ABI, as `packages/workers/python/src/engine.mjs` and `packages/workers/perl/src/engine.mjs` show). A non-embedded Wasm engine — this repo's `@sandbox-workers/javascript`, whose SpiderMonkey build talks to the host through its own bridge — uses only `./wasi`.
+If your engine is Wasm and WASI-hosted (like this repo's own five), two subpaths save you from reimplementing WASI wiring or a snapshot-replay recipe: `@sandbox-workers/interpreter/wasi` (the WASI host, a fuel meter, and the `canSnapshot()` precondition helper) and `@sandbox-workers/interpreter/wasmify` (a language-neutral session host for an embedded interpreter driven through the wasmify protobuf ABI, as `packages/workers/python/src/engine.mjs` and `packages/workers/perl/src/engine.mjs` show). A non-embedded Wasm engine — this repo's `@sandbox-workers/javascript`, whose SpiderMonkey build talks to the host through its own bridge — uses only `./wasi`.
 
 ## Testing
 
-`@sandbox-workers/interpreter/testing` exports `runEngineConformance(engine, options)`, an async conformance suite that drives a real `InterpreterServer` against your `Engine` from plain Node (`node:sqlite`, no Workers runtime) and throws on the first contract violation — stateless execution, engine identity/limits, and, when your engine has `sessions`, state surviving a normal round-trip and a simulated Durable Object eviction/restore, a guest error rolling the workspace back, context deletion, and a full wipe. This repository's own four language packages run the exact same suite against their real Wasm engines (`tests/unit/conformance.test.mjs`).
+`@sandbox-workers/interpreter/testing` exports `runEngineConformance(engine, options)`, an async conformance suite that drives a real `InterpreterServer` against your `Engine` from plain Node (`node:sqlite`, no Workers runtime) and throws on the first contract violation — stateless execution, engine identity/limits, and, when your engine has `sessions`, state surviving a normal round-trip and a simulated Durable Object eviction/restore, a guest error rolling the workspace back, context deletion, and a full wipe. This repository's own five language packages run the exact same suite against their real Wasm engines (`tests/unit/conformance.test.mjs`).
 
 ```ts
 import { runEngineConformance } from "@sandbox-workers/interpreter/testing";

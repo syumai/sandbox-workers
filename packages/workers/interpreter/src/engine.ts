@@ -1,5 +1,5 @@
 // The public contract `@sandbox-workers/interpreter` exposes to engine
-// authors -- this repo's four language packages and third parties: the
+// authors -- this repo's five language packages and third parties: the
 // `Engine` a runtime Worker is built from (see `defineInterpreterRuntime` in
 // `index.ts`), and the `SessionInstance` an `Engine.sessions` hands to
 // `InterpreterServer` for the code-contexts path. See
@@ -128,7 +128,7 @@ export interface SessionInstance {
 
 /**
  * The language-specific contract a runtime Worker is built from (see
- * `defineInterpreterRuntime`). Implemented by each of this repo's four
+ * `defineInterpreterRuntime`). Implemented by each of this repo's five
  * language packages, and by third-party runtimes.
  */
 export interface Engine {

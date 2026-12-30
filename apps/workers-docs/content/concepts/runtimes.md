@@ -44,7 +44,7 @@ JavaScript, Python, Perl, Ruby, and PHP share the same wasmify protobuf ABI. See
 
 ## Related resources
 
-- [JavaScript runtime](/runtimes/javascript), [Python runtime](/runtimes/python), [Perl runtime](/runtimes/perl), [Ruby runtime](/runtimes/ruby)
+- [JavaScript runtime](/runtimes/javascript), [Python runtime](/runtimes/python), [Perl runtime](/runtimes/perl), [Ruby runtime](/runtimes/ruby), [PHP runtime](/runtimes/php)
 - [Limits](/platform/limits) - the full size, memory, and fuel tables
 - [Architecture](/concepts/architecture)
 - [Security model](/concepts/security)

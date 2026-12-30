@@ -40,6 +40,7 @@ Each button creates one private runtime Worker. Add its deployed name as a Servi
 | Python     | [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fpython)     |
 | Perl       | [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fperl)       |
 | Ruby       | [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fruby)       |
+| PHP        | [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fphp)        |
 
 The source repository and template directories must be public and available on `main` before others can use these buttons. The templates require a Workers Paid plan. Read each runtime's `LICENSE` and `THIRD_PARTY_NOTICES.md` before use or redistribution.
 
@@ -91,13 +92,13 @@ export default {
 
 A Service Binding targets a **Worker deployed in your account**. Deploy the runtime before the calling application. `runCode` sends code only to that binding, never to the public Playground; it requires a Service Binding specifically (a `Sandbox` Durable Object namespace throws synchronously — see below). The core package is optional if you call `binding.fetch()` directly.
 
-### PHP
+### Python, Perl, Ruby, and PHP
+
+For a single runtime, replace `javascript,python` in the installation command with `python`, `perl`, `ruby`, or `php`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, and the Vite plugin packages the Python, Perl and Ruby standard libraries as Data modules.
+
+#### Try PHP locally
 
 Build from source with `pnpm run build` and start the local Playground with `pnpm run dev:cf`. Try `POST /execute/php` with `{"code":"(int) getenv(\"X\") ** 2;", "envVars":{"X":"12"}}`. See [sandbox-workers for PHP](packages/workers/php/README.md) for script semantics. Select PHP and REPL to reuse variables and functions across calls.
-
-### Python, Perl, and Ruby
-
-Replace `javascript` in the installation commands with `python`, `perl`, or `ruby`. The client takes only the binding, the code, and options, for example `runCode(env.PYTHON, code)`; the runtime is whichever Worker that binding targets. Each initializer generates the required configuration, and the Vite plugin packages the Python, Perl and Ruby standard libraries as Data modules.
 
 ### Sandboxes and code contexts
 
@@ -218,7 +219,7 @@ Worker releases are automated with [tagpr](https://github.com/Songmu/tagpr), con
 2. Review the open release pull request: check `CHANGELOG.md`, the bumped version files, and — for any runtime whose engine changed — that runtime's `THIRD_PARTY_NOTICES.md`.
 3. Merge the release pull request. `.github/workflows/release.yml` rebuilds and validates the merge commit (`build:languages`, `build:packages`, `check`, `test`, `scripts/pack.mjs`, `test:package`), tags `vX.Y.Z`, creates a GitHub Release with the tested tarballs attached, publishes `@sandbox-engines/{core,javascript,python,perl,ruby,php}` followed by `@sandbox-workers/{core,interpreter,javascript,python,perl,ruby,php,cli}` to npm using npm trusted publishing (OIDC; no long-lived npm token is stored), and re-pins `templates/*` (the "Deploy to Cloudflare" buttons) to the new tag, pushing that as a follow-up commit to `main`.
 
-To re-pin the templates by hand, run `pnpm templates:pin <ref>` (e.g. a tag) and commit the result. `pnpm test:templates` verifies a pin end to end by building and dry-running all four templates in isolation (four full engine builds, several minutes).
+To re-pin the templates by hand, run `pnpm templates:pin <ref>` (e.g. a tag) and commit the result. `pnpm test:templates` verifies a pin end to end by building and dry-running each template in isolation (one full engine build per language, several minutes).
 
 Deploy the Playground separately with `pnpm run deploy:engines`, followed by `pnpm run deploy:gateway`. Updating an npm dependency does not update a running Worker until the consumer redeploys it.
 

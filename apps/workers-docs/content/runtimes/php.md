@@ -3,7 +3,19 @@ title: PHP
 description: Run PHP scripts and persistent code contexts in WebAssembly.
 ---
 
-The Worker uses [PHP 8.6.1](https://www.php.net/releases/8_6_1.php), compiled from stable source with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI. It supports [stateless execution](/stateless) and [code contexts](/stateful/code-contexts).
+The `@sandbox-workers/php` Worker uses [PHP 8.6.1](https://www.php.net/releases/8_6_1.php), compiled from stable source with [syumai/php-wasm](https://github.com/syumai/php-wasm) for WASI. It supports [stateless execution](/stateless) and [code contexts](/stateful/code-contexts).
+
+## Deploy
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsyumai%2Fsandbox-workers%2Ftree%2Fmain%2Ftemplates%2Fphp)
+
+Or, with the CLI:
+
+```sh
+pnpm dlx @sandbox-workers/cli init php my-sandbox
+```
+
+See [deployment setup](/deploy) and [Service Bindings](/configuration/cloudflare). The template requires a Paid plan and creates no public URL.
 
 ## Example
 
