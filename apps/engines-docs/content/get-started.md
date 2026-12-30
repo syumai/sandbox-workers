@@ -3,7 +3,6 @@ title: Get started
 description: Run Python inside a Node.js process and read both its return value and printed output.
 ---
 
-# sandbox-engines
 
 Run JavaScript, Python, Perl, Ruby, or PHP inside your application. Each experimental npm package includes a WebAssembly interpreter and exposes the same `createSandbox()` function. You can use these packages directly in Node.js or [workerd](/workerd). You supply the code and decide how long the interpreter stays alive.
 

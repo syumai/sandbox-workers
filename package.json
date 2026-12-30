@@ -25,6 +25,7 @@
     "build:languages": "node scripts/fetch-languages.mjs && node --stack-size=4096 --max-old-space-size=8192 scripts/meter-languages.mjs javascript python perl ruby php",
     "deploy:engines": "vp run deploy:engine && pnpm --dir apps/playground/workers/python exec cf deploy && pnpm --dir apps/playground/workers/perl exec cf deploy && pnpm --dir apps/playground/workers/ruby exec cf deploy && pnpm --dir apps/playground/workers/php exec cf deploy",
     "build:docs": "vp run -F @sandbox-workers/docs build && node scripts/copy-docs.mjs",
+    "engines-docs:deploy": "vp run engines-docs:check && vp run engines-docs:build && pnpm --dir apps/engines-docs exec cf deploy dist",
     "engines-docs:dev": "vp run -F @sandbox-engines/docs dev",
     "engines-docs:build": "vp run -F @sandbox-engines/docs build",
     "engines-docs:check": "vp run -F @sandbox-engines/docs validate",

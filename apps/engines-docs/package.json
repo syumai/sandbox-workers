@@ -9,6 +9,7 @@
     "validate": "blume validate"
   },
   "devDependencies": {
-    "blume": "2.3.2"
+    "blume": "2.3.2",
+    "flexsearch": "^0.8.212"
   }
 }

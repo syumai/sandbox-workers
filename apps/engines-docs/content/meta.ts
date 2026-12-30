@@ -1,6 +1,7 @@
 export default {
   pages: [
     "index",
+    "get-started",
     "languages",
     "sessions",
     "files",

@@ -2,7 +2,7 @@
 
 Self-hosted code sandboxes on Cloudflare Workers for JavaScript, Python, Perl, Ruby, and PHP. Each language runs as a Wasm runtime Worker in your own account, called through Service Bindings. This repository's website is the **sandbox-workers Playground**, a demo that uses the same runtime packages you deploy.
 
-To run interpreters directly in Node.js or workerd, see the [sandbox-engines documentation](apps/engines-docs/content/index.md). Build the standalone site with `pnpm run engines-docs:build` or preview it with `pnpm run engines-docs:dev`.
+To run interpreters directly in Node.js or workerd, see the [sandbox-engines documentation](https://sandbox-engines.syumai.dev/). Build the standalone site with `pnpm run engines-docs:build` or preview it with `pnpm run engines-docs:dev`.
 
 ## Repository layout
 

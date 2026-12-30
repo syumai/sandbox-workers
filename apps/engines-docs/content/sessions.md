@@ -20,7 +20,7 @@ for (const code of ["total = 0", "total += 4", "total += 9", "total"]) {
 
 Await each call before submitting the next one. Overlapping calls on a single handle reject. Separate handles allow independent work, though WebAssembly execution can still occupy the host thread.
 
-Read `sandbox.stateful` if your application accepts several [language factories](/languages). Ruby and PHP in 0.2.2 start fresh each time. Both support state on `main`. None of the direct engines offers a snapshot or restore method. Closing a handle or losing its host process discards the session.
+Read `sandbox.stateful` if your application accepts several [language factories](/languages). Ruby and PHP retain state starting with version 0.2.3. None of the direct engines offers a snapshot or restore method. Closing a handle or losing its host process discards the session.
 
 ## Close a handle explicitly
 

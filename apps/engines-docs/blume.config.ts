@@ -1,5 +1,5 @@
 import { defineConfig } from "blume";
-import { orama } from "blume/search";
+import { flexsearch } from "blume/search";
 
 export default defineConfig({
   title: "sandbox-engines",
@@ -18,10 +18,11 @@ export default defineConfig({
     branch: "main",
     dir: "apps/engines-docs",
   },
-  search: orama(),
+  search: flexsearch(),
   agents: { llmsTxt: true },
   feedback: false,
-  deployment: process.env.ENGINES_DOCS_SITE_URL
-    ? { site: process.env.ENGINES_DOCS_SITE_URL }
-    : {},
+  deployment: {
+    site:
+      process.env.ENGINES_DOCS_SITE_URL ?? "https://sandbox-engines.syumai.dev",
+  },
 });

@@ -1,11 +1,11 @@
 # sandbox-engines
 
-[Get started](../../apps/engines-docs/content/index.md) · [Languages](../../apps/engines-docs/content/languages.md) · [API](../../apps/engines-docs/content/api.md) · [Limits](../../apps/engines-docs/content/limits.md)
+[Get started](../../apps/engines-docs/content/get-started.md) · [Languages](../../apps/engines-docs/content/languages.md) · [API](../../apps/engines-docs/content/api.md) · [Limits](../../apps/engines-docs/content/limits.md)
 
 The standalone documentation lives in `apps/engines-docs`. From the repository root, run
 `pnpm run engines-docs:dev` to preview it, `pnpm run engines-docs:check` to validate
 it, or `pnpm run engines-docs:build` to generate `apps/engines-docs/dist/`.
-Set `ENGINES_DOCS_SITE_URL` to the site's origin for a production build.
+Run `pnpm run engines-docs:deploy` to validate, build and publish the [Blume site](https://sandbox-engines.syumai.dev/) on Cloudflare Workers. Set `ENGINES_DOCS_SITE_URL` to override the origin used in generated links for a preview build.
 
 The five experimental packages share a single factory signature. After building
 the monorepo with `pnpm run build:languages` and `pnpm run build:packages`, run
