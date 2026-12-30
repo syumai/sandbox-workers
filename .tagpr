@@ -1,7 +1,7 @@
 [tagpr]
 	vPrefix = true
 	releaseBranch = main
-	versionFile = packages/workers/core/package.json,packages/workers/interpreter/package.json,packages/workers/cli/package.json,packages/workers/javascript/package.json,packages/workers/python/package.json,packages/workers/perl/package.json,packages/workers/ruby/package.json,packages/workers/php/package.json,packages/workers/javascript/src/metadata.ts,packages/workers/python/src/metadata.ts,packages/workers/perl/src/metadata.ts,packages/workers/ruby/src/metadata.ts,packages/workers/php/src/metadata.ts,packages/engines/core/package.json,packages/engines/javascript/package.json,packages/engines/perl/package.json,packages/engines/php/package.json,packages/engines/python/package.json,packages/engines/ruby/package.json
+	versionFile = packages/workers/core/package.json,packages/workers/interpreter/package.json,packages/workers/cli/package.json,packages/workers/javascript/package.json,packages/workers/python/package.json,packages/workers/perl/package.json,packages/workers/ruby/package.json,packages/workers/php/package.json,packages/workers/javascript/src/metadata.ts,packages/workers/python/src/metadata.ts,packages/workers/perl/src/metadata.ts,packages/workers/ruby/src/metadata.ts,packages/workers/php/src/metadata.ts,packages/engines/core/package.json,packages/engines/cloudflare/package.json,packages/engines/javascript/package.json,packages/engines/perl/package.json,packages/engines/php/package.json,packages/engines/python/package.json,packages/engines/ruby/package.json
 	changelog = true
 	release = true
 	majorLabels = major

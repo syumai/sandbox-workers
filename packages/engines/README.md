@@ -55,15 +55,17 @@ Install `@sandbox-engines/core` alongside the language packages at the same vers
 
 The direct and Cloudflare runtimes share the language drivers and live session implementations. The Workers adapter supplies persistence, RPC envelopes and workspace policy. Direct callers still own their in-memory workspaces.
 
+The optional [Dynamic Workers adapter](../../apps/engines-docs/content/dynamic-workers.md) is available separately as `@sandbox-engines/cloudflare`.
+
 ## Release order
 
 Both scopes follow the same tagpr version. Merging a feature PR updates the
 release PR. Merging the release PR publishes the tested tarballs from CI via
 `.github/workflows/release.yml`. The order is engine core, five language
-engines, Workers core, interpreter, runtime Workers and CLI.
+engines, Cloudflare adapter, Workers core, interpreter, runtime Workers and CLI.
 
 Before the first release, enable [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
-for each of the six packages under `@sandbox-engines`. Use GitHub Actions,
+for each of the seven packages under `@sandbox-engines`. Use GitHub Actions,
 owner `syumai`, repository `sandbox-workers`, workflow `release.yml`, no
 environment and permission for `npm publish`. Organization membership alone
 does not grant OIDC access. For a new package, bootstrap its npm entry under

@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 const languages = ["javascript", "python", "perl", "ruby", "php"];
 const versions = new Map();
 const tarballs = [];
-for (const language of ["core", ...languages]) {
+for (const language of ["core", "cloudflare", ...languages]) {
   const { version } = JSON.parse(
     await readFile(`packages/engines/${language}/package.json`, "utf8"),
   );
@@ -37,6 +37,30 @@ try {
       (await readFile(join(path, "README.md"), "utf8")).includes(pkg.name),
     );
     if (name === "core") continue;
+    if (name === "cloudflare") {
+      assert.deepEqual(pkg.dependencies, {
+        "@sandbox-engines/core": versions.get("core"),
+      });
+      execFileSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `
+        import assert from "node:assert/strict";
+        import { modulesFor } from "@sandbox-engines/cloudflare/dynamic-workers";
+        import { bundle } from "@sandbox-engines/perl/bundle";
+        const map = modulesFor(bundle);
+        assert.equal(Object.keys(map).length,4);
+        assert.equal(typeof map[bundle.entrypoint].js,"string");
+        assert.ok(map["sandbox-engines/perl/engine.wasm"].wasm instanceof ArrayBuffer);
+        assert.ok(map["sandbox-engines/perl/stdlib.bin"].data instanceof ArrayBuffer);
+      `,
+        ],
+        { cwd: dir, stdio: "inherit" },
+      );
+      continue;
+    }
     assert.deepEqual(pkg.dependencies, {
       "@sandbox-engines/core": versions.get("core"),
     });

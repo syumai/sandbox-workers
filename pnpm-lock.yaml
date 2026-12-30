@@ -260,6 +260,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: latest
         version: 5.20261223.1
+      '@sandbox-engines/cloudflare':
+        specifier: workspace:*
+        version: link:packages/engines/cloudflare
       '@sandbox-engines/core':
         specifier: workspace:*
         version: link:packages/engines/core
@@ -278,6 +281,9 @@ importers:
       '@sandbox-engines/ruby':
         specifier: workspace:*
         version: link:packages/engines/ruby
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
       binaryen:
         specifier: ^134.0.0
         version: 134.0.0
@@ -387,6 +393,12 @@ importers:
         specifier: 2.3.2
         version: 2.3.2(@shikijs/themes@4.8.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@vercel/functions@3.13.0(ws@8.23.4))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@22.20.8)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(csstype@3.2.4)(flexsearch@0.8.212)(prettier@3.10.3)(supports-color@10.2.2)(ws@8.23.4)(yaml@2.9.1)
 
+  packages/engines/cloudflare:
+    dependencies:
+      '@sandbox-engines/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/engines/core:
     dependencies:
       '@bjorn3/browser_wasi_shim':
@@ -480,6 +492,18 @@ importers:
         version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
   tests/fixtures/custom-runtime:
+    devDependencies:
+      '@cloudflare/vite-plugin':
+        specifier: 2.2.3
+        version: 2.2.3(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))(workerd@1.20261217.1)
+      cf:
+        specifier: 1.4.0
+        version: 1.4.0(@types/node@26.6.12)
+      vite:
+        specifier: npm:vite@8.4.6
+        version: 8.4.6(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
+
+  tests/fixtures/dynamic-workers:
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: 2.2.3

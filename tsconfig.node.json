@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "strict": true,
+    "allowJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "packages/engines/build-bundle.ts",
+    "tests/packages/bundles.ts",
+    "tests/integration/dynamic-workers.ts"
+  ]
+}

@@ -22,6 +22,13 @@ engine_version="$(tar -xOf "./dist/sandbox-workers-core-$version.tgz" package/pa
 if [[ -n "$engine_version" ]]; then
   [[ "$engine_version" == "$version" ]] || { echo "Unexpected engine dependency: $engine_version" >&2; exit 1; }
   add_scope sandbox-engines core javascript python perl ruby php
+  # A core tarball with portable bundles requires the matching adapter.
+  # Inspect the tarball because workflow_dispatch may target an older tag.
+  bundles="$(tar -xOf "./dist/sandbox-engines-core-$version.tgz" package/package.json |
+    node -p 'Boolean(JSON.parse(require("fs").readFileSync(0,"utf8")).exports?.["./bundle"])')"
+  if [[ "$bundles" == true ]]; then
+    add_scope sandbox-engines cloudflare
+  fi
 fi
 add_scope sandbox-workers core interpreter javascript python perl ruby
 if [[ -n "$engine_version" || -f "./dist/sandbox-workers-php-$version.tgz" ]]; then

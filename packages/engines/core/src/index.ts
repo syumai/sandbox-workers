@@ -64,3 +64,4 @@ export class WorkspaceError extends Error {
     this.details = details;
   }
 }
+export type { BundleModule, EngineBundle } from "./bundles.js";

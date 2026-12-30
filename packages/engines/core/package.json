@@ -5,6 +5,7 @@
   "license": "MIT",
   "files": [
     "dist",
+    "licenses",
     "LICENSE"
   ],
   "exports": {
@@ -35,6 +36,14 @@
     "./files": {
       "types": "./dist/files.d.ts",
       "import": "./dist/files.js"
+    },
+    "./bundle": {
+      "types": "./dist/bundle.d.ts",
+      "import": "./dist/bundle.js"
+    },
+    "./bundles": {
+      "types": "./dist/bundles.d.ts",
+      "import": "./dist/bundles.js"
     }
   },
   "dependencies": {
@@ -42,7 +51,7 @@
     "fflate": "^0.8.4"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../build-bundle.ts",
     "prepack": "pnpm run build"
   },
   "description": "Common sandbox interfaces, WASI host and Wasm utilities for sandbox-engines",

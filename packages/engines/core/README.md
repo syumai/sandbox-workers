@@ -17,3 +17,5 @@ Engine authors can import the WASI host from `@sandbox-engines/core/wasi`
 and the Wasmify bridge from `@sandbox-engines/core/protobuf`.
 
 See the [language compatibility table](https://github.com/syumai/sandbox-workers/tree/main/packages/engines#readme).
+
+The optional `@sandbox-engines/core/bundle` entry contains the child JavaScript for portable hosts, including browser_wasi_shim and fflate (MIT, see `licenses/`). Use `resolveBundleModules` from `@sandbox-engines/core/bundles` to flatten an engine bundle graph.

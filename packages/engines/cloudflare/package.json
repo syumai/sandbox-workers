@@ -1,0 +1,42 @@
+{
+  "name": "@sandbox-engines/cloudflare",
+  "version": "0.2.3",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "exports": {
+    "./dynamic-workers": {
+      "types": "./dist/dynamic-workers.d.ts",
+      "import": "./dist/dynamic-workers.js"
+    }
+  },
+  "dependencies": {
+    "@sandbox-engines/core": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "pnpm run build"
+  },
+  "description": "Cloudflare Dynamic Workers adapter for portable sandbox-engines bundles",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/syumai/sandbox-workers.git",
+    "directory": "packages/engines/cloudflare"
+  },
+  "homepage": "https://github.com/syumai/sandbox-workers/tree/main/packages/engines/cloudflare#readme",
+  "bugs": {
+    "url": "https://github.com/syumai/sandbox-workers/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sandbox",
+    "webassembly",
+    "wasi",
+    "workerd"
+  ]
+}

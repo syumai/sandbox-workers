@@ -19,13 +19,19 @@
     "./driver": "./dist/driver.js",
     "./legacy-cgi": "./dist/legacy-cgi.js",
     "./engine.wasm": "./dist/engine.wasm",
-    "./stdlib.bin": "./dist/stdlib.bin"
+    "./stdlib.bin": "./dist/stdlib.bin",
+    "./bundle": {
+      "types": "./dist/bundle.d.ts",
+      "workerd": "./dist/bundle.js",
+      "node": "./dist/bundle-node.js",
+      "default": "./dist/bundle.js"
+    }
   },
   "dependencies": {
     "@sandbox-engines/core": "workspace:*"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node ../build.mjs",
+    "build": "tsc -p tsconfig.json && node ../build.mjs && node ../build-bundle.ts",
     "prepack": "pnpm run build"
   },
   "description": "Run Perl in a WebAssembly sandbox on Node.js and workerd",
