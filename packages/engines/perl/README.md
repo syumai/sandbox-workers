@@ -64,7 +64,9 @@ const saved = app.files();
 ```
 
 Pass `saved` to `createWorkspace(saved)` to resume with a fresh interpreter.
-Each writable file can hold up to 1 MiB. Persistence and concurrency control
+The default limit is 1 MiB per file. For an 8 MiB limit, use
+`createWorkspace(files, { maxFileBytes: 8 * 1024 * 1024 })` when creating
+and restoring the workspace. Persistence and concurrency control
 belong to the host.
 
 ## Legacy CGI compatibility

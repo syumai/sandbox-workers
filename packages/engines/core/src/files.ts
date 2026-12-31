@@ -10,23 +10,29 @@ import {
 // to our subclass in place, by swapping its prototype. This keeps identity
 // (the object already lives in its parent's `contents` map) while giving it
 // the workspace tag, the byte-cap enforcement, and `updatedAt` tracking.
-function upgrade(entry: Inode): Inode {
+function upgrade(entry: Inode, maxFileBytes: number): void {
   if (entry instanceof Directory && !(entry instanceof WorkspaceDirectory)) {
     Object.setPrototypeOf(entry, WorkspaceDirectory.prototype);
+    Object.assign(entry, { maxFileBytes });
   } else if (entry instanceof File && !(entry instanceof WorkspaceFile)) {
     Object.setPrototypeOf(entry, WorkspaceFile.prototype);
-    (entry as WorkspaceFile).updatedAt = Date.now();
+    Object.assign(entry, { maxFileBytes, updatedAt: Date.now() });
   }
-  return entry;
 }
 
 export class WorkspaceFile extends File {
+  readonly maxFileBytes: number;
   updatedAt: number;
   constructor(
     data: ArrayBuffer | SharedArrayBuffer | Uint8Array | Array<number>,
-    options?: Partial<{ readonly: boolean; updatedAt: number }>,
+    options?: Partial<{
+      readonly: boolean;
+      updatedAt: number;
+      maxFileBytes: number;
+    }>,
   ) {
     super(data, options);
+    this.maxFileBytes = options?.maxFileBytes ?? MAX_FILE_BYTES;
     this.updatedAt = options?.updatedAt ?? Date.now();
   }
   touch(): void {
@@ -38,10 +44,29 @@ export class WorkspaceFile extends File {
     const result = super.path_open(...args);
     const fd = result.fd_obj;
     if (fd) {
+      const limit = BigInt(this.maxFileBytes);
+      const checkSize = (end: bigint) => {
+        if (end > limit)
+          throw new ExecutionLimitError("Filesystem limit exceeded");
+      };
+      const allocate = fd.fd_allocate.bind(fd);
+      fd.fd_allocate = (offset, length) => {
+        checkSize(offset + length);
+        return allocate(offset, length);
+      };
+      const resize = fd.fd_filestat_set_size.bind(fd);
+      fd.fd_filestat_set_size = (size) => {
+        checkSize(size);
+        return resize(size);
+      };
+      const pwrite = fd.fd_pwrite.bind(fd);
+      fd.fd_pwrite = (data, offset) => {
+        checkSize(offset + BigInt(data.length));
+        return pwrite(data, offset);
+      };
       const write = fd.fd_write.bind(fd);
       fd.fd_write = (data) => {
-        if (fd.file_pos + BigInt(data.length) > BigInt(MAX_FILE_BYTES))
-          throw new ExecutionLimitError("Filesystem limit exceeded");
+        checkSize(fd.file_pos + BigInt(data.length));
         return write(data);
       };
     }
@@ -60,7 +85,7 @@ export class WorkspaceFile extends File {
   fd_write(data: Uint8Array): { ret: number; nwritten: number } {
     if (
       !this.readonly &&
-      this.data.byteLength + data.byteLength > MAX_FILE_BYTES
+      this.data.byteLength + data.byteLength > this.maxFileBytes
     )
       return { ret: 22 /* ERRNO_FBIG */, nwritten: 0 };
     if (this.readonly) return { ret: 8 /* ERRNO_BADF */, nwritten: 0 };
@@ -75,7 +100,7 @@ export class WorkspaceFile extends File {
     data: Uint8Array,
     offset: bigint,
   ): { ret: number; nwritten: number } {
-    if (!this.readonly && Number(offset) + data.byteLength > MAX_FILE_BYTES)
+    if (!this.readonly && Number(offset) + data.byteLength > this.maxFileBytes)
       return { ret: 22 /* ERRNO_FBIG */, nwritten: 0 };
     if (this.readonly) return { ret: 8 /* ERRNO_BADF */, nwritten: 0 };
     if (offset + BigInt(data.byteLength) > BigInt(this.data.byteLength)) {
@@ -88,7 +113,7 @@ export class WorkspaceFile extends File {
     return { ret: 0, nwritten: data.byteLength };
   }
   fd_filestat_set_size(size: bigint): number {
-    if (Number(size) > MAX_FILE_BYTES) return 22; /* ERRNO_FBIG */
+    if (Number(size) > this.maxFileBytes) return 22; /* ERRNO_FBIG */
     if (this.data.byteLength > Number(size)) {
       this.data = this.data.slice(0, Number(size));
     } else {
@@ -104,12 +129,18 @@ export class WorkspaceFile extends File {
   true;
 
 export class WorkspaceDirectory extends Directory {
+  constructor(
+    contents: ConstructorParameters<typeof Directory>[0],
+    readonly maxFileBytes = MAX_FILE_BYTES,
+  ) {
+    super(contents);
+  }
   create_entry_for_path(
     path_str: string,
     is_dir: boolean,
   ): { ret: number; entry: Inode | null } {
     const result = super.create_entry_for_path(path_str, is_dir);
-    if (result.entry) upgrade(result.entry);
+    if (result.entry) upgrade(result.entry, this.maxFileBytes);
     return result;
   }
 }

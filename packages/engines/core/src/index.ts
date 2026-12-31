@@ -6,7 +6,11 @@ export {
   type SandboxEvaluator,
 } from "./sandbox.js";
 import type { Workspace } from "./workspace.js";
-export { createWorkspace, type Workspace } from "./workspace.js";
+export {
+  createWorkspace,
+  type Workspace,
+  type WorkspaceOptions,
+} from "./workspace.js";
 export {
   ExecutionLimitError,
   MAX_FILE_BYTES,

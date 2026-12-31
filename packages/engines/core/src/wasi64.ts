@@ -1,4 +1,5 @@
-import { MAX_FILE_BYTES } from "./index.js";
+import { MAX_FILE_BYTES } from "./constants.js";
+import { WorkspaceFile } from "./files.js";
 import { OpenFile, type WASI } from "@bjorn3/browser_wasi_shim";
 
 // wasmify v0.7.3 widens every preview1 argument to i64, including fds.
@@ -149,11 +150,13 @@ export function adaptMemory64(
           buf.set(data);
           used = data.length;
         } else {
-          if (
-            file instanceof OpenFile &&
-            file.file_pos + BigInt(buf.length) > BigInt(MAX_FILE_BYTES)
-          )
-            return 22; // EFBIG
+          if (file instanceof OpenFile) {
+            const limit =
+              file.file instanceof WorkspaceFile
+                ? file.file.maxFileBytes
+                : MAX_FILE_BYTES;
+            if (file.file_pos + BigInt(buf.length) > BigInt(limit)) return 22; // EFBIG
+          }
           const { ret, nwritten } = file.fd_write(buf);
           if (ret) return ret;
           used = nwritten;

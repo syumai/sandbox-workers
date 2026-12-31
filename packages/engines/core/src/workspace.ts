@@ -13,10 +13,12 @@ export interface Workspace {
   files(): Files;
 }
 
-function seed(files: Files, writable: boolean): Directory {
-  const dir = writable
-    ? new WorkspaceDirectory(new Map())
-    : new Directory(new Map());
+function seed(files: Files, maxFileBytes?: number): Directory {
+  const directory = () =>
+    maxFileBytes === undefined
+      ? new Directory(new Map())
+      : new WorkspaceDirectory(new Map(), maxFileBytes);
+  const dir = directory();
   for (const [name, data] of Object.entries(files)) {
     const parts = name.split("/");
     if (
@@ -27,13 +29,7 @@ function seed(files: Files, writable: boolean): Directory {
       throw new Error("Invalid file path: " + name);
     let parent = dir;
     for (const part of parts.slice(0, -1)) {
-      if (!parent.contents.has(part))
-        parent.contents.set(
-          part,
-          writable
-            ? new WorkspaceDirectory(new Map())
-            : new Directory(new Map()),
-        );
+      if (!parent.contents.has(part)) parent.contents.set(part, directory());
       const child = parent.contents.get(part);
       if (!(child instanceof Directory))
         throw new Error("File path conflict: " + name);
@@ -44,19 +40,31 @@ function seed(files: Files, writable: boolean): Directory {
       throw new Error("File path conflict: " + name);
     if (!(data instanceof Uint8Array))
       throw new TypeError("Expected Uint8Array for " + name);
-    if (writable && data.byteLength > MAX_FILE_BYTES)
+    if (maxFileBytes !== undefined && data.byteLength > maxFileBytes)
       throw new ExecutionLimitError("Filesystem limit exceeded");
     parent.contents.set(
       leaf,
-      writable ? new WorkspaceFile(data) : new File(data, { readonly: true }),
+      maxFileBytes === undefined
+        ? new File(data, { readonly: true })
+        : new WorkspaceFile(data, { maxFileBytes }),
     );
   }
 
   return dir;
 }
 
-export function createWorkspace(files: Files = {}): Workspace {
-  const root = seed(files, true);
+export interface WorkspaceOptions {
+  /** Maximum size in bytes of each file, including initial files. Defaults to 1 MiB. */
+  maxFileBytes?: number;
+}
+
+export function createWorkspace(
+  files: Files = {},
+  { maxFileBytes = MAX_FILE_BYTES }: WorkspaceOptions = {},
+): Workspace {
+  if (!Number.isSafeInteger(maxFileBytes) || maxFileBytes < 1)
+    throw new RangeError("maxFileBytes must be a positive safe integer");
+  const root = seed(files, maxFileBytes);
   const workspace: Workspace = {
     [brand]: true,
     files() {
@@ -79,8 +87,7 @@ export function createWorkspace(files: Files = {}): Workspace {
 }
 
 export function mountDirectory(mount: ReadonlyMount | Workspace): Directory {
-  if ("readonly" in mount && mount.readonly === true)
-    return seed(mount.files, false);
+  if ("readonly" in mount && mount.readonly === true) return seed(mount.files);
   const root = roots.get(mount as Workspace);
   if (!root)
     throw new TypeError(

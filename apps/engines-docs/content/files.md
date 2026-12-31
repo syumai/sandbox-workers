@@ -78,7 +78,19 @@ const resumed = await increment(saved);
 console.log(new TextDecoder().decode(resumed["data/count"])); // 42
 ```
 
-Close or flush guest files before reading changes. Each `files()` call copies the current files as relative paths to byte arrays, including binary content. Deleted files disappear. Empty directories and metadata are omitted. Each writable file is limited to 1 MiB. Limit the total data you accept and persist separately.
+Close or flush guest files before reading changes. Each `files()` call copies the current files as relative paths to byte arrays, including binary content. Deleted files disappear. Empty directories and metadata are omitted.
+
+### Per-file limits
+
+Writable files default to 1 MiB each. Set `maxFileBytes` to a positive safe integer to change the limit for one workspace. The same limit applies to initial files and guest writes, including writes after a seek. To allow up to 8 MiB per file, pass the same options when restoring the snapshot.
+
+```js
+const options = { maxFileBytes: 8 * 1024 * 1024 };
+const app = createWorkspace(files, options);
+const restored = createWorkspace(app.files(), options);
+```
+
+Snapshots contain only file contents and paths. The host must limit total data separately.
 
 A workspace stays readable after the sandbox closes. Mounting the same workspace object again shares changes. Use a fresh workspace per request for isolation and serialize updates in the host to prevent lost writes. Failed evaluations can leave partial writes.
 
