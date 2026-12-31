@@ -1,6 +1,6 @@
 {
   "name": "@sandbox-engines/javascript",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "license": "SEE LICENSE IN THIRD_PARTY_NOTICES.md",
   "files": [
