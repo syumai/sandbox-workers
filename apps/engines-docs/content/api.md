@@ -24,10 +24,6 @@ export async function run(language: keyof typeof engines, code: string) {
 
 Await the result inside the `using` scope so the handle stays alive through evaluation. Importing core alone loads no interpreter assets. Each imported engine brings its own Wasm and any standard library archive into a workerd bundle.
 
-### Migrating from 0.2.x
-
-The 0.3 API removes the language packages’ `createSandbox` export and the `SandboxFactory` type. Import `createSandbox` from core, import the engine from its language package and pass it as the first argument. Replace factory parameters with `SandboxEngine`. The existing evaluation, workspace and disposal APIs stay the same.
-
 ### Options
 
 | SandboxOptions field | Type | Meaning |

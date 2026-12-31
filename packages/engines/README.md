@@ -49,9 +49,9 @@ Node.js loads local assets. The workerd entry point expects a bundler that
 imports Wasm as compiled modules and standard library archives as data. Each
 package includes its own engine. No Service Binding or Durable Object is needed.
 
-## Migrating to 0.3
+## Using multiple engines
 
-Install `@sandbox-engines/core` alongside the language packages at the same version. Each language exports its named engine. Replace the 0.2 language factory with `createSandbox(engine, options)` from core. Use `SandboxEngine` for an engine selected at runtime. See the [multi-language example](../../apps/engines-docs/content/api.md).
+Install `@sandbox-engines/core` alongside the language packages at the same version. Pass the named export from each language package to `createSandbox(engine, options)` from core. Use `SandboxEngine` for an engine selected at runtime. See the [multi-language example](../../apps/engines-docs/content/api.md).
 
 The direct and Cloudflare runtimes share the language drivers and live session implementations. The Workers adapter supplies persistence, RPC envelopes and workspace policy. Direct callers still own their in-memory workspaces.
 
