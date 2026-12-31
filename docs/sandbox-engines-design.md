@@ -102,7 +102,7 @@ async function run(engine: SandboxEngine, code: string) {
 const result = await run(perl, '"Hello"')
 ```
 
-- 0.2.x の言語別 `createSandbox(options)` を廃止する。言語パッケージからは名前付きエンジンを読み込む。呼び出し側は core を明示的に依存に加える。
+- 呼び出し側は core と利用する言語パッケージを依存に加え、各パッケージから名前付きエンジンを読み込む。
 - JavaScript は共通の SpiderMonkey セッションを使う。Python、Perl、Ruby、PHP は `@sandbox-engines/core/wasmify` で初期化、評価、スナップショットの復元を行う。単発実行と継続実行のスコープ、Perl のネイティブ値、PHP の一時ディレクトリなど、言語固有の挙動は各ドライバーに残す。Worker アダプタが作業ディレクトリの制約と RPC の応答形式を扱い、Durable Object が保存と寿命を管理する。
 - Dynamic Workers 用のモジュール配布は別作業とする。関数を持つエンジンオブジェクトを別 isolate に転送しない。
 - この変更の PR に `minor` ラベルを付け、既存のパッチリリース PR を先にマージせず、tagpr の更新後に両スコープ全14パッケージと5言語の metadata が同じ 0.3.0 になったことを確認する。

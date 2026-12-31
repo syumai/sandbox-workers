@@ -10,8 +10,8 @@ Install core and only the engines you use. Each example below runs as its own No
 | `@sandbox-engines/javascript` | SpiderMonkey | Yes | No | 50,000,000 |
 | `@sandbox-engines/python` | CPython | Yes | Yes | 100,000,000 |
 | `@sandbox-engines/perl` | Perl | Yes | Yes | 10,000,000 |
-| `@sandbox-engines/ruby` | CRuby | Yes (0.2.3+) | No | 30,000,000 |
-| `@sandbox-engines/php` | PHP | Yes (0.2.3+) | No | 10,000,000 |
+| `@sandbox-engines/ruby` | CRuby | Yes | No | 30,000,000 |
+| `@sandbox-engines/php` | PHP | Yes | No | 10,000,000 |
 
 Fuel measures work inside each instrumented interpreter. The same operation can consume different amounts across languages. Measure representative inputs before choosing a [budget](/limits).
 
@@ -63,7 +63,7 @@ console.log(result.value); // 3
 
 ## Ruby
 
-The Ruby engine uses CRuby 4.1.0 with syumai/ruby-wasm. A handle retains local variables, methods and classes across calls. Check `ruby.stateful` before splitting a program across calls.
+The Ruby engine uses CRuby 4.1.0 with syumai/ruby-wasm. A handle retains local variables, methods and classes across calls.
 
 ```js
 import { createSandbox } from "@sandbox-engines/core";
@@ -77,7 +77,7 @@ console.log(result.value); // 29
 
 ## PHP
 
-Opening tags are optional for PHP snippets. Starting with version 0.2.3, mixed HTML templates such as `<p><?= 6 * 7 ?></p>` write rendered HTML to `result.stdout`. The same handle retains variables, functions, and classes. Check `php.stateful` before splitting a program across calls. An explicit `exit` or a fatal error ends the interpreter. Temporary files under `/tmp` last for one evaluation. The current build omits mbstring, SQLite, OpenSSL, and zip.
+Opening tags are optional for PHP snippets. Mixed HTML templates such as `<p><?= 6 * 7 ?></p>` write rendered HTML to `result.stdout`. The same handle retains variables, functions, and classes. An explicit `exit` or a fatal error ends the interpreter. Temporary files under `/tmp` last for one evaluation. The current build omits mbstring, SQLite, OpenSSL, and zip.
 
 ```js
 import { createSandbox } from "@sandbox-engines/core";
