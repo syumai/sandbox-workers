@@ -60,15 +60,18 @@
               <label for="examples" id="examples-label-text">Example</label>
               <select id="examples" aria-labelledby="examples-label-text"></select>
               <button id="reset" class="quiet">Reset</button>
-              <button id="repl-clear" class="quiet" hidden>Clear log</button>
+              <button id="repl-clear" class="quiet" hidden>Clear</button>
+              <button id="details" class="quiet" aria-expanded="false" aria-controls="results" hidden>Details</button>
               <button class="mobile-only expand" id="expand-editor" aria-label="Expand editor" aria-pressed="false">
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5"/>
                 </svg>
               </button>
             </div>
-            <div id="repl-log" class="repl-log" hidden></div>
-            <div id="editor" aria-label="JavaScript code editor"></div>
+            <div id="console-body">
+              <div id="repl-log" class="repl-log" hidden></div>
+              <div id="editor" aria-label="JavaScript code editor"></div>
+            </div>
             <div id="environment" hidden>
               <label for="env-vars">Environment variables · JSON via <code id="env-name">process.env</code></label>
               <textarea id="env-vars" spellcheck="false" aria-describedby="env-error" aria-label="Environment variables JSON">{"NAME":"world"}</textarea>

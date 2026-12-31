@@ -92,10 +92,6 @@ const clientSnippets = {
   php: '(int) getenv("X") ** 2;',
   ruby: 'x = ENV["X"].to_i\nx ** 2',
 };
-// REPL SNIPPETS: one-liners inserted into the prompt on click (never
-// auto-evaluated). The first entry in each list is the declaration
-// template that fills the prompt on REPL entry / runtime switch — see
-// fillReplPrompt().
 const snippetLibrary = {
   ruby: [
     "count = 1",
@@ -132,15 +128,6 @@ const snippetLibrary = {
     'sub greet { "Hello, $_[0]!" }',
     'greet("REPL")',
   ],
-};
-// After evaluating the starter line, offer a repeatable example in the
-// prompt. The user still explicitly runs each line.
-const increments = {
-  ruby: "count += 1",
-  javascript: "count += 1",
-  python: "count += 1\ncount",
-  perl: "$count += 1;",
-  php: "$count += 1;",
 };
 const syntax = new Compartment();
 // Mode-specific editor keymap (Enter / ArrowUp / ArrowDown), only active in
@@ -270,7 +257,7 @@ function needsContinuation(code) {
 }
 function replEnterHandler(view) {
   const code = view.state.doc.toString();
-  if (!code.trim()) return false;
+  if (!code.trim()) return true;
   if (needsContinuation(code)) return false;
   submitReplLine();
   return true;
@@ -292,9 +279,9 @@ function recallHistory(view, code) {
     selection: { anchor: code.length },
   });
   historyRecalling = false;
+  requestAnimationFrame(scrollPromptIntoView);
 }
 function historyUp(view) {
-  if (!atFirstLine(view)) return false;
   const list = (cells[sessionIdFor(language)] ?? []).map((c) => c.code);
   if (!list.length) return false;
   if (historyCursor === null) {
@@ -309,7 +296,6 @@ function historyUp(view) {
   return true;
 }
 function historyDown(view) {
-  if (!atLastLine(view)) return false;
   if (historyCursor === null) return false;
   const list = (cells[sessionIdFor(language)] ?? []).map((c) => c.code);
   historyCursor++;
@@ -326,8 +312,28 @@ function replKeymapExtension() {
   return Prec.highest(
     keymap.of([
       { key: "Enter", run: replEnterHandler },
-      { key: "ArrowUp", run: historyUp },
-      { key: "ArrowDown", run: historyDown },
+      {
+        key: "Shift-Enter",
+        run: (view) => {
+          view.dispatch({
+            ...view.state.replaceSelection("\n"),
+            scrollIntoView: true,
+          });
+          return true;
+        },
+      },
+      {
+        key: "Ctrl-l",
+        run: () => {
+          $("repl-clear").click();
+          return true;
+        },
+      },
+      { key: "ArrowUp", run: (view) => atFirstLine(view) && historyUp(view) },
+      {
+        key: "ArrowDown",
+        run: (view) => atLastLine(view) && historyDown(view),
+      },
     ]),
   );
 }
@@ -428,23 +434,11 @@ function clearOutput() {
   updateMetricsFromCell(null);
   selectTab("result");
 }
-// Fills the REPL prompt with `code` without evaluating it — used both for
-// the declaration template (fillReplPrompt) and for SNIPPETS clicks
-// from the snippet picker.
 function setPromptCode(code) {
   editor.dispatch({
     changes: { from: 0, to: editor.state.doc.length, insert: code },
     selection: { anchor: code.length },
   });
-}
-function fillReplPrompt(lang) {
-  const last = cells[sessionIds[lang]]?.at(-1);
-  const starter = snippetLibrary[lang]?.[0];
-  const resume =
-    last &&
-    !last.isError &&
-    (last.code === starter || last.code === increments[lang]);
-  setPromptCode(resume ? increments[lang] : starter);
 }
 function enterScriptDraft() {
   editor.dispatch({
@@ -464,7 +458,11 @@ function renderExamples() {
 $("examples").onchange = () => {
   const i = $("examples").value;
   if (effectiveMode() === "repl") {
-    if (i !== "") setPromptCode(snippetLibrary[language][Number(i)]);
+    if (i !== "") {
+      setPromptCode(snippetLibrary[language][Number(i)]);
+      editor.focus();
+      scrollPromptIntoView();
+    }
     $("examples").value = "";
   } else selectExample(Number(i));
 };
@@ -502,7 +500,7 @@ function switchLanguage(next, initial = false) {
       ? draft.envVars
       : JSON.stringify(examples[selected].envVars, null, 2);
   renderExamples();
-  if (effectiveMode() === "repl") fillReplPrompt(next);
+  if (effectiveMode() === "repl") setPromptCode("");
   else enterScriptDraft();
   $("engine").textContent =
     "Wasm · " + $("languages").querySelector('[aria-pressed="true"]').title;
@@ -660,7 +658,7 @@ function run() {
     setPane("split");
   }
   if (effectiveMode() === "repl") {
-    submitReplLine(true);
+    submitReplLine();
     return;
   }
   void runScript();
@@ -741,7 +739,7 @@ function setMode(next) {
   const isRepl = effectiveMode() === "repl";
   if (!wasRepl && isRepl) {
     scriptDraft = editor.state.doc.toString();
-    fillReplPrompt(language);
+    setPromptCode("");
   } else if (wasRepl && !isRepl) {
     enterScriptDraft();
   }
@@ -749,6 +747,7 @@ function setMode(next) {
   clearOutput();
   persist();
   syncModeUI();
+  if (isRepl) editor.focus();
 }
 
 // Reconciles every mode-dependent bit of the UI with the current language +
@@ -769,9 +768,11 @@ function syncModeUI() {
   updateWorkspaceTabVisibility();
   $("editor-pane").classList.toggle("repl", isRepl);
   $("repl-log").hidden = !isRepl;
+  $("details").hidden = !isRepl;
+  setDetails(false);
   $("reset").hidden = isRepl;
   $("repl-clear").hidden = !isRepl;
-  $("run").innerHTML = isRepl ? "▶ Eval" : "▶ Run code <kbd>⌘ ↵</kbd>";
+  $("run").innerHTML = isRepl ? "Run ↵" : "▶ Run code <kbd>⌘ ↵</kbd>";
   $("editor").setAttribute(
     "aria-label",
     isRepl ? `${language} REPL prompt` : `${language} code editor`,
@@ -993,22 +994,19 @@ function buildCellElement(sid, cell) {
       }
       pre.className = "error";
     } else if (!cell.resultText || cell.resultText === "(no result)") {
-      pre.textContent = "(no result)";
-      pre.className = "muted";
+      resultRow.hidden = true;
     } else {
-      pre.textContent = `=> ${cell.resultText}`;
+      pre.textContent = cell.resultText;
       pre.className = "repl-value";
     }
     resultRow.append(pre);
-    if (cell.durationMs !== undefined) {
-      const dur = document.createElement("span");
-      dur.className = "repl-duration";
-      dur.textContent = `${cell.durationMs.toFixed(1)} ms`;
-      resultRow.append(dur);
-    }
   }
   el.append(resultRow);
-  el.onclick = () => selectCell(sid, cell.id);
+  el.onclick = (event) => {
+    if ($("results").hidden || !window.getSelection().isCollapsed) return;
+    event.stopPropagation();
+    selectCell(sid, cell.id);
+  };
   return el;
 }
 
@@ -1021,13 +1019,40 @@ function renderReplLog(sid, scrollToEnd) {
     const empty = document.createElement("div");
     empty.className = "muted repl-empty";
     empty.textContent =
-      "Tap Eval to set a counter. Tap again to add 1 in the same session.";
+      "Enter to run · Shift+Enter for a new line · ↑ ↓ for history";
     container.append(empty);
   } else {
     for (const cell of list) container.append(buildCellElement(sid, cell));
   }
-  if (scrollToEnd) container.scrollTop = container.scrollHeight;
+  if (scrollToEnd) requestAnimationFrame(scrollPromptIntoView);
 }
+
+function scrollPromptIntoView() {
+  const body = $("console-body");
+  body.scrollTop = body.scrollHeight;
+}
+
+function setDetails(open) {
+  $("details").setAttribute("aria-expanded", String(open));
+  $("results").hidden = effectiveMode() === "repl" && !open;
+  editor.requestMeasure();
+}
+$("details").onclick = () => {
+  showSession(false);
+  setPane("split");
+  setDetails($("results").hidden);
+  scrollPromptIntoView();
+};
+$("console-body").onclick = (event) => {
+  if (
+    effectiveMode() !== "repl" ||
+    event.target.closest("#editor") ||
+    !window.getSelection().isCollapsed
+  )
+    return;
+  editor.focus();
+  scrollPromptIntoView();
+};
 
 function selectCell(sid, cellId) {
   const list = cells[sid] ?? [];
@@ -1047,7 +1072,7 @@ function selectCell(sid, cellId) {
   display();
 }
 
-function submitReplLine(fromButton = false) {
+function submitReplLine() {
   if (effectiveMode() !== "repl") return;
   const code = editor.state.doc.toString();
   if (!code.trim()) return;
@@ -1061,13 +1086,11 @@ function submitReplLine(fromButton = false) {
     $("env-vars").focus();
     return;
   }
-  const counter =
-    code === snippetLibrary[language][0] || code === increments[language];
-  setPromptCode(fromButton && counter ? increments[language] : "");
+  setPromptCode("");
   historyCursor = null;
   historyDraft = "";
   void runReplCell(code, envVars);
-  if (!fromButton || !compact.matches) editor.focus();
+  editor.focus();
 }
 
 async function runReplCell(code, envVars) {
@@ -1088,12 +1111,11 @@ async function runReplCell(code, envVars) {
   const list = cells[sid] ?? (cells[sid] = []);
   list.push(cell);
   while (list.length > MAX_CELLS) list.shift();
-  if (followLatest[sid] !== false) selectedCellId[sid] = cell.id;
+  followLatest[sid] = true;
+  selectedCellId[sid] = cell.id;
   $("status").textContent = "Evaluating…";
-  if (language === lang && sessionIds[lang] === sid) {
-    renderReplLog(sid, followLatest[sid] !== false);
-    if (selectedCellId[sid] === cell.id) display();
-  }
+  renderReplLog(sid, true);
+  display();
   const url = `${sessionBaseUrl(lang, sid)}/execute`;
   try {
     const res = await fetch(url, {
@@ -1155,12 +1177,6 @@ $("session-new").onclick = async () => {
   historyDraft = "";
   persist();
   workspaceOpenPath = null;
-  if (
-    effectiveMode() === "repl" &&
-    lang === language &&
-    editor.state.doc.toString() === increments[lang]
-  )
-    fillReplPrompt(lang);
   $("status").textContent = "New session started";
   renderReplLog(sid, true);
   renderSessionStrip(null);
@@ -1189,12 +1205,6 @@ $("session-reset").onclick = async () => {
   historyDraft = "";
   persist();
   workspaceOpenPath = null;
-  if (
-    effectiveMode() === "repl" &&
-    lang === language &&
-    editor.state.doc.toString() === increments[lang]
-  )
-    fillReplPrompt(lang);
   $("status").textContent = "Session reset";
   renderReplLog(sid, true);
   display();
@@ -1443,6 +1453,22 @@ function layout() {
 }
 compact.addEventListener("change", layout);
 layout();
+
+for (const [symbol, label, recall] of [
+  ["↑", "Previous command", historyUp],
+  ["↓", "Next command", historyDown],
+]) {
+  const button = document.createElement("button");
+  button.textContent = symbol;
+  button.className = "history-key";
+  button.setAttribute("aria-label", label);
+  button.onpointerdown = (event) => event.preventDefault();
+  button.onclick = () => {
+    recall(editor);
+    editor.focus();
+  };
+  $("key-row").append(button);
+}
 
 for (const key of ["Tab", "(", ")", "[", "]", "{", "}", "=", ";", ":"]) {
   const button = document.createElement("button");
