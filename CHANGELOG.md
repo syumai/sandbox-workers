@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.3.2](https://github.com/syumai/sandbox-workers/compare/v0.3.1...v0.3.2) - 2026-12-31
+
+### Other changes
+- Remove obsolete sandbox-engines v0.2 guidance by @syumai in https://github.com/syumai/sandbox-workers/pull/49
+
 ## [v0.3.1](https://github.com/syumai/sandbox-workers/compare/v0.3.0...v0.3.1) - 2026-12-31
 
 ### Other changes
