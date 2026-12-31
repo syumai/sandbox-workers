@@ -1,5 +1,11 @@
 # Changelog
 
+## [v0.3.1](https://github.com/syumai/sandbox-workers/compare/v0.3.0...v0.3.1) - 2026-12-31
+
+### Other changes
+- Make the Playground REPL work like a terminal by @syumai in https://github.com/syumai/sandbox-workers/pull/45
+- Allow writable workspaces to configure the per-file size limit by @syumai in https://github.com/syumai/sandbox-workers/pull/48
+
 ## [v0.3.0](https://github.com/syumai/sandbox-workers/compare/v0.2.3...v0.3.0) - 2026-12-30
 
 ### Features
