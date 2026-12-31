@@ -37,7 +37,7 @@ The 0.3 API removes the language packages’ `createSandbox` export and the `San
 | `mounts` | `Record<string, ReadonlyMount \| Workspace>` | [Read-only and writable file trees](/files) for Python and Perl |
 | `limits` | `Partial<ExecutionLimits>` | [Per-call budgets](/limits) |
 
-All fields are optional. A `ReadonlyMount` has `readonly: true` and a `files` map of relative paths to `Uint8Array` contents. Use `createWorkspace(files)` from `@sandbox-engines/core` for a writable mount. Its `files()` method returns a detached snapshot. Unsupported filesystem options reject during creation.
+All fields are optional. A `ReadonlyMount` has `readonly: true` and a `files` map of relative paths to `Uint8Array` contents. Use `createWorkspace(files, options?)` from `@sandbox-engines/core` for a writable mount. Set `options.maxFileBytes` to a positive safe integer to override the 1 MiB limit per file. Its `files()` method returns a detached snapshot. Pass the options again when restoring it. Unsupported filesystem options reject during creation.
 
 ## Sandbox
 
