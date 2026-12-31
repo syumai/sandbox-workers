@@ -1,6 +1,6 @@
 {
   "name": "@sandbox-workers/cli",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Initialize private sandbox runtime Workers for Cloudflare Service Bindings",
   "type": "module",
   "license": "MIT",

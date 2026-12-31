@@ -1,6 +1,6 @@
 {
   "name": "@sandbox-workers/php",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Deployable PHP WebAssembly sandbox for Cloudflare Workers Service Bindings",
   "type": "module",
   "license": "SEE LICENSE IN THIRD_PARTY_NOTICES.md",
